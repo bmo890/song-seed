@@ -1,0 +1,684 @@
+<title>Lyrics and Sketches</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a field notebook of the proposal, one section per change, phones laid side by side as "now → proposed". */
+:root{
+  /* page chrome (themes) */
+  --bg:#FDFBF7; --fg:#1b1c1a; --sub:#84736f; --faint:#a89994; --rule:#E8E4DF;
+  --accent:#824F3F; --wash:#F2E4DF; --panel:#F4F1ED;
+  /* the app itself (always light, it is a picture of the phone) */
+  --a-page:#FDFBF7; --a-surface:#FFFFFF; --a-cont:#F4F1ED; --a-high:#EDE9E4;
+  --a-ink:#1b1c1a; --a-sec:#84736f; --a-muted:#a89994; --a-strong:#524440;
+  --a-primary:#B87D6B; --a-deep:#824F3F; --a-wash:#F2E4DF; --a-rec:#C0453B;
+  --a-hair:#E8E4DF; --a-scrim:rgba(27,28,26,.32);
+  --serif:"Lora",Georgia,"Times New Roman",serif;
+  --sans:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1c1a18; --fg:#EEE7E1; --sub:#B3A49E; --faint:#8a7d78; --rule:#34302c;
+  --accent:#D9A08E; --wash:#3a2b25; --panel:#262320; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1c1a18; --fg:#EEE7E1; --sub:#B3A49E; --faint:#8a7d78; --rule:#34302c;
+  --accent:#D9A08E; --wash:#3a2b25; --panel:#262320; color-scheme:dark}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:1180px;margin:0 auto}
+header.top{max-width:720px;margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(34px,5vw,52px);line-height:1.08;margin:.25em 0 .35em;text-wrap:balance}
+.lede{font-size:17px;color:var(--sub);max-width:62ch;margin:0}
+.toc{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:22px;font-size:14px}
+.toc a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--rule)}
+.toc a:hover{border-color:var(--accent)}
+section{border-top:1px solid var(--rule);padding-top:36px;margin-top:44px}
+section > h2{font-family:var(--serif);font-weight:500;font-size:30px;margin:0 0 6px;text-wrap:balance}
+section > .why{color:var(--sub);max-width:66ch;margin:0 0 26px}
+.row{display:flex;flex-wrap:wrap;gap:28px 26px;align-items:flex-start}
+figure{margin:0;width:300px;max-width:100%;display:flex;flex-direction:column;gap:12px}
+figcaption{font-size:13.5px;color:var(--sub);line-height:1.5}
+figcaption b{color:var(--fg);font-weight:600;display:block;font-size:14px;margin-bottom:2px}
+.tag{display:inline-block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:4px;margin-bottom:6px}
+.tag.now{background:var(--panel);color:var(--sub)}
+.tag.new{background:var(--wash);color:var(--accent)}
+.arrow{align-self:center;color:var(--faint);font-size:26px;padding:0 2px}
+@media (max-width:700px){.arrow{display:none}}
+.note{background:var(--panel);border-radius:10px;padding:16px 18px;font-size:14px;color:var(--fg);max-width:66ch;margin-top:26px}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+
+/* ---------- the phone ---------- */
+.phone{width:300px;max-width:100%;height:640px;border-radius:38px;background:var(--a-page);position:relative;overflow:hidden;
+  box-shadow:0 0 0 9px #1f1e1c,0 18px 40px rgba(0,0,0,.18);color:var(--a-ink);font-family:var(--sans);margin:9px;flex:none}
+.sb{height:40px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0;font-size:12.5px;font-weight:600}
+.sb .island{width:86px;height:24px;background:#000;border-radius:14px}
+.sb .bat{width:20px;height:9px;border:1.5px solid var(--a-ink);border-radius:3px}
+.scr{padding:0 18px;position:relative}
+.nav{display:flex;align-items:center;justify-content:space-between;height:40px;color:var(--a-strong)}
+.nav .l{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;font-weight:600;color:#4f6a55}
+.nav .r{display:flex;gap:16px;align-items:center}
+svg.g{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.g.s{width:16px;height:16px}
+.place{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.1;margin:6px 0 2px}
+.meta{font-size:12px;color:var(--a-sec)}
+.mono{font-variant-numeric:tabular-nums}
+
+/* recorder */
+.rec-eyebrow{font-size:10px;letter-spacing:.12em;color:var(--a-sec);font-weight:600;margin-top:6px}
+.rec-title{font-size:19px;font-weight:600;margin:2px 0 8px}
+.timer{font-size:52px;font-weight:700;letter-spacing:-1px;margin:2px 0 2px 26px;font-variant-numeric:tabular-nums}
+.chips{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--a-sec);padding-left:26px}
+.chips .ready{display:flex;align-items:center;gap:7px;font-weight:600;letter-spacing:.1em;margin-right:auto}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--a-muted)}
+.dot.rec{background:var(--a-rec)}
+.ink{display:flex;align-items:center;gap:4px;color:var(--a-sec)}
+.ink.on{color:var(--a-deep);font-weight:600}
+.ink.new{color:var(--a-deep);font-weight:600;position:relative}
+.ink.new::after{content:"";position:absolute;inset:-5px -7px;border:1.5px dashed var(--a-primary);border-radius:8px}
+.reel{height:250px;margin-top:10px;position:relative}
+.reel .mid{position:absolute;left:4px;right:4px;top:50%;height:1px;background:var(--a-hair)}
+.reel .ph{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(192,69,59,.45)}
+.reel.short{height:118px}
+.wave{position:absolute;right:50%;top:50%;transform:translateY(-50%);display:flex;gap:2px;align-items:center}
+.wave i{display:block;width:2px;background:#cdbab3;border-radius:1px}
+.dock{position:absolute;left:0;right:0;bottom:0;height:120px;border-top:1px solid var(--a-hair);display:flex;align-items:center;justify-content:space-around;padding:0 30px 14px;background:var(--a-page)}
+.dock .side{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--a-muted)}
+.dock .side.danger{color:#d9a19a}
+.recbtn{width:76px;height:76px;border-radius:50%;background:var(--a-rec);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 6px 18px rgba(192,69,59,.25)}
+.recbtn.stop span{width:24px;height:24px;border-radius:5px;background:#fff}
+.lyr{margin:8px 0 0;border-top:1px solid var(--a-hair);padding-top:8px}
+.lyr .hd{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--a-sec);letter-spacing:.04em}
+.lyr .hd b{color:var(--a-ink);font-weight:600;letter-spacing:0;font-size:12.5px}
+.lyr .lines{font-size:15.5px;line-height:1.55;margin-top:6px;color:var(--a-muted)}
+.lyr .lines .cur{color:var(--a-ink)}
+.lyr .lines .sec{font-size:9.5px;letter-spacing:.14em;color:var(--a-sec);font-weight:700;margin-top:4px}
+.lyr.collapsed{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--a-sec);padding:10px 0;border-bottom:1px solid var(--a-hair)}
+
+/* sheets */
+.scrim{position:absolute;inset:0;background:var(--a-scrim)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--a-page);border-radius:14px 14px 0 0;padding:8px 18px 26px;box-shadow:0 -4px 20px rgba(0,0,0,.06)}
+.grab{width:36px;height:4px;border-radius:2px;background:#cbbdb8;margin:0 auto 12px}
+.sh-t{font-size:12px;color:var(--a-sec);font-weight:600;margin-bottom:4px}
+.sh-title{font-family:var(--serif);font-size:21px;font-weight:500;margin:2px 0 6px;line-height:1.25}
+.sh-body{font-size:13px;color:var(--a-sec);margin:0 0 12px;line-height:1.5}
+.rows{border-top:1px solid var(--a-hair)}
+.rowi{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--a-hair);font-size:14px;color:var(--a-ink)}
+.rowi .t{flex:1;min-width:0}
+.rowi .t small{display:block;font-size:11.5px;color:var(--a-sec);margin-top:1px}
+.rowi .t .serif{font-family:var(--serif);font-size:15px}
+.rowi .chev{color:var(--a-muted)}
+.rowi .pin{color:var(--a-deep)}
+.lbl{font-size:10px;letter-spacing:.14em;font-weight:700;color:var(--a-sec);margin:14px 0 2px}
+.btns{display:flex;gap:10px;margin-top:16px}
+.key{flex:1;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:600}
+.key.p{background:var(--a-wash);color:var(--a-deep)}
+.key.s{background:var(--a-high);color:var(--a-strong)}
+.key.g{color:var(--a-sec);font-weight:500}
+.benefit{display:flex;gap:12px;align-items:flex-start;padding:9px 0;font-size:13.5px}
+.benefit svg{color:var(--a-deep);margin-top:1px}
+
+/* cards & lists */
+.search{height:34px;border-radius:17px;background:var(--a-cont);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:12.5px;color:var(--a-muted);margin:12px 0}
+.card{background:var(--a-surface);border-radius:12px;padding:12px 14px;box-shadow:0 1px 4px rgba(27,28,26,.05);margin-bottom:10px;position:relative}
+.card .tt{font-family:var(--serif);font-size:16px}
+.card .tt.machine{font-family:var(--sans);font-size:13.5px;color:var(--a-strong)}
+.card .ex{font-family:var(--serif);font-style:italic;font-size:13px;color:var(--a-strong);margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mm{font-size:11px;color:var(--a-sec)}
+.card .w{display:flex;align-items:center;gap:10px;margin:6px 0}
+.card .w .play{width:0;height:0;border-left:9px solid var(--a-strong);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.card .w .bars{display:flex;gap:2px;align-items:center;flex:1}
+.card .w .bars i{display:block;width:2px;background:#d6c8c2;border-radius:1px}
+.card.stack{margin-bottom:16px}
+.card.stack::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:8px;border-radius:0 0 10px 10px;background:#F1EEEA;border:1px solid #E6E1DB;border-top:0;z-index:-1}
+.card.pickable{outline:1.5px solid var(--a-primary);outline-offset:0}
+.card.dim{opacity:.45}
+.banner{background:var(--a-wash);color:var(--a-deep);border-radius:10px;padding:10px 12px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px}
+.banner b{font-weight:600}
+.tabs{display:flex;border-bottom:1px solid var(--a-hair);margin-top:14px;font-size:13.5px}
+.tabs span{flex:1;text-align:center;padding:8px 0;color:var(--a-sec);position:relative}
+.tabs span.on{color:var(--a-ink);font-weight:600}
+.tabs span.on::after{content:"";position:absolute;left:10%;right:10%;bottom:-1px;height:2px;background:var(--a-ink)}
+.firstnote{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--a-hair);border-bottom:1px solid var(--a-hair);padding:10px 0;margin-top:12px;font-size:12.5px;color:var(--a-strong);line-height:1.45}
+.firstnote svg{color:var(--a-muted)}
+.toast{position:absolute;left:18px;right:18px;bottom:24px;background:#2b2826;color:#F4EEE9;border-radius:10px;padding:11px 14px;display:flex;justify-content:space-between;font-size:13px}
+.toast b{color:#E9B9A9;font-weight:600}
+.page-title{font-family:var(--serif);font-size:28px;font-weight:600;margin:10px 0 4px}
+.page-date{font-size:10px;letter-spacing:.12em;color:var(--a-muted);font-weight:600;padding-bottom:10px;border-bottom:1px solid var(--a-hair)}
+.page-body{font-size:15px;line-height:1.6;margin-top:12px;color:var(--a-ink)}
+.foot{position:absolute;left:0;right:0;bottom:0;border-top:1px solid var(--a-hair);padding:13px 18px 30px;display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--a-deep);font-weight:600;background:var(--a-page)}
+.foot .chev{margin-left:auto;color:var(--a-muted)}
+.hl{position:relative}
+.hl::after{content:"";position:absolute;inset:-4px -8px;border:1.5px dashed var(--a-primary);border-radius:10px;pointer-events:none}
+.drawer .ws{background:#F4ECE8;border-radius:14px;padding:12px 14px;margin:10px 0 14px}
+.drawer .ws .n{font-family:var(--serif);font-size:20px;font-weight:600}
+.drawer .it{display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:15px}
+.drawer .sep{height:1px;background:var(--a-hair);margin:6px 0}
+.mutedsub{font-size:13px;color:var(--a-sec);margin:0 0 4px}
+
+/* naming table */
+.names{border-collapse:collapse;width:100%;max-width:820px;font-size:14px;margin-top:10px}
+.names th,.names td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+.names th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--sub);font-weight:600}
+.names td:first-child{font-family:var(--serif);font-size:17px;white-space:nowrap}
+.names tr.pick td:first-child{color:var(--accent)}
+.tablebox{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.sid{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--fg);font-variant-numeric:tabular-nums;border:1px solid var(--rule);border-radius:6px;padding:1px 7px}
+.cbtn{font:600 12.5px var(--sans);color:var(--accent);background:none;border:0;padding:4px 2px;cursor:pointer;display:none}
+.cbtn:hover{text-decoration:underline}.cbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.has-comments .cbtn{display:inline-block}
+.howto{margin-top:22px;padding:14px 16px;background:var(--panel);border-radius:10px;font-size:14px;color:var(--sub);max-width:62ch}
+.howto b{color:var(--fg)}
+
+.tag.r2{background:var(--wash);color:var(--accent)}
+.decided{margin-top:22px;padding:16px 18px;border:1px solid var(--rule);border-radius:10px;font-size:14px;max-width:66ch}
+.decided ul{margin:8px 0 8px;padding-left:18px;color:var(--fg)}.decided li{margin:3px 0}
+.decided p{margin:0;color:var(--sub)}
+.cdest{flex:1;min-width:0;margin:0 10px;display:flex;flex-direction:column;line-height:1.2}
+.cdest .ce{font-size:8.5px;letter-spacing:.12em;color:var(--a-sec);font-weight:600}
+.cdest .ct{font-size:12.5px;font-weight:600;color:var(--a-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip{display:flex;align-items:center;height:24px;margin-top:2px}
+.strip .st{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.12em;font-weight:600;color:var(--a-sec)}
+.strip .st b{font-size:19px;letter-spacing:0;color:var(--a-ink);font-weight:700}
+.strip .dot.rec + b{color:var(--a-ink)}
+.keys{display:flex;align-items:center;gap:13px;font-size:11.5px;height:26px}
+.keys.pad{padding-left:26px;margin-top:8px}
+.keys > svg{color:var(--a-sec);margin-left:-4px}
+.lp{border-top:1px solid var(--a-hair);margin-top:6px}
+.lp-hd{display:flex;align-items:center;height:32px;font-size:12px}
+.lp-hd b{font-weight:600;font-size:12.5px;flex:1;min-width:0}
+.lp-c{display:flex;align-items:center;gap:12px;color:var(--a-sec)}
+.lp-k{display:flex;align-items:center}.lp-k.t{font-size:11.5px;font-weight:600}
+.lp-done{color:var(--a-deep);font-weight:600;font-size:12.5px}
+.lp-body{font-family:var(--serif);font-size:15px;line-height:27px;color:var(--a-ink);overflow:hidden;position:relative;padding-right:8px}
+.lp-body.editing{background:var(--a-cont);border-radius:8px;padding:8px 10px;color:var(--a-ink)}
+.lp-body .sbar{position:absolute;right:0;top:4px;width:3px;height:70px;border-radius:2px;background:#d9d0cb}
+.lp-body.editing .sbar{display:none}
+.caret{display:inline-block;width:1.5px;height:17px;background:var(--a-primary);vertical-align:-3px}
+.dialog{position:absolute;left:20px;right:20px;top:170px;background:var(--a-surface);border-radius:14px;padding:18px 18px 16px;box-shadow:0 8px 30px rgba(27,28,26,.08)}
+.dg-t{font-size:16px;font-weight:600;margin-bottom:6px}
+.dg-b{font-size:12.5px;color:var(--a-sec);margin:0 0 12px;line-height:1.5}
+.opt{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--a-ink);padding:6px 0}
+.odot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--a-muted);flex:none}
+.odot.on{background:var(--a-primary);border-color:var(--a-primary)}
+.key.d{background:#A8443A;color:#fff}
+.flt{display:flex;gap:18px;font-size:12.5px;color:var(--a-sec);border-bottom:1px solid var(--a-hair);margin:0 0 12px}
+.flt span{padding:6px 0;position:relative}.flt span.on{color:var(--a-ink);font-weight:600}
+.flt span.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--a-ink)}
+
+.nb{display:flex;align-items:center;gap:8px}
+.timer.flush{margin-left:0}.chips.flush{padding-left:0}
+.keys{justify-content:space-between}
+.kl,.kr{display:flex;align-items:center;gap:13px}.kr{gap:8px}.kr > svg{color:var(--a-sec)}
+.keys.flushk{margin-top:8px}
+.lock,.lock .ink,.lock svg{color:#cfc5c1!important}
+.lp-tabs{flex:1;display:flex;gap:14px;font-size:12px;color:var(--a-sec)}
+.lp-tabs .on{color:var(--a-ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--a-ink);padding-bottom:3px}
+u.ed{text-decoration:none;background:var(--a-wash);border-radius:3px;padding:0 2px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></symbol>
+    <symbol id="stereo" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7.5" r="1"/></symbol>
+    <symbol id="metro" viewBox="0 0 24 24"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-8"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="1.8" fill="#FDFBF7"/><circle cx="15" cy="12" r="1.8" fill="#FDFBF7"/><circle cx="8" cy="17" r="1.8" fill="#FDFBF7"/></symbol>
+    <symbol id="words" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M8 11h8M8 14.5h8M8 18h5"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><circle cx="12" cy="15" r="2"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+    <symbol id="sketch" viewBox="0 0 24 24"><rect x="4" y="4" width="14" height="12" rx="2"/><path d="M7 19h12a1 1 0 0 0 1-1V8"/></symbol>
+    <symbol id="clip" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2M21 12h0"/></symbol>
+    <symbol id="takes" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6 6h12M8 3h8"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16M4 15h16"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6zM12 6v14.5"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/></symbol>
+    <symbol id="redo" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0-6 6"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="lines" viewBox="0 0 24 24"><path d="M6 4h12v16H6z"/><path d="M9 4v16"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+    <symbol id="shelf" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5a3 3 0 0 0 6 0h5"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+    <symbol id="chord" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+<header class="top">
+  <div class="eyebrow">SongNook · proposal · round 3 · Nov 30, 2026</div>
+  <h1>Lyrics, clips and sketches</h1>
+  <p class="lede">A tester thought he couldn't see his lyrics while recording. These screens fix that, and teach what a sketch is at the moment someone needs one. Dashed outlines mark what's new. Every word here is a draft.</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#recorder">1 · Lyrics in the recorder</a>
+    <a href="#insketch">2 · Recording inside a sketch</a>
+    <a href="#pages">3 · Pages go into songs</a>
+    <a href="#teach">4 · Explaining the sketch</a>
+    <a href="#name">5 · The name</a>
+  </nav>
+  <div class="decided"><b>Decided after round 1</b>
+    <ul>
+      <li>The name is <b>Loose Lyrics</b>; "loose clip" in copy.</li>
+      <li>No question on Save (1E): recording with lyrics makes a sketch, with Undo.</li>
+      <li>Recording with lyrics uses the sketch recorder's existing layout (1D, 2B).</li>
+      <li>Typed lyrics are never lost: Discard asks (1G).</li>
+      <li>Picking a target means browsing the app with a banner on (3C).</li>
+      <li>A page copied into a sketch is independent: edits make new versions there, deleting the page never touches it. Already true in the code.</li>
+    </ul>
+    <p><b>Round 3:</b> 1B header and key layout, locked keys while recording (1D, 1G), discard only asks about lyrics written or edited here (1G, new 1H), Chart and Notes in the sketch recorder (2B), sticky page door (3A), a general first-sketch line (4B). Numbers never change; new screens get the next letter.</p>
+  </div>
+  <div class="howto"><b>Feedback.</b> Every screen has a number (1A, 2B …). Press <b>Comment</b> under a screen to note on the whole screen, or turn on comment mode and click the exact spot (a button, a line of text). Select text first to quote it. I read every note, numbered, and answer in the thread or in chat.</div>
+</header>
+
+<!-- ============ 1 ============ -->
+<section id="recorder">
+  <h2>1 · Lyrics in the recorder, for any recording</h2>
+  <p class="why">Today a plain clip's recorder has no way to show lyrics. A Lyrics key opens any page, and the recorder then uses the same lyrics layout a sketch already has.</p>
+  <div class="row">
+    <figure id="screen-1A" data-screen="1A" aria-label="Screen 1A">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><svg class="g"><use href="#back"/></svg><span class="r"><svg class="g"><use href="#help"/></svg><svg class="g"><use href="#down"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="rec-eyebrow">NEW CLIP</div>
+          <div class="rec-title mono">4:04 PM Nov 29th</div>
+          <div class="timer">00:00</div>
+          <div class="chips"><span class="ready"><span class="dot"></span>READY</span><span class="ink"><svg class="g s"><use href="#stereo"/></svg>Stereo</span><svg class="g s"><use href="#metro"/></svg><svg class="g s"><use href="#sliders"/></svg></div>
+          <div class="reel"><div class="mid"></div><div class="ph"></div></div>
+        </div>
+        <div class="dock"><span class="side danger"><svg class="g"><use href="#trash"/></svg>Discard</span><span class="recbtn"><svg class="g" style="width:28px;height:28px"><use href="#mic"/></svg></span><span class="side"><svg class="g"><use href="#save"/></svg>Save</span></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">1A</span><button type="button" class="cbtn" data-for="screen-1A">Comment</button></span><span class="tag now">Now</span><b>No way to see lyrics</b>A plain clip's recorder. Nothing hints that lyrics can sit here.</figcaption>
+    </figure>
+    <div class="arrow">→</div>
+    <figure id="screen-1B" data-screen="1B" aria-label="Screen 1B">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><span class="nb"><svg class="g"><use href="#back"/></svg><span class="rec-eyebrow" style="margin:0">NEW CLIP</span></span><span class="r"><svg class="g"><use href="#down"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+                    <div class="rec-title mono" style="margin-top:0">4:04 PM Nov 29th</div>
+          <div class="timer flush">00:00</div>
+          <div class="chips flush"><span class="ready"><span class="dot"></span>READY</span></div>
+          <div class="keys flushk"><span class="kl"><span class="ink new"><svg class="g s"><use href="#words"/></svg>Lyrics</span><span class="ink "><svg class="g s"><use href="#stereo"/></svg>Stereo</span></span><span class="kr "><span class="ink"><svg class="g s"><use href="#metro"/></svg>Metronome</span><svg class="g s"><use href="#sliders"/></svg></span></div>
+          <div class="reel" style="height:220px"><div class="mid"></div><div class="ph"></div></div>
+        </div>
+        <div class="dock" style="height:96px"><span class="side danger"><svg class="g"><use href="#trash"/></svg>Discard</span><span class="recbtn"><svg class="g" style="width:28px;height:28px"><use href="#mic"/></svg></span><span class="side"><svg class="g"><use href="#save"/></svg>Save</span></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">1B</span><button type="button" class="cbtn" data-for="screen-1B">Comment</button></span><span class="tag new">Proposed</span><b>Every key says what it is</b>"NEW CLIP" sits beside the back arrow and the title moves up; the timer and status line lose their indent. Lyrics and Stereo on the left, Metronome and its settings on the right. Help lives in "…". The status line stays: it also shows Count-in, Paused and Guide.</figcaption>
+    </figure>
+    <figure id="screen-1C" data-screen="1C" aria-label="Screen 1C">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><span class="nb"><svg class="g"><use href="#back"/></svg><span class="rec-eyebrow" style="margin:0">NEW CLIP</span></span><span class="r"><svg class="g"><use href="#down"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+                    <div class="rec-title mono" style="margin-top:0">4:04 PM Nov 29th</div>
+          <div class="timer flush">00:00</div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet" style="height:410px">
+          <div class="grab"></div>
+          <div class="sh-t">Read while you record</div>
+          <div class="search" style="margin-top:6px"><svg class="g s"><use href="#search"/></svg>Search lyrics</div>
+          <div class="lbl">PINNED</div>
+          <div class="rows">
+            <div class="rowi"><svg class="g s pin"><use href="#bookmark"/></svg><span class="t"><span class="serif">River song</span><small>Loose Lyrics · Wed</small></span></div>
+          </div>
+          <div class="rows" style="margin-top:14px">
+            <div class="rowi"><svg class="g s"><use href="#lines"/></svg><span class="t">Loose Lyrics<small>12 pages</small></span><svg class="g s chev"><use href="#back" transform="rotate(180 12 12)"/></svg></div>
+            <div class="rowi"><svg class="g s"><use href="#spark"/></svg><span class="t">Lyric Spark<small>4 sparks</small></span><svg class="g s chev"><use href="#back" transform="rotate(180 12 12)"/></svg></div>
+            <div class="rowi"><svg class="g s"><use href="#plus"/></svg><span class="t">Blank page</span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">1C</span><button type="button" class="cbtn" data-for="screen-1C">Comment</button></span><span class="tag new">Proposed</span><b>Pick a page</b>Pinned shows only when something is pinned. Loose Lyrics and Lyric Spark are folders you tap into, each with its own list and search, never one long mixed list. Inside a sketch, the sketch's own lyrics sit at the top. Picking never starts recording.</figcaption>
+    </figure>
+    <figure id="screen-1D" data-screen="1D" aria-label="Screen 1D">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:36</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><svg class="g"><use href="#back"/></svg><span class="cdest"><span class="ce">NEW CLIP</span><span class="ct mono">4:04 PM Nov 29th</span></span><span class="r"><svg class="g"><use href="#down"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="strip"><span class="st"><span class="dot rec"></span><b class="mono">00:42</b>RECORDING</span></div>
+          <div class="keys"><span class="kl"><span class="ink on"><svg class="g s"><use href="#words"/></svg>Lyrics</span><span class="ink lock"><svg class="g s"><use href="#stereo"/></svg>Stereo</span></span><span class="kr lock"><span class="ink"><svg class="g s"><use href="#metro"/></svg>Metronome</span><svg class="g s"><use href="#sliders"/></svg></span></div>
+          <div class="reel" style="height:40px;margin-top:4px"><div class="mid"></div><div class="ph"></div><div class="wave"><i style="height:6px"></i><i style="height:10px"></i><i style="height:16px"></i><i style="height:12px"></i><i style="height:22px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:20px"></i><i style="height:26px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:20px"></i><i style="height:14px"></i><i style="height:8px"></i><i style="height:16px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:22px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:10px"></i></div></div>
+          <div class="lp"><div class="lp-hd"><b>River song</b><span class="lp-c"><span class="lp-k"><svg class="g s"><use href="#play"/></svg></span><span class="lp-k t">1×</span><span class="lp-k t">Aa</span><svg class="g s"><use href="#up"/></svg></span></div><div class="lp-body" style="height:292px">The river runs under the bridge<br>tonight again, like it knows my name<br>and every light along the water<br>is a window I won't knock on<br><br>So I keep walking, keep walking<br>past the door you left open<br>and the river keeps on talking<br>in a voice I used to know<br><br>Every bridge I ever burned<span class="sbar"></span></div></div>
+        </div>
+        <div class="dock" style="height:96px"><span class="side danger"><svg class="g"><use href="#trash"/></svg>Discard</span><span class="recbtn stop"><span></span></span><span class="side" style="color:var(--a-strong)"><svg class="g"><use href="#save"/></svg>Save</span></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">1D</span><button type="button" class="cbtn" data-for="screen-1D">Comment</button></span><span class="tag new">Proposed</span><b>Lyrics get half the screen</b>This is the layout a sketch's recorder already uses when its lyrics are open: the big title folds into the top bar, the timer shrinks to one line, the reel becomes a thin strip. Only the lyrics scroll. Their bar is the existing one: auto-scroll ▶, speed 1×, text size Aa. Plain text, no line highlight. Stereo and Metronome grey out once the take starts, as they already lock today.</figcaption>
+    </figure>
+    <figure id="screen-1E" data-screen="1E" aria-label="Screen 1E">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:37</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><span class="l"><svg class="g" style="color:var(--a-strong)"><use href="#menu"/></svg>MY SONGS</span><span class="r"><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="place" style="font-size:30px">Ideas</div>
+          <div class="search"><svg class="g s"><use href="#search"/></svg>Search ideas</div>
+          <div class="card stack hl"><div class="tt">River song</div><div class="w"><span class="play"></span><span class="bars"><i style="height:6px"></i><i style="height:12px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:16px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:12px"></i><i style="height:6px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:18px"></i><i style="height:8px"></i></span></div><div class="mm">Now · 1 take</div></div>
+          <div class="card"><div class="tt machine">4:12 PM Nov 26th</div><div class="w"><span class="play"></span><span class="bars"><i style="height:4px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:16px"></i><i style="height:8px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:4px"></i><i style="height:16px"></i><i style="height:22px"></i></span></div><div class="mm">Nov 26</div></div>
+        </div>
+        <div class="toast"><span>Saved as a sketch</span><b>Undo</b></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">1E</span><button type="button" class="cbtn" data-for="screen-1E">Comment</button></span><span class="tag new">Proposed</span><b>No question on Save</b>Recording with lyrics showing saves a sketch: this take, with the page as lyrics v1, named after the page. The toast says so once. Undo turns it back into a loose clip and leaves the page untouched.</figcaption>
+    </figure>
+    <figure id="screen-1F" data-screen="1F" aria-label="Screen 1F">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><svg class="g"><use href="#back"/></svg><span class="cdest"><span class="ce">NEW CLIP</span><span class="ct mono">4:04 PM Nov 29th</span></span><span class="r"><svg class="g"><use href="#down"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="strip"><span class="st"><span class="dot"></span><b class="mono">00:00</b>READY</span></div>
+          <div class="keys"><span class="kl"><span class="ink on"><svg class="g s"><use href="#words"/></svg>Lyrics</span><span class="ink "><svg class="g s"><use href="#stereo"/></svg>Stereo</span></span><span class="kr "><span class="ink"><svg class="g s"><use href="#metro"/></svg>Metronome</span><svg class="g s"><use href="#sliders"/></svg></span></div>
+          <div class="reel" style="height:40px;margin-top:4px"><div class="mid"></div><div class="ph"></div></div>
+          <div class="lp"><div class="lp-hd"><b>New page</b><span class="lp-c"><span class="lp-done">Done</span></span></div><div class="lp-body editing" style="height:292px">Paper moon over Fifth Street<br>half a song and a borrowed key<br><span class="caret"></span><span class="sbar"></span></div></div>
+        </div>
+        <div class="dock" style="height:96px"><span class="side danger"><svg class="g"><use href="#trash"/></svg>Discard</span><span class="recbtn"><svg class="g" style="width:28px;height:28px"><use href="#mic"/></svg></span><span class="side"><svg class="g"><use href="#save"/></svg>Save</span></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">1F</span><button type="button" class="cbtn" data-for="screen-1F">Comment</button></span><span class="tag new">Proposed</span><b>A blank page, before recording</b>Blank page opens ready to type or paste. Nothing records until the red button. When the take starts, Done is pressed for you and the page locks; after Stop you can edit again.</figcaption>
+    </figure>
+    <figure id="screen-1G" data-screen="1G" aria-label="Screen 1G">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:38</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><svg class="g"><use href="#back"/></svg><span class="cdest"><span class="ce">NEW CLIP</span><span class="ct mono">4:04 PM Nov 29th</span></span><span class="r"><svg class="g"><use href="#down"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="strip"><span class="st"><span class="dot"></span><b class="mono">01:06</b>PAUSED</span></div>
+          <div class="keys"><span class="kl"><span class="ink on"><svg class="g s"><use href="#words"/></svg>Lyrics</span><span class="ink lock"><svg class="g s"><use href="#stereo"/></svg>Stereo</span></span><span class="kr lock"><span class="ink"><svg class="g s"><use href="#metro"/></svg>Metronome</span><svg class="g s"><use href="#sliders"/></svg></span></div>
+          <div class="reel" style="height:40px;margin-top:4px"><div class="mid"></div><div class="ph"></div><div class="wave"><i style="height:6px"></i><i style="height:10px"></i><i style="height:16px"></i><i style="height:12px"></i><i style="height:22px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:20px"></i><i style="height:26px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:20px"></i><i style="height:14px"></i><i style="height:8px"></i><i style="height:16px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:22px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:10px"></i></div></div>
+          <div class="lp"><div class="lp-hd"><b>New page</b><span class="lp-c"><span class="lp-k"><svg class="g s"><use href="#play"/></svg></span><span class="lp-k t">1×</span><span class="lp-k t">Aa</span><svg class="g s"><use href="#up"/></svg></span></div><div class="lp-body" style="height:292px">Paper moon over Fifth Street<br>half a song and a borrowed key<br>you said the night was cheap<br>so I paid it all for free<span class="sbar"></span></div></div>
+        </div>
+        <div class="dock" style="height:96px"><span class="side danger"><svg class="g"><use href="#trash"/></svg>Discard</span><span class="recbtn"><svg class="g" style="width:28px;height:28px"><use href="#mic"/></svg></span><span class="side"><svg class="g"><use href="#save"/></svg>Save</span></div>
+        <div class="scrim"></div>
+        <div class="dialog">
+          <div class="dg-t">Discard take?</div>
+          <p class="dg-b">This take has not been saved yet. If you leave now, it will be deleted.</p>
+          <div class="opt hl"><span class="odot on"></span>Keep the lyrics in Loose Lyrics</div>
+          <div class="btns"><span class="key s">Keep recording</span><span class="key d">Discard</span></div>
+        </div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">1G</span><button type="button" class="cbtn" data-for="screen-1G">Comment</button></span><span class="tag new">Proposed</span><b>Discard asks about the lyrics</b>Only when lyrics were written here (a blank page). The line starts on, so a tap on Discard never loses words. Redo asks the same. A page from Loose Lyrics that wasn't touched adds no line; one that was edited asks 1H's question instead.</figcaption>
+    </figure>
+    <figure id="screen-1H" data-screen="1H" aria-label="Screen 1H">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:38</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><svg class="g"><use href="#back"/></svg><span class="cdest"><span class="ce">NEW CLIP</span><span class="ct mono">4:04 PM Nov 29th</span></span><span class="r"><svg class="g"><use href="#down"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="strip"><span class="st"><span class="dot"></span><b class="mono">01:06</b>PAUSED</span></div>
+          <div class="keys"><span class="kl"><span class="ink on"><svg class="g s"><use href="#words"/></svg>Lyrics</span><span class="ink lock"><svg class="g s"><use href="#stereo"/></svg>Stereo</span></span><span class="kr lock"><span class="ink"><svg class="g s"><use href="#metro"/></svg>Metronome</span><svg class="g s"><use href="#sliders"/></svg></span></div>
+          <div class="reel" style="height:40px;margin-top:4px"><div class="mid"></div><div class="ph"></div><div class="wave"><i style="height:6px"></i><i style="height:10px"></i><i style="height:16px"></i><i style="height:12px"></i><i style="height:22px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:20px"></i><i style="height:26px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:20px"></i><i style="height:14px"></i><i style="height:8px"></i><i style="height:16px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:22px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:10px"></i></div></div>
+          <div class="lp"><div class="lp-hd"><b>River song</b><span class="lp-c"><span class="lp-k"><svg class="g s"><use href="#play"/></svg></span><span class="lp-k t">1×</span><span class="lp-k t">Aa</span><svg class="g s"><use href="#up"/></svg></span></div><div class="lp-body" style="height:292px">The river runs under the bridge<br>tonight again, like it <u class="ed">calls</u> my name<br>and every light along the water<br>is a window I won't knock on<span class="sbar"></span></div></div>
+        </div>
+        <div class="dock" style="height:96px"><span class="side danger"><svg class="g"><use href="#trash"/></svg>Discard</span><span class="recbtn"><svg class="g" style="width:28px;height:28px"><use href="#mic"/></svg></span><span class="side"><svg class="g"><use href="#save"/></svg>Save</span></div>
+        <div class="scrim"></div>
+        <div class="dialog">
+          <div class="dg-t">Discard take?</div>
+          <p class="dg-b">This take has not been saved yet. If you leave now, it will be deleted.</p>
+          <div class="opt hl"><span class="odot on"></span>Update “River song” in Loose Lyrics</div>
+          <div class="btns"><span class="key s">Keep recording</span><span class="key d">Discard</span></div>
+        </div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">1H</span><button type="button" class="cbtn" data-for="screen-1H">Comment</button></span><span class="tag new">Proposed</span><b>…or about your edits</b>The page came from Loose Lyrics and you changed a line before discarding. The line offers to carry the edit back to the page. On Save no question: the edit lives on in the new sketch, and the Loose Lyrics page stays as it was.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="insketch">
+  <h2>2 · Recording inside a sketch: lyrics open by default</h2>
+  <p class="why">A sketch's recorder already has the lyrics panel, with auto-scroll and text size. It just starts closed, as one line. The tester likely never opened it. Start it open.</p>
+  <div class="row">
+    <figure id="screen-2A" data-screen="2A" aria-label="Screen 2A">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><svg class="g"><use href="#back"/></svg><span class="r"><svg class="g"><use href="#help"/></svg><svg class="g"><use href="#down"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="rec-eyebrow">NEW TAKE · RIVER SONG</div>
+          <div class="rec-title mono">Take 4</div>
+          <div class="timer">00:00</div>
+          <div class="chips"><span class="ready"><span class="dot"></span>READY</span><span class="ink"><svg class="g s"><use href="#stereo"/></svg>Stereo</span><svg class="g s"><use href="#metro"/></svg><svg class="g s"><use href="#sliders"/></svg></div>
+          <div class="reel" style="height:196px"><div class="mid"></div><div class="ph"></div></div>
+          <div class="lyr collapsed"><span><b style="color:var(--a-ink);font-weight:600">Lyrics</b> · v2 · Tue</span><svg class="g s"><use href="#up"/></svg></div>
+        </div>
+        <div class="dock"><span class="side danger"><svg class="g"><use href="#trash"/></svg>Discard</span><span class="recbtn"><svg class="g" style="width:28px;height:28px"><use href="#mic"/></svg></span><span class="side"><svg class="g"><use href="#save"/></svg>Save</span></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">2A</span><button type="button" class="cbtn" data-for="screen-2A">Comment</button></span><span class="tag now">Now</span><b>Folded shut</b>The lyrics are one line above the record button. It's easy to miss, and the singer has to tap it open first.</figcaption>
+    </figure>
+    <div class="arrow">→</div>
+    <figure id="screen-2B" data-screen="2B" aria-label="Screen 2B">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><svg class="g"><use href="#back"/></svg><span class="cdest"><span class="ce">NEW TAKE · RIVER SONG</span><span class="ct mono">Take 4</span></span><span class="r"><svg class="g"><use href="#down"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="strip"><span class="st"><span class="dot"></span><b class="mono">00:00</b>READY</span></div>
+          <div class="keys"><span class="kl"><span class="ink on"><svg class="g s"><use href="#words"/></svg>Lyrics</span><span class="ink "><svg class="g s"><use href="#stereo"/></svg>Stereo</span></span><span class="kr "><span class="ink"><svg class="g s"><use href="#metro"/></svg>Metronome</span><svg class="g s"><use href="#sliders"/></svg></span></div>
+          <div class="reel" style="height:40px;margin-top:4px"><div class="mid"></div><div class="ph"></div></div>
+          <div class="lp"><div class="lp-hd"><span class="lp-tabs"><span class="on">Lyrics</span><span>Chart</span><span>Notes</span></span><span class="lp-c"><svg class="g s"><use href="#chord"/></svg><span class="lp-k"><svg class="g s"><use href="#play"/></svg></span><span class="lp-k t">1×</span><span class="lp-k t">Aa</span><svg class="g s"><use href="#up"/></svg></span></div><div class="lp-body" style="height:292px">The river runs under the bridge<br>tonight again, like it knows my name<br>and every light along the water<br>is a window I won't knock on<br><br>So I keep walking, keep walking<br>past the door you left open<br>and the river keeps on talking<br>in a voice I used to know<br><br>Every bridge I ever burned<span class="sbar"></span></div></div>
+        </div>
+        <div class="dock" style="height:96px"><span class="side danger"><svg class="g"><use href="#trash"/></svg>Discard</span><span class="recbtn"><svg class="g" style="width:28px;height:28px"><use href="#mic"/></svg></span><span class="side"><svg class="g"><use href="#save"/></svg>Save</span></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">2B</span><button type="button" class="cbtn" data-for="screen-2B">Comment</button></span><span class="tag new">Proposed</span><b>Open on arrival, with all its pages</b>The exact screen from 1D, so a clip and a sketch record the same way. The panel starts open and carries the sketch's own tabs: Lyrics · Chart · Notes, only the ones that have something. Today only lyrics show while recording. The Lyrics key or ⌃ folds it; remembered per sketch.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="pages">
+  <h2>3 · A page of loose lyrics can go into a song</h2>
+  <p class="why">This exists today, but you have to long-press a page, tap "Sketch" in the bar, and hunt through workspaces. Clips are greyed out. Instead, put a plain door at the foot of every page, and let a clip be a target too.</p>
+  <div class="row">
+    <figure id="screen-3A" data-screen="3A" aria-label="Screen 3A">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><span style="display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--a-strong)"><svg class="g"><use href="#back"/></svg>Loose Lyrics</span><span class="r" style="color:var(--a-sec)"><svg class="g"><use href="#undo"/></svg><svg class="g"><use href="#redo"/></svg><svg class="g"><use href="#book"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="page-title">River song</div>
+          <div class="page-date">NOV 26, 2026</div>
+          <div class="page-body">The river runs under the bridge<br>tonight again, like it knows my name<br>and every light along the water<br>is a window I won't knock on<br><br>So I keep walking, keep walking<br>past the door you left open</div>
+        </div>
+        <div class="foot hl" style="margin:0"><svg class="g s"><use href="#sketch"/></svg>Add to sketch or loose clip<svg class="g s chev"><use href="#back" transform="rotate(180 12 12)"/></svg></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">3A</span><button type="button" class="cbtn" data-for="screen-3A">Comment</button></span><span class="tag new">Proposed</span><b>A door on every page</b>A quiet row pinned to the foot of the page: it stays in view however long the page scrolls. Also first in the page's "…" menu.</figcaption>
+    </figure>
+    <figure id="screen-3B" data-screen="3B" aria-label="Screen 3B">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><span style="display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--a-strong)"><svg class="g"><use href="#back"/></svg>Loose Lyrics</span></div>
+          <div class="page-title">River song</div>
+          <div class="page-date">NOV 26, 2026</div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="sh-t">River song</div>
+          <div class="rows" style="margin-top:8px">
+            <div class="rowi"><svg class="g s"><use href="#sketch"/></svg><span class="t">Add to sketch</span><svg class="g s chev"><use href="#back" transform="rotate(180 12 12)"/></svg></div>
+            <div class="rowi"><svg class="g s"><use href="#clip"/></svg><span class="t">Add to loose clip</span><svg class="g s chev"><use href="#back" transform="rotate(180 12 12)"/></svg></div>
+            <div class="rowi"><svg class="g s"><use href="#plus"/></svg><span class="t">New sketch</span></div>
+            <div class="rowi"><svg class="g s"><use href="#mic"/></svg><span class="t">Record with it</span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">3B</span><button type="button" class="cbtn" data-for="screen-3B">Comment</button></span><span class="tag new">Proposed</span><b>Four plain rows</b>No hint lines, no footer. The chevron marks the two rows that open the picker.</figcaption>
+    </figure>
+    <figure id="screen-3C" data-screen="3C" aria-label="Screen 3C">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><span class="l"><svg class="g" style="color:var(--a-strong)"><use href="#menu"/></svg>MY SONGS</span><span class="r"><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="place" style="font-size:30px">Ideas</div>
+          <div class="banner"><span>Choose a clip for <b>River song</b></span><span style="font-weight:600">Cancel</span></div>
+          <div class="flt hl"><span>All</span><span>Sketches</span><span class="on">Loose clips</span></div>
+                    <div class="card pickable"><div class="tt machine">4:12 PM Nov 26th</div><div class="w"><span class="play"></span><span class="bars"><i style="height:4px"></i><i style="height:4px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:16px"></i><i style="height:8px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:4px"></i><i style="height:4px"></i><i style="height:16px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:4px"></i></span></div><div class="mm">Nov 26</div></div>
+          <div class="card pickable"><div class="tt">sample-01</div><div class="w"><span class="play"></span><span class="bars"><i style="height:10px"></i><i style="height:16px"></i><i style="height:12px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:18px"></i><i style="height:14px"></i><i style="height:16px"></i><i style="height:12px"></i></span></div><div class="mm">Nov 12</div></div>
+        </div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">3C</span><button type="button" class="cbtn" data-for="screen-3C">Comment</button></span><span class="tag new">Proposed</span><b>Pick it in place</b>The picking mode you liked: browse the app as normal with the banner on. The collection's own filter line does the narrowing; "Add to loose clip" opens it on Loose clips, "Add to sketch" on Sketches.</figcaption>
+    </figure>
+    <figure id="screen-3D" data-screen="3D" aria-label="Screen 3D">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:36</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><span class="l" style="color:#4f6a55"><svg class="g" style="color:var(--a-strong)"><use href="#back"/></svg>IDEAS</span><span class="r" style="color:var(--a-strong)"><svg class="g"><use href="#menu"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="place" style="font-size:28px;font-weight:600">River song</div>
+          <div class="meta">EARLY · 1 take · Edited now</div>
+          <div class="tabs"><span>Takes</span><span class="on">Lyrics</span><span>Chart</span><span>Notes</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:11px;color:var(--a-sec)"><span>v1 · from Loose Lyrics · now</span><svg class="g s"><use href="#more"/></svg></div>
+          <div class="page-body" style="margin-top:8px">The river runs under the bridge<br>tonight again, like it knows my name<br>and every light along the water<br>is a window I won't knock on<br><br>So I keep walking, keep walking<br>past the door you left open</div>
+        </div>
+        <div class="toast"><span>Lyrics added</span><b>Record</b></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">3D</span><button type="button" class="cbtn" data-for="screen-3D">Comment</button></span><span class="tag new">Proposed</span><b>It lands in the sketch</b>Picking the clip made it a sketch. The page is lyrics v1, and the clip is take 1. The toast offers the obvious next step, recording a take.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="teach">
+  <h2>4 · Explaining the sketch, once, where it matters</h2>
+  <p class="why">The intro already says "clips become sketches", but most people skip intros. These three moments each explain one thing, in the place it happens, and only once.</p>
+  <div class="row">
+    <figure id="screen-4A" data-screen="4A" aria-label="Screen 4A">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div style="height:30px"></div>
+          <div style="font-size:24px;font-weight:700">sample-01 (1)</div>
+          <div class="meta">Nov 12</div>
+          <div style="height:150px;background:var(--a-cont);border-radius:10px;margin-top:10px"></div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="sh-title">Lyrics live in a sketch</div>
+          <p class="sh-body">A sketch is a song in progress. This clip becomes its first take.</p>
+          <div class="rows">
+            <div class="benefit"><svg class="g s"><use href="#takes"/></svg><span>New takes stack as versions</span></div>
+            <div class="benefit"><svg class="g s"><use href="#words"/></svg><span>Lyrics show while you record</span></div>
+            <div class="benefit"><svg class="g s"><use href="#chart"/></svg><span>Chords and a chart, kept together</span></div>
+          </div>
+          <div class="btns"><span class="key g">Not now</span><span class="key p">Make sketch</span></div>
+        </div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">4A</span><button type="button" class="cbtn" data-for="screen-4A">Comment</button></span><span class="tag new">Proposed</span><b>When a clip asks for lyrics</b>Tapping "+ Lyrics" on a clip today shows one line of explanation. This shows the three reasons a sketch is worth it.</figcaption>
+    </figure>
+    <figure id="screen-4B" data-screen="4B" aria-label="Screen 4B">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><span class="l" style="color:#4f6a55"><svg class="g" style="color:var(--a-strong)"><use href="#back"/></svg>IDEAS</span><span class="r" style="color:var(--a-strong)"><svg class="g"><use href="#menu"/></svg><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="place" style="font-size:28px;font-weight:600">River song</div>
+          <div class="meta">EARLY · 1 take · Edited now</div>
+          <div class="firstnote hl"><svg class="g s"><use href="#info"/></svg><span style="flex:1">A song in progress: every take, lyric and chord, with all its versions.</span><svg class="g s" style="color:var(--a-muted)"><use href="#x"/></svg></div>
+          <div class="tabs"><span class="on">Takes</span><span>Lyrics</span><span>Chart</span><span>Notes</span></div>
+          <div class="card" style="margin-top:14px"><div class="tt machine">4:12 PM Nov 26th <span style="float:right;font-size:10px;letter-spacing:.1em;color:var(--a-deep);font-weight:700">● PRIMARY</span></div><div class="w"><span class="play"></span><span class="bars"><i style="height:4px"></i><i style="height:4px"></i><i style="height:14px"></i><i style="height:20px"></i><i style="height:16px"></i><i style="height:8px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:4px"></i><i style="height:16px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:10px"></i></span></div><div class="mm">Wed</div></div>
+        </div>
+        <div style="position:absolute;right:18px;bottom:26px" class="recbtn"><svg class="g" style="width:26px;height:26px"><use href="#mic"/></svg></div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">4B</span><button type="button" class="cbtn" data-for="screen-4B">Comment</button></span><span class="tag new">Proposed</span><b>The first sketch ever</b>One line under the title, the first time only, saying what a sketch is for: versions of everything, together. 13 words. The ✕ closes it for good.</figcaption>
+    </figure>
+    <figure id="screen-4C" data-screen="4C" aria-label="Screen 4C">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:37</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><svg class="g"><use href="#back"/></svg><span class="r"><svg class="g"><use href="#more"/></svg></span></div>
+          <div class="rec-eyebrow">NEW CLIP</div>
+          <div class="rec-title mono">4:31 PM Nov 29th</div>
+          <div class="timer" style="font-size:40px">00:51</div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="sh-title">Another take of “sample-01”?</div>
+          <p class="sh-body">You were just listening to it. Keeping them together makes a sketch.</p>
+          <div class="btns"><span class="key s">New clip</span><span class="key p">Keep together</span></div>
+        </div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">4C</span><button type="button" class="cbtn" data-for="screen-4C">Comment</button></span><span class="tag new">Proposed</span><b>Recording again, right after listening</b>If someone plays a clip and then records within a few minutes, Save asks once. This is the classic "chorus_final_v3" moment.</figcaption>
+    </figure>
+  </div>
+  <div class="note">
+    <p><b>Ask once.</b> Each of these shows a limited number of times and then never again. Every choice stays available in its normal place afterwards.</p>
+    <p><b>Copy budgets.</b> Sheet bodies are under 20 words, buttons are 2 words, the first-sketch line is 13.</p>
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="name">
+  <h2>5 · The name</h2>
+  <p class="why">"Lyric Pad" sounds like the place where a song's lyrics go, which is exactly the confusion. Loose Lyrics says these don't have a song yet, and pairs with loose clips: loose things that end up together in a sketch.</p>
+  <div class="row">
+    <figure id="screen-5A" data-screen="5A" aria-label="Screen 5A">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr drawer">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"><span style="font-family:var(--serif);font-size:22px;font-weight:600">SongNook</span><svg class="g"><use href="#search"/></svg></div>
+          <div class="ws"><div class="n">My Songs</div><div class="meta" style="margin-top:4px">Collections · 5</div></div>
+          <div class="it"><svg class="g"><use href="#takes"/></svg>Compilations</div>
+          <div class="it"><svg class="g"><use href="#shelf"/></svg>Received</div>
+          <div class="sep"></div>
+          <div class="it hl" style="margin:4px 0"><svg class="g"><use href="#lines"/></svg>Loose Lyrics</div>
+          <div class="it"><svg class="g"><use href="#shelf"/></svg>Shelf</div>
+          <div class="it"><svg class="g"><use href="#clock"/></svg>Revisit</div>
+          <div class="it"><svg class="g"><use href="#clip"/></svg>Activity</div>
+        </div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">5A</span><button type="button" class="cbtn" data-for="screen-5A">Comment</button></span><span class="tag new">Proposed</span><b>In the side menu</b>The same place, the same glyph, a new name.</figcaption>
+    </figure>
+    <figure id="screen-5B" data-screen="5B" aria-label="Screen 5B">
+      <div class="phone">
+        <div class="sb"><span class="mono">10:35</span><span class="island"></span><span class="bat"></span></div>
+        <div class="scr">
+          <div class="nav"><svg class="g" style="color:var(--a-strong)"><use href="#menu"/></svg><svg class="g" style="color:var(--a-strong)"><use href="#plus"/></svg></div>
+          <div class="place" style="font-size:36px">Loose Lyrics</div>
+          <p class="mutedsub hl" style="margin-top:6px">Lyrics that don't have a song yet.</p>
+          <div class="meta">3 pages</div>
+          <div class="search"><svg class="g s"><use href="#search"/></svg>Search lyrics</div>
+          <div class="lbl" style="color:var(--a-ink)">THIS WEEK</div>
+          <div class="card"><div class="tt">River song <svg class="g s" style="float:right;color:var(--a-deep)"><use href="#bookmark"/></svg></div><div class="ex">The river runs under the bridge tonight</div><div class="mm">Wed · in a sketch</div></div>
+          <div class="card"><div class="tt">Kitchen light</div><div class="ex">a bulb that hums in B flat</div><div class="mm">Tue</div></div>
+          <div class="card"><div class="tt">Extra</div><div class="ex">The river runs under the bridge tonight ag</div><div class="mm">Sep 30</div></div>
+        </div>
+      </div>
+      <figcaption><span class="fhead"><span class="sid">5B</span><button type="button" class="cbtn" data-for="screen-5B">Comment</button></span><span class="tag new">Proposed</span><b>The page says what it is</b>A one-line subtitle under the title, always shown, not only when the pad is empty. A page that went into a sketch says so ("in a sketch").</figcaption>
+    </figure>
+  </div>
+  <div class="tablebox">
+  <table class="names">
+    <thead><tr><th>Name</th><th>What it says</th><th>My take</th></tr></thead>
+    <tbody>
+      <tr class="pick"><td>Loose Lyrics</td><td>Lyrics without a song yet</td><td>Chosen, Nov 30. Everyone knows what lyrics are; "lines" was vaguer. Pairs with "loose clip".</td></tr>
+      <tr><td>Loose Lines</td><td>Lines without a home yet</td><td>Round 1 pick. Dropped: not everyone reads "lines" as lyrics.</td></tr>
+      <tr><td>Lyric Pad</td><td>A place to write lyrics</td><td>The current name. It reads as where a song's lyrics live, which is what confused the tester.</td></tr>
+      <tr><td>Notebook</td><td>Anything goes</td><td>Too broad. It could hold lists or chords too, and competes with sketch Notes.</td></tr>
+      <tr><td>Scraps</td><td>Bits and pieces</td><td>Honest, but it undersells finished verses, and Cut-Up already uses "scraps".</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note">
+    <p><b>Loose clip.</b> In copy only, a clip that isn't in a sketch yet is a "loose clip": the filter line, the Add-to rows, the Undo. It's still a clip; the object names don't change.</p>
+    <p><b>What the rename touches:</b> five languages, the side menu, the recorder picker, Lyric Spark's "send to" rows, the website, the store text and one added row on the Hebrew list.</p>
+  </div>
+</section>
+</div>
+<script>
+(async()=>{
+  const c = window.claude ? await window.claude.use("comments").catch(()=>null) : null;
+  if(!c) return; // no comment support here: numbers still work in chat
+  document.documentElement.classList.add("has-comments");
+  document.addEventListener("click",async e=>{
+    const b=e.target.closest(".cbtn"); if(!b) return;
+    const fig=document.getElementById(b.dataset.for);
+    try{ await c.openComposer({element:fig.querySelector(".phone")||fig}); }catch(_){}
+  });
+})();
+</script>

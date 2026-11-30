@@ -29,6 +29,10 @@ export type DialogConfig = {
    *  A dialog whose cancel button carries state ("Not now" lifting a persist freeze)
    *  must pass the same handler here, or a back-press leaves that state stuck. */
   onDismiss?: () => void;
+  /** One on/off line under the message, in the editorial-ink style (word + leading
+   *  dot, hollow → terracotta): a side choice that rides the main answer ("Keep the
+   *  lyrics in Lyric Pad" on Discard). The buttons read it through `onChange`. */
+  option?: { label: string; initial: boolean; onChange: (on: boolean) => void };
   /** A question whose answer something waits on (the boot "Restore your library?").
    *  While it is up, a later dialog waits its turn instead of replacing it: a replaced
    *  dialog's handlers never run (audit 2026-11-02, 12g G-M3). */

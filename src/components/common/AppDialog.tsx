@@ -6,6 +6,7 @@ import { haptic } from "../../design/haptics";
 import { popIn } from "../../design/motion";
 import { dialogStore, type DialogButton, type DialogConfig } from "./dialogStore";
 import { colors, radii } from "../../design/tokens";
+import { Press } from "./Press";
 
 /**
  * Styled in-app dialog that replaces native Alert.alert.
@@ -77,6 +78,7 @@ export function AppDialogHost({ nested = false }: { nested?: boolean } = {}) {
           <View style={[s.body, isRich ? s.bodyRich : null]}>
             <Text style={s.title}>{config.title}</Text>
             {config.message ? <Text style={s.message}>{config.message}</Text> : null}
+            {config.option ? <DialogOptionLine key={config.title} option={config.option} /> : null}
           </View>
 
           {sideBySide ? (
@@ -159,6 +161,31 @@ function NestedFrame({ children }: { children: React.ReactNode; visible?: boolea
     <View style={s.nestedFrame} pointerEvents="box-none">
       {children}
     </View>
+  );
+}
+
+/** The dialog's one on/off line: multi-select ink (word + leading dot, hollow →
+ *  terracotta), never a chip or a switch. Haptics vocabulary: light, a small state flip. */
+function DialogOptionLine({ option }: { option: NonNullable<DialogConfig["option"]> }) {
+  const [on, setOn] = useState(option.initial);
+  return (
+    <Press
+      feel="glyph"
+      haptic="light"
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={option.label}
+      hitSlop={6}
+      style={s.optionLine}
+      onPress={() => {
+        const next = !on;
+        setOn(next);
+        option.onChange(next);
+      }}
+    >
+      <View style={[s.optionDot, on ? s.optionDotOn : null]} />
+      <Text style={s.optionText}>{option.label}</Text>
+    </Press>
   );
 }
 
@@ -247,6 +274,32 @@ const s = StyleSheet.create({
     lineHeight: 19,
     color: colors.textStrong,
     textAlign: "center",
+  },
+  optionLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    marginTop: 8,
+    paddingVertical: 4,
+  },
+  optionDot: {
+    width: 10,
+    height: 10,
+    borderRadius: radii.round,
+    borderWidth: 1.5,
+    borderColor: colors.textMuted,
+  },
+  optionDotOn: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  optionText: {
+    fontFamily: "PlusJakartaSans_500Medium",
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: colors.textPrimary,
+    flexShrink: 1,
   },
   dividerH: {
     height: StyleSheet.hairlineWidth,

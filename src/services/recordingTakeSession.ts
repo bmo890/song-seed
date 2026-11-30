@@ -14,6 +14,7 @@ import {
 } from "../domain/onsetEnvelope";
 import type { TempoMap } from "../domain/tempoMap";
 import type { StereoMeter } from "../domain/stereoDownmix";
+import type { RecorderLyrics } from "../domain/recorderLyrics";
 import type { PracticeMarker, RecordingGrid } from "../types";
 
 /**
@@ -149,6 +150,11 @@ export function createRecordingTakeSession(shape: LiveWaveformShape) {
     /** How different the take's two channels really are, while a stereo take rolls
      *  (domain/stereoDownmix.ts). Null for a mono take. */
     stereoMeter: null as StereoMeter | null,
+    /** The page read in the recorder for this take (domain/recorderLyrics.ts), so a
+     *  minimised and reopened recorder still has it, and still saves it. */
+    attachedLyrics: null as RecorderLyrics | null,
+    /** The recorder's lyrics panel was open, kept across a minimise like the page. */
+    lyricsOpen: null as boolean | null,
     /** prepareRecording ran and the native recorder is armed but not started. */
     prepared: false,
     /** Whether that armed recorder was asked for stereo: the native side fixes the take's

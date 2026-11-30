@@ -21,6 +21,18 @@ type RecordingBodyProps = {
   hasProjectLyrics: boolean;
   latestLyricsText: string;
   latestLyricsUpdatedAt: number | null;
+  /** The panel shows a sketch's lyrics or a page read from the pad (or a blank one). */
+  hasLyricsPanel: boolean;
+  panelLyricsText: string;
+  /** A page from the pad: its name in the panel, and a press for another page. */
+  pageLabel?: string;
+  onPressPageLabel?: () => void;
+  lyricsEditable?: boolean;
+  lyricsEditing?: boolean;
+  onChangeLyricsText?: (text: string) => void;
+  onToggleLyricsEditing?: (editing: boolean) => void;
+  /** The Lyrics key in the keys row; null where a take can't carry a page. */
+  lyricsKey?: { on: boolean; hasPage: boolean; onPress: () => void } | null;
   lyricsExpanded: boolean;
   lyricsAutoscrollMode: "off" | "follow" | "manual";
   lyricsAutoscrollSpeedMultiplier: number;
@@ -63,8 +75,17 @@ export function RecordingBody({
   guideMixWaveformPeaks,
   guideCue,
   hasProjectLyrics,
-  latestLyricsText,
+  latestLyricsText: _latestLyricsText,
   latestLyricsUpdatedAt,
+  hasLyricsPanel,
+  panelLyricsText,
+  pageLabel,
+  onPressPageLabel,
+  lyricsEditable = false,
+  lyricsEditing = false,
+  onChangeLyricsText,
+  onToggleLyricsEditing,
+  lyricsKey = null,
   lyricsExpanded,
   lyricsAutoscrollMode,
   lyricsAutoscrollSpeedMultiplier,
@@ -101,10 +122,10 @@ export function RecordingBody({
   const [viewportHeight, setViewportHeight] = React.useState(0);
   const [metaHeight, setMetaHeight] = React.useState(0);
   const [lyricsHeight, setLyricsHeight] = React.useState(0);
-  const showsLyrics = hasProjectLyrics && latestLyricsUpdatedAt !== null;
+  const showsLyrics = hasLyricsPanel && (!hasProjectLyrics || latestLyricsUpdatedAt !== null);
   const guideAvailableHeight =
     viewportHeight -
-    (hasProjectLyrics && !lyricsExpanded ? COLLAPSED_LYRICS_BOTTOM_PAD : BODY_BOTTOM_PAD) -
+    (showsLyrics && !lyricsExpanded ? COLLAPSED_LYRICS_BOTTOM_PAD : BODY_BOTTOM_PAD) -
     metaHeight -
     BODY_GAP -
     (showsLyrics ? lyricsHeight + BODY_GAP : 0);
@@ -114,7 +135,7 @@ export function RecordingBody({
       <View
         style={[
           styles.recordingContentBody,
-          hasProjectLyrics && !lyricsExpanded ? styles.recordingContentBodyCollapsedLyrics : null,
+          showsLyrics && !lyricsExpanded ? styles.recordingContentBodyCollapsedLyrics : null,
         ]}
       >
         {recordingOverdubClip ? (
@@ -170,7 +191,7 @@ export function RecordingBody({
           compact={lyricsExpanded}
           // A layer's reel fills the page instead (RecordingOverdubGuide).
           fill={!lyricsExpanded && !recordingOverdubClip}
-          hasLyrics={hasProjectLyrics}
+          hasLyrics={showsLyrics}
           hasGuide={!!recordingOverdubClip}
           metronomeEnabled={metronomeEnabled}
           metronomeSummary={metronomeSummary}
@@ -178,13 +199,14 @@ export function RecordingBody({
           liveTakeGrid={liveTakeGrid}
           onToggleMetronome={onToggleMetronome}
           stereoKey={stereoKey}
+          lyricsKey={lyricsKey}
           onOpenMetronome={onOpenMetronome}
           livePins={livePins}
           onAddPin={onAddPin}
         />
         </View>
 
-        {hasProjectLyrics && latestLyricsUpdatedAt !== null ? (
+        {showsLyrics ? (
           (() => {
             const recLines =
               (recordingIdea?.kind === "project"
@@ -194,10 +216,20 @@ export function RecordingBody({
             return (
           <View onLayout={measure(setLyricsHeight)} style={lyricsExpanded ? bodyStyles.fill : null}>
           <RecordingLyricsSection
-            text={latestLyricsText}
-            chordLines={recChordLines}
-            versionCount={recordingIdea?.kind === "project" ? recordingIdea.lyrics?.versions.length ?? 1 : 1}
-            updatedAt={latestLyricsUpdatedAt}
+            text={panelLyricsText}
+            chordLines={hasProjectLyrics ? recChordLines : undefined}
+            versionCount={
+              hasProjectLyrics && recordingIdea?.kind === "project" ? recordingIdea.lyrics?.versions.length ?? 1 : null
+            }
+            updatedAt={hasProjectLyrics ? latestLyricsUpdatedAt : null}
+            label={hasProjectLyrics ? undefined : pageLabel}
+            onPressLabel={hasProjectLyrics ? undefined : onPressPageLabel}
+            editable={lyricsEditable}
+            editing={lyricsEditing}
+            onChangeText={onChangeLyricsText}
+            onToggleEditing={onToggleLyricsEditing}
+            chartSheet={recordingIdea?.kind === "project" ? recordingIdea.chordSheet ?? null : null}
+            notesText={recordingIdea?.kind === "project" ? recordingIdea.notes : ""}
             elapsedMs={elapsedMs}
             isRecording={isRecording}
             isPaused={isPaused}
@@ -230,7 +262,7 @@ export function RecordingBody({
       onLayout={measure(setViewportHeight)}
       contentContainerStyle={[
         styles.recordingScrollContent,
-        hasProjectLyrics && !lyricsExpanded ? styles.recordingScrollContentWithCollapsedLyrics : null,
+        showsLyrics && !lyricsExpanded ? styles.recordingScrollContentWithCollapsedLyrics : null,
       ]}
       showsVerticalScrollIndicator={false}
     >

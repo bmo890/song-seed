@@ -6,6 +6,7 @@ import { BottomSheet } from "../../common/BottomSheet";
 import { RecordingInputPicker } from "./RecordingInputPicker";
 import { colors } from "../../../design/tokens";
 import { useTranslation } from "react-i18next";
+import { ListRow, ListRows } from "../../common/ListRow";
 
 type RecordingSettingsModalProps = {
   visible: boolean;
@@ -15,6 +16,8 @@ type RecordingSettingsModalProps = {
   isBluetoothOutput?: boolean;
   onClose: () => void;
   onChangePreferredInputId: (value: string | null) => void;
+  /** The recorder's help, moved here from the header (founder, 2026-11-30). */
+  onHelp?: () => void;
 };
 
 export function RecordingSettingsModal({
@@ -25,6 +28,7 @@ export function RecordingSettingsModal({
   isBluetoothOutput = false,
   onClose,
   onChangePreferredInputId,
+  onHelp,
 }: RecordingSettingsModalProps) {
   const { t } = useTranslation();
   const outputIcon = isBluetoothOutput
@@ -54,6 +58,21 @@ export function RecordingSettingsModal({
           </Text>
         </View>
       </View>
+
+      {onHelp ? (
+        <ListRows>
+          <ListRow
+            icon="help-circle-outline"
+            title={t("common.help")}
+            serifTitle={false}
+            userTitle={false}
+            chevron={false}
+            // Haptics vocabulary: tap, it opens a sheet.
+            haptic="tap"
+            onPress={onHelp}
+          />
+        </ListRows>
+      ) : null}
     </BottomSheet>
   );
 }

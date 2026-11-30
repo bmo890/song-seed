@@ -7,12 +7,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { styles as appStyles } from "../../styles";
 import { colors, radii, spacing, text as textStyles } from "../../design/tokens";
-import { LyricsAutoscrollState, LyricsLine } from "../../types";
+import { ChordSheet, LyricsAutoscrollState, LyricsLine } from "../../types";
+import { ReadingChart } from "../common/SongReading";
+import { Press } from "../common/Press";
 import { ChordChartLines } from "../LyricsVersionScreen/components/chords/ChordChart";
 import { ReadingSheet } from "../common/ReadingSheet";
 import { useChartPrefsStore } from "../../state/useChartPrefsStore";
@@ -43,7 +46,25 @@ type Props = {
   onSelectAutoscrollSpeedMultiplier?: (multiplier: number) => void;
   /** The sketch the words belong to: its capo, for the reading sheet. */
   ideaId?: string | null;
+  /** Recording variant: the label in place of "Lyrics" (a page's own name), and a
+   *  press on it (choosing another page). */
+  label?: string;
+  onPressLabel?: () => void;
+  /** Recording variant: the words can be typed here (a page before the take). */
+  editable?: boolean;
+  editing?: boolean;
+  onChangeText?: (text: string) => void;
+  onToggleEditing?: (editing: boolean) => void;
+  /** Recording variant, inside a sketch: its pages as ink tabs (founder, 2026-11-30:
+   *  "What about chart/notes?"). Only the pages that hold something. */
+  pages?: { key: RecordingLyricsPage; label: string }[];
+  activePage?: RecordingLyricsPage;
+  onSelectPage?: (page: RecordingLyricsPage) => void;
+  chartSheet?: ChordSheet | null;
+  notesText?: string;
 };
+
+export type RecordingLyricsPage = "lyrics" | "chart" | "notes";
 
 // Autoscroll speed is a multiplier on the base rate (1 ≈ one lyric line every
 // ~BASE_MS_PER_LINE). Discrete steps you can tap by number — no slider.
@@ -74,6 +95,17 @@ function PlayerLyricsPanelInner({
   onAutoscrollInterrupted,
   onSelectAutoscrollSpeedMultiplier,
   ideaId = null,
+  label,
+  onPressLabel,
+  editable = false,
+  editing = false,
+  onChangeText,
+  onToggleEditing,
+  pages,
+  activePage = "lyrics",
+  onSelectPage,
+  chartSheet = null,
+  notesText = "",
 }: Props) {
   const { t } = useTranslation();
   const [uncontrolledExpanded, setUncontrolledExpanded] = useState(defaultExpanded);
@@ -128,7 +160,10 @@ function PlayerLyricsPanelInner({
   const isScrolling = autoscrollEnabled && autoscrollActive;
   const speedRowVisible = isRecordingVariant && isExpanded && canAutoscroll && speedOpen;
 
-  if (!text.trim()) return null;
+  // A blank page being written on is still a page.
+  if (!text.trim() && !editable) return null;
+  const onLyricsPage = activePage === "lyrics";
+  const showTabs = isExpanded && !!pages && pages.length > 1 && !editing;
 
   function handleToggle() {
     const nextExpanded = !isExpanded;
@@ -235,9 +270,34 @@ function PlayerLyricsPanelInner({
             isExpanded ? appStyles.recordingLyricsHeaderExpanded : null,
           ]}
         >
+          {showTabs ? (
+            // The sketch's own pages, as ink tabs: words on a hairline, the chosen one
+            // in full ink (the SegmentedControl's reading, at the panel's size).
+            <View style={styles.pageTabs} accessibilityRole="tablist">
+              {pages!.map((page) => {
+                const active = page.key === activePage;
+                return (
+                  <Press
+                    key={page.key}
+                    feel="glyph"
+                    // Haptics vocabulary: light, a selection changed.
+                    haptic="light"
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    hitSlop={8}
+                    onPress={() => onSelectPage?.(page.key)}
+                    style={[styles.pageTab, active ? styles.pageTabActive : null]}
+                  >
+                    <Text style={[styles.pageTabText, active ? styles.pageTabTextActive : null]}>{page.label}</Text>
+                  </Press>
+                );
+              })}
+            </View>
+          ) : (
           <Pressable
-            style={isExpanded ? null : appStyles.recordingLyricsTitleArea}
-            onPress={handleToggle}
+            style={isExpanded ? styles.labelArea : appStyles.recordingLyricsTitleArea}
+            // Open, a page's name opens the picker (another page); folded, it opens.
+            onPress={isExpanded && onPressLabel ? onPressLabel : handleToggle}
             hitSlop={6}
           >
             <Text
@@ -248,16 +308,20 @@ function PlayerLyricsPanelInner({
               ]}
               numberOfLines={1}
             >
-              {t("common.lyrics")}
+              {label ?? t("common.lyrics")}
             </Text>
-            {!isExpanded ? (
+            {isExpanded && onPressLabel ? (
+              <Ionicons name="chevron-down" size={12} color={colors.textMuted} />
+            ) : null}
+            {!isExpanded && (versionLabel || updatedAtLabel) ? (
               <Text style={[appStyles.playerLyricsMeta, appStyles.recordingLyricsMeta]}>
-                {versionLabel} · {updatedAtLabel}
+                {[versionLabel, updatedAtLabel].filter(Boolean).join(" · ")}
               </Text>
             ) : null}
           </Pressable>
+          )}
 
-          {isExpanded && hasChords ? (
+          {isExpanded && hasChords && onLyricsPage && !editing ? (
             <Pressable
               style={({ pressed }) => [
                 appStyles.recordingLyricsZoomBtn,
@@ -273,8 +337,33 @@ function PlayerLyricsPanelInner({
 
           {isExpanded ? <View style={appStyles.recordingLyricsHeaderSpacer} /> : null}
 
-          {isExpanded ? (
+          {isExpanded && editing ? (
+            // Typing: one quiet ink word ends it (tertiary tier, no fill).
+            <Press
+              feel="glyph"
+              style={styles.doneKey}
+              onPress={() => onToggleEditing?.(false)}
+              hitSlop={8}
+              accessibilityRole="button"
+            >
+              <Text style={styles.doneText}>{t("common.done")}</Text>
+            </Press>
+          ) : null}
+
+          {isExpanded && !editing && onLyricsPage ? (
             <View style={appStyles.recordingLyricsHeaderActions}>
+              {editable ? (
+                <Press
+                  feel="glyph"
+                  style={appStyles.recordingLyricsZoomBtn}
+                  onPress={() => onToggleEditing?.(true)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("recording.editLyrics")}
+                >
+                  <Ionicons name="pencil-outline" size={16} color={colors.textSecondary} />
+                </Press>
+              ) : null}
               {canAutoscroll ? (
                 <>
                   {/* The whole control: is it scrolling right now? Same single tap
@@ -380,7 +469,35 @@ function PlayerLyricsPanelInner({
           </View>
         ) : null}
 
-        {isExpanded ? (
+        {isExpanded && editing ? (
+          <View style={appStyles.recordingLyricsBodyExpanded}>
+            <TextInput
+              value={text}
+              onChangeText={onChangeText}
+              multiline
+              autoFocus={!text}
+              placeholder={t("recording.lyricsPlaceholder")}
+              placeholderTextColor={colors.textMuted}
+              textAlignVertical="top"
+              style={[
+                appStyles.playerLyricsText,
+                appStyles.recordingLyricsText,
+                styles.editor,
+                { fontSize: 20 * zoom, lineHeight: 36 * zoom },
+              ]}
+            />
+          </View>
+        ) : isExpanded && !onLyricsPage ? (
+          <View style={appStyles.recordingLyricsBodyExpanded}>
+            <ScrollView style={appStyles.recordingLyricsScroll} contentContainerStyle={styles.pageScroll}>
+              {activePage === "chart" && chartSheet ? (
+                <ReadingChart sheet={chartSheet} />
+              ) : (
+                <Text style={styles.notesText}>{notesText}</Text>
+              )}
+            </ScrollView>
+          </View>
+        ) : isExpanded ? (
           <View style={appStyles.recordingLyricsBodyExpanded}>
             <ScrollView
               ref={scrollRef}
@@ -477,6 +594,63 @@ function PlayerLyricsPanelInner({
 export const PlayerLyricsPanel = React.memo(PlayerLyricsPanelInner);
 
 const styles = StyleSheet.create({
+  // Recorder: a page's name, pressable for another page.
+  labelArea: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    flexShrink: 1,
+  },
+  pageTabs: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+    flexShrink: 1,
+  },
+  pageTab: {
+    paddingVertical: 6,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+  },
+  pageTabActive: {
+    borderBottomColor: colors.textPrimary,
+  },
+  pageTabText: {
+    fontFamily: "PlusJakartaSans_600SemiBold",
+    fontSize: 12.5,
+    color: colors.textSecondary,
+  },
+  pageTabTextActive: {
+    color: colors.textPrimary,
+  },
+  doneKey: {
+    minHeight: 34,
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  doneText: {
+    fontFamily: "PlusJakartaSans_600SemiBold",
+    fontSize: 14,
+    color: colors.primaryDeep,
+  },
+  // The page being typed: the same type it is read in, on a tonal field.
+  editor: {
+    flex: 1,
+    minHeight: 160,
+    backgroundColor: colors.surfaceContainer,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  pageScroll: {
+    paddingTop: 12,
+    paddingBottom: 6,
+  },
+  notesText: {
+    ...textStyles.body,
+    color: colors.textPrimary,
+  },
   // The reading sheet's door, as in the player's toolbar: the letters, not an icon.
   aaGlyph: {
     ...textStyles.caption,

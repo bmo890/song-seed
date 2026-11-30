@@ -57,6 +57,9 @@ type Props = {
     onOpenMetronome?: () => void;
     /** Stereo for this take; null where the phone's mics can't do it. */
     stereoKey?: StereoKeyState | null;
+    /** The Lyrics key (founder, 2026-11-30): opens a page to read while recording, or
+     *  folds and opens the one here. Null where a take can't carry one (a layer). */
+    lyricsKey?: { on: boolean; hasPage: boolean; onPress: () => void } | null;
     /** Pins dropped so far in this take (capture ms), drawn on the tape, and the
      *  one-tap drop. Absent on screens that can't pin (an overdub guide). */
     livePins?: { atMs: number }[];
@@ -94,6 +97,7 @@ export function RecordingMeta({
     onToggleMetronome,
     onOpenMetronome,
     stereoKey = null,
+    lyricsKey = null,
     livePins,
     onAddPin,
     guideJoin = null,
@@ -200,7 +204,11 @@ export function RecordingMeta({
                 <MetronomeIcon size={18} color={metronomeEnabled ? colors.primaryDeep : colors.textMuted} />
                 {metronomeEnabled && metronomeSummary ? (
                     <Text style={metaStyles.metroChipText}>{metronomeSummary}</Text>
-                ) : null}
+                ) : (
+                    // Off, the key says what it is (founder, 2026-11-30: nobody reads a
+                    // bare glyph); on, its tempo says it.
+                    <Text style={metaStyles.metroOffText}>{t("recording.metronome")}</Text>
+                )}
             </Pressable>
             <Pressable
                 style={({ pressed }) => [
@@ -246,10 +254,36 @@ export function RecordingMeta({
             testID="recording-stereo-key"
         />
     ) : null;
+    const lyricsInk = lyricsKey ? (
+        <InkKey
+            // Haptics vocabulary: light for the fold (a small state flip), tap when it
+            // opens the page picker.
+            haptic={lyricsKey.hasPage ? "light" : "tap"}
+            role={lyricsKey.hasPage ? "switch" : "button"}
+            opens={!lyricsKey.hasPage}
+            size="small"
+            tone={lyricsKey.on ? "active" : "off"}
+            glyph={
+                <Ionicons
+                    name="document-text-outline"
+                    size={16}
+                    color={inkKeyColor(lyricsKey.on ? "active" : "off")}
+                />
+            }
+            label={t("common.lyrics")}
+            onPress={lyricsKey.onPress}
+            testID="recording-lyrics-key"
+        />
+    ) : null;
+    // One line of keys under the status (founder, 2026-11-30): what the take reads and
+    // how it sounds on the left, its click on the right.
     const takeKeys =
-        stereoInk || metronomeChip ? (
+        lyricsInk || stereoInk || metronomeChip ? (
             <View style={metaStyles.takeKeys}>
-                {stereoInk}
+                <View style={metaStyles.takeKeysSide}>
+                    {lyricsInk}
+                    {stereoInk}
+                </View>
                 {metronomeChip}
             </View>
         ) : null;
@@ -269,8 +303,6 @@ export function RecordingMeta({
                         <Text style={styles.recordingStatusText}>{statusLabel}</Text>
                     </View>
                     {joinLabel ? <Text style={metaStyles.joinLabel}>{joinLabel}</Text> : null}
-                    <View style={metaStyles.compactSpacer} />
-                    {takeKeys}
                 </View>
             ) : (
                 <>
@@ -313,10 +345,11 @@ export function RecordingMeta({
                             <Text style={styles.recordingStatusText}>{statusLabel}</Text>
                             {joinLabel ? <Text style={metaStyles.joinLabel}>{joinLabel}</Text> : null}
                         </View>
-                        {takeKeys}
                     </View>
                 </>
             )}
+
+            {takeKeys}
 
             {hasGuide ? null : (
                 <View
@@ -420,10 +453,6 @@ const metaStyles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        // Push the metronome chip out to the right screen edge, aligned with the
-        // full-bleed reel below (which breaks out of the 28px gutter).
-        marginEnd: -28,
-        paddingEnd: 8,
     },
     compactTimer: {
         fontSize: 30,
@@ -433,9 +462,6 @@ const metaStyles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 7,
-    },
-    compactSpacer: {
-        flex: 1,
     },
     countInNumber: {
         color: colors.record,
@@ -456,7 +482,20 @@ const metaStyles = StyleSheet.create({
     takeKeys: {
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "space-between",
         gap: spacing.md,
+        minHeight: 32,
+    },
+    takeKeysSide: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.lg,
+    },
+    // The same ink as the InkKeys beside it when they are off (InkKey labelSmall).
+    metroOffText: {
+        fontFamily: "PlusJakartaSans_500Medium",
+        fontSize: 12,
+        color: inkKeyColor("off"),
     },
     metroGroup: {
         flexDirection: "row",

@@ -11,6 +11,7 @@ import { RecordingBody } from "./components/RecordingBody";
 import { RecordingBeatBreath } from "./components/RecordingBeatBreath";
 import { RecordingBottomDock } from "./components/RecordingBottomDock";
 import { RecordingSettingsModal } from "./components/RecordingSettingsModal";
+import { RecordingLyricsPicker } from "./components/RecordingLyricsPicker";
 import { RecordingMetronomeSheet } from "./components/RecordingMetronomeSheet";
 import { RecordingTimingWarnings } from "./components/RecordingTimingWarnings";
 import { SaveDestinationPickerSheet } from "../modals/SaveDestinationPickerSheet";
@@ -88,17 +89,26 @@ export function RecordingScreen() {
   // stops an overdub with help open). iOS refuses the name sheet beside it and the
   // recorder stops taking touches (overnight check 2026-10-20): close the others first,
   // then show the name sheet once they have gone.
-  const otherSheetOpen = helpVisible || screen.settingsVisible || screen.metronomeSheetVisible;
+  const otherSheetOpen =
+    helpVisible || screen.settingsVisible || screen.metronomeSheetVisible || screen.lyricsPickerVisible;
   const [nameSheetWaiting, setNameSheetWaiting] = React.useState(false);
-  const { setSettingsVisible, setMetronomeSheetVisible } = screen;
+  const { setSettingsVisible, setMetronomeSheetVisible, setLyricsPickerVisible } = screen;
   React.useEffect(() => {
     if (!screen.quickNameModalVisible || autoNameActive || !otherSheetOpen) return;
     setHelpVisible(false);
     setSettingsVisible(false);
     setMetronomeSheetVisible(false);
+    setLyricsPickerVisible(false);
     setNameSheetWaiting(true);
     void afterOverlayCloses().then(() => setNameSheetWaiting(false));
-  }, [screen.quickNameModalVisible, autoNameActive, otherSheetOpen, setSettingsVisible, setMetronomeSheetVisible]);
+  }, [
+    screen.quickNameModalVisible,
+    autoNameActive,
+    otherSheetOpen,
+    setSettingsVisible,
+    setMetronomeSheetVisible,
+    setLyricsPickerVisible,
+  ]);
   const meterLabel =
     METRONOME_METER_PRESETS.find((p) => p.id === screen.metronome.meterId)?.label ?? "";
   const metronomeSummary = `${screen.metronome.bpm} · ${meterLabel}${
@@ -120,16 +130,17 @@ export function RecordingScreen() {
           title={
             screen.recordingOverdubClip?.title ||
             screen.recordingParentClip?.title ||
+            // A loose clip with a named page on it: the sketch it will save as.
+            screen.attachedPageName ||
             screen.recordingIdea?.title ||
             t("recording.title")
           }
-          titleIsPlaceholder={screen.headerTitleMachineNamed}
+          titleIsPlaceholder={screen.headerTitleMachineNamed && !screen.attachedPageName}
           controlsDisabled={screen.recordingControlsDisabled}
           collapsed={screen.lyricsExpanded}
           onBack={screen.confirmDiscardAndExit}
           onMinimize={screen.minimizeRecording}
           onOpenSettings={() => screen.setSettingsVisible(true)}
-          onHelp={() => setHelpVisible(true)}
         />
 
         <RecordingTimingWarnings
@@ -154,6 +165,27 @@ export function RecordingScreen() {
             onToggleListen: screen.toggleGuideListening,
           }}
           hasProjectLyrics={screen.hasProjectLyrics}
+          hasLyricsPanel={screen.hasLyricsPanel}
+          panelLyricsText={screen.panelLyricsText}
+          pageLabel={
+            screen.attachedLyrics
+              ? screen.attachedLyrics.title || (screen.attachedLyrics.kind === "blank" ? t("notepad.newPage") : t("common.untitled"))
+              : undefined
+          }
+          onPressPageLabel={() => screen.setLyricsPickerVisible(true)}
+          lyricsEditable={screen.lyricsEditable}
+          lyricsEditing={screen.lyricsEditing && screen.lyricsEditable}
+          onChangeLyricsText={screen.changeRecorderLyricsText}
+          onToggleLyricsEditing={screen.setLyricsEditing}
+          lyricsKey={
+            screen.canAttachLyrics || screen.hasProjectLyrics
+              ? {
+                  on: screen.hasLyricsPanel && screen.lyricsExpanded,
+                  hasPage: screen.hasLyricsPanel,
+                  onPress: screen.handleLyricsKey,
+                }
+              : null
+          }
           latestLyricsText={screen.latestLyricsText}
           latestLyricsUpdatedAt={screen.latestLyricsVersion?.updatedAt ?? null}
           lyricsExpanded={screen.lyricsExpanded}
@@ -230,7 +262,9 @@ export function RecordingScreen() {
             ? t("modals.saveLayerAs")
             : screen.recordingIdea?.kind === "project"
               ? t("modals.saveTakeAs")
-              : undefined
+              : screen.savesAsSketch
+                ? t("modals.saveSketchAs")
+                : undefined
         }
         primaryLabel={screen.recordingIdea?.kind === "project" && !isOverdubSession ? t("modals.makePrimaryTake") : undefined}
         draftValue={screen.quickNameDraft}
@@ -282,6 +316,18 @@ export function RecordingScreen() {
         isBluetoothOutput={screen.isBluetoothMonitoringOutput}
         onClose={() => screen.setSettingsVisible(false)}
         onChangePreferredInputId={screen.setPreferredRecordingInputId}
+        onHelp={() => {
+          screen.setSettingsVisible(false);
+          void afterOverlayCloses().then(() => setHelpVisible(true));
+        }}
+      />
+
+      <RecordingLyricsPicker
+        visible={screen.lyricsPickerVisible}
+        hasPage={screen.showsAttachedLyrics}
+        onClose={() => screen.setLyricsPickerVisible(false)}
+        onPick={screen.pickRecorderLyrics}
+        onPickBlank={screen.pickBlankRecorderLyrics}
       />
 
       <RecordingMetronomeSheet

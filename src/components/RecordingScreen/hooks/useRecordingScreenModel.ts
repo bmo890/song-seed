@@ -17,6 +17,14 @@ import {
 } from "../../../domain/bluetoothMonitoring";
 import { getClipPlaybackDurationMs, getClipPlaybackWaveformPeaks } from "../../../domain/clipPresentation";
 import { getLatestLyricsVersion, lyricsDocumentToText } from "../../../domain/lyrics";
+import {
+  blankRecorderLyrics,
+  hasRecorderLyricsText,
+  recorderLyricsLeaveOffer,
+  recorderLyricsName,
+  type RecorderLyrics,
+} from "../../../domain/recorderLyrics";
+import { useRecorderLyricsPrefsStore } from "../../../state/useRecorderLyricsPrefsStore";
 import { useRecording } from "../../../hooks/useRecording";
 import { useMetronome } from "../../../hooks/useMetronome";
 import {
@@ -74,6 +82,7 @@ import { maybeRequestReviewAfterSave } from "../../../services/reviewPrompt";
 import {
   buildDefaultIdeaTitle,
   ensureUniqueCountedTitle,
+  ensureUniqueIdeaTitle,
   fmtDuration,
   genChildClipTitle,
   genRootClipTitle,
@@ -190,6 +199,8 @@ export function useRecordingScreenModel() {
     takeSession.liveTakeGrid.set(null);
     takeSession.facts.takeGrid = null;
     takeSession.facts.punchInMs = null;
+    takeSession.facts.attachedLyrics = null;
+    takeSession.facts.lyricsOpen = null;
   }, [takeSession]);
   const setQuickNamingIdeaId = useStore((s) => s.setQuickNamingIdeaId);
   const preferredRecordingInputId = useStore((s) => s.preferredRecordingInputId);
@@ -336,8 +347,80 @@ export function useRecordingScreenModel() {
    *  read as a ghost bar imposed on the take. Null when no join is pending. */
   const [guideJoinInfo, setGuideJoinInfo] = useState<{ joinAtEpochMs: number; beatMs: number } | null>(null);
   const [overdubReviewLocked, setOverdubReviewLocked] = useState(false);
-  const [lyricsExpanded, setLyricsExpanded] = useState(false);
+  // A page read while recording (domain/recorderLyrics.ts): a Lyric Pad page, a
+  // spark's lines or a blank page. Kept in the take session so a minimised and
+  // reopened recorder still has it; a fresh recorder starts with none.
+  const [attachedLyrics, setAttachedLyrics] = useState<RecorderLyrics | null>(() =>
+    takeHoldsRecorder() ? takeSession.facts.attachedLyrics : null
+  );
+  takeSession.facts.attachedLyrics = attachedLyrics;
+  const attachedLyricsRef = useRef(attachedLyrics);
+  attachedLyricsRef.current = attachedLyrics;
+  // A layer reads the song's own lyrics or none: no page of its own.
+  const canAttachLyrics = !recordingOverdubClipId && !hasProjectLyrics;
+  const showsAttachedLyrics = canAttachLyrics && attachedLyrics !== null;
+  const hasLyricsPanel = hasProjectLyrics || showsAttachedLyrics;
+  const panelLyricsText = hasProjectLyrics ? latestLyricsText : attachedLyrics?.text ?? "";
+  const [lyricsPickerVisible, setLyricsPickerVisible] = useState(false);
+  const [lyricsEditing, setLyricsEditing] = useState(false);
+  // The words were answered for (saved with the take, kept, or let go): leaving
+  // the screen has nothing left to keep for them.
+  const lyricsSettledRef = useRef(false);
+  // A sketch's lyrics start open (founder, 2026-11-30): a tester never found the
+  // folded row. Folding them is remembered for that sketch. A layer keeps its
+  // reel first, as before.
+  const [lyricsExpanded, setLyricsExpandedState] = useState(() => {
+    if (takeHoldsRecorder() && takeSession.facts.lyricsOpen !== null) return takeSession.facts.lyricsOpen;
+    if (!hasProjectLyrics || recordingOverdubClipId || !recordingIdeaId) return false;
+    return !useRecorderLyricsPrefsStore.getState().foldedIdeaIds.includes(recordingIdeaId);
+  });
+  takeSession.facts.lyricsOpen = lyricsExpanded;
+  const setLyricsExpanded = useCallback(
+    (next: boolean) => {
+      setLyricsExpandedState(next);
+      if (hasProjectLyrics && !recordingOverdubClipId && recordingIdeaId) {
+        useRecorderLyricsPrefsStore.getState().setFolded(recordingIdeaId, !next);
+      }
+    },
+    [hasProjectLyrics, recordingOverdubClipId, recordingIdeaId]
+  );
   const [lyricsAutoscrollMode, setLyricsAutoscrollMode] = useState<"off" | "follow" | "manual">("off");
+
+  /** Words the pad doesn't hold would be lost by a swap or a leave: they go to the
+   *  pad first, quietly (the explicit ask is Discard's; see recorderLyricsLeaveOffer). */
+  function keepUnsavedRecorderLyrics(lyrics: RecorderLyrics | null, mode: "keep-only" | "as-offered") {
+    const offer = recorderLyricsLeaveOffer(lyrics);
+    if (!offer || !lyrics) return false;
+    appActions.keepRecorderLyricsInPad(lyrics, mode === "keep-only" ? { kind: "keep" } : offer);
+    return true;
+  }
+
+  /** The Lyrics key: a page already here folds or opens; none yet opens the picker. */
+  function handleLyricsKey() {
+    if (hasLyricsPanel) {
+      setLyricsExpanded(!lyricsExpanded);
+      return;
+    }
+    setLyricsPickerVisible(true);
+  }
+
+  function pickRecorderLyrics(next: RecorderLyrics | null) {
+    setLyricsPickerVisible(false);
+    // Swapping pages never loses words written here: they wait in the pad.
+    if (keepUnsavedRecorderLyrics(attachedLyricsRef.current, "keep-only")) {
+      toast(t("recording.lyricsKept", { place: t("navigation.lyricsPad") }), "document-text-outline");
+    }
+    setAttachedLyrics(next);
+    lyricsSettledRef.current = false;
+    setLyricsEditing(next?.kind === "blank");
+    if (next) setLyricsExpandedState(true);
+  }
+
+  const pickBlankRecorderLyrics = () => pickRecorderLyrics(blankRecorderLyrics());
+
+  function changeRecorderLyricsText(text: string) {
+    setAttachedLyrics((current) => (current ? { ...current, text } : current));
+  }
   const [lyricsAutoscrollSpeedMultiplier, setLyricsAutoscrollSpeedMultiplier] = useState(1);
   const [saveDestinationOverride, setSaveDestinationOverride] = useState<SaveDestination | null>(null);
   const [saveDestinationPickerVisible, setSaveDestinationPickerVisible] = useState(false);
@@ -948,8 +1031,22 @@ export function useRecordingScreenModel() {
 
   // Memoized: this model re-renders on the take clock, and the clip branch walks
   // every idea title in the workspace.
+  // A loose clip recorded with a named page saves as a sketch of that name (founder,
+  // 2026-11-30): the name sheet offers it, and anything typed there wins.
+  const attachedPageName =
+    recordingIdea?.kind === "clip" && canAttachLyrics && hasRecorderLyricsText(attachedLyrics)
+      ? recorderLyricsName(attachedLyrics)
+      : "";
   const recordingPlaceholderTitle = useMemo(() => {
     if (recordingOverdubClip) return getDefaultOverdubStemTitle(recordingOverdubClip);
+    if (attachedPageName) {
+      return ensureUniqueIdeaTitle(
+        attachedPageName,
+        (workspaces.find((w) => w.id === recordingWorkspaceId)?.ideas ?? [])
+          .filter((idea) => idea.id !== recordingIdea?.id)
+          .map((idea) => idea.title)
+      );
+    }
     if (!recordingIdea) return fallbackClipTitle();
     if (recordingIdea.kind === "project") {
       const parentClip = recordingParentClipId
@@ -968,7 +1065,7 @@ export function useRecordingScreenModel() {
     );
     // fallbackClipTitle is a stable local; a timestamp title only needs to be fresh per take.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recordingOverdubClip, recordingIdea, recordingParentClipId, workspaces, recordingWorkspaceId]);
+  }, [recordingOverdubClip, recordingIdea, recordingParentClipId, workspaces, recordingWorkspaceId, attachedPageName]);
 
   function clearMonitoringDelayTimer() {
     if (monitoringDelayTimeoutRef.current) {
@@ -1474,10 +1571,21 @@ export function useRecordingScreenModel() {
   useEffect(
     () => () => {
       if (takeInFlightRef.current) return;
+      // A swipe-back asks nothing: words written here that the pad doesn't hold
+      // go there as a new page rather than vanish with the screen.
+      if (!lyricsSettledRef.current) keepUnsavedRecorderLyricsRef.current(attachedLyricsRef.current, "keep-only");
       appActions.discardEmptyRecordingIdea();
     },
     []
   );
+  const keepUnsavedRecorderLyricsRef = useRef(keepUnsavedRecorderLyrics);
+  keepUnsavedRecorderLyricsRef.current = keepUnsavedRecorderLyrics;
+  // The page locks while a take is in flight (founder, 2026-11-30): typing is for
+  // before the take, singing is for during it.
+  const takeInFlight = takeInFlightRef.current;
+  useEffect(() => {
+    if (takeInFlight) setLyricsEditing(false);
+  }, [takeInFlight]);
 
   // Pre-warm (2026-10-17 latency pass): once the open transition settles, ready
   // the recorder so the record tap starts a prepared engine instead of building
@@ -1558,14 +1666,86 @@ export function useRecordingScreenModel() {
     void current.releasePrewarm().then(prewarmIfIdle);
   }, [preferredRecordingInputId, prewarmIfIdle]);
 
+  /**
+   * The words on a discard (founder, 2026-11-30): only when the pad doesn't hold them
+   * (written here, or a pad page edited here), one line on the question, on by
+   * default, so a tap on Discard never loses words. Returns the dialog's option and
+   * the step that honours it, or nothing when there is nothing to ask.
+   */
+  function lyricsLeaveChoice() {
+    const lyrics = attachedLyricsRef.current;
+    const offer = canAttachLyrics ? recorderLyricsLeaveOffer(lyrics) : null;
+    if (!offer || !lyrics) return null;
+    let keep = true;
+    const place = t("navigation.lyricsPad");
+    return {
+      offer,
+      option: {
+        label:
+          offer.kind === "update"
+            ? t("recording.updateLyricsIn", { title: offer.title || t("common.untitled"), place })
+            : t("recording.keepLyricsIn", { place }),
+        initial: true,
+        onChange: (on: boolean) => {
+          keep = on;
+        },
+      },
+      /** Run once the leave is answered. */
+      settle: () => {
+        lyricsSettledRef.current = true;
+        if (keep) appActions.keepRecorderLyricsInPad(lyrics, offer);
+      },
+    };
+  }
+
   function confirmDiscardAndExit() {
     const hasRecordingToDiscard =
       isArmingRecording || recording.isRecording || recording.isPaused || recording.elapsedMs > 0;
+    const lyricsChoice = lyricsLeaveChoice();
     if (!hasRecordingToDiscard) {
-      // Nothing was recorded: the placeholder idea quick-record made for this
-      // session must not survive as an empty 00:00 card (2026-09-08).
-      appActions.discardEmptyRecordingIdea();
-      navigation.goBack();
+      const leave = () => {
+        // Nothing was recorded: the placeholder idea quick-record made for this
+        // session must not survive as an empty 00:00 card (2026-09-08).
+        appActions.discardEmptyRecordingIdea();
+        navigation.goBack();
+      };
+      if (!lyricsChoice) {
+        lyricsSettledRef.current = true;
+        leave();
+        return;
+      }
+      // No take to lose, only the words: a plain keep-or-delete question.
+      AppAlert.custom(
+        lyricsChoice.offer.kind === "update" ? t("recording.keepEditsTitle") : t("recording.keepLyricsTitle"),
+        lyricsChoice.offer.kind === "update"
+          ? t("recording.keepEditsBody", {
+              title: lyricsChoice.offer.title || t("common.untitled"),
+              place: t("navigation.lyricsPad"),
+            })
+          : t("recording.keepLyricsBody", { place: t("navigation.lyricsPad") }),
+        [
+          {
+            // Edits to a pad page are let go, not the page: "Discard", never "Delete".
+            label: lyricsChoice.offer.kind === "update" ? t("recording.discard") : t("recording.deleteLyrics"),
+            style: "destructive",
+            icon: lyricsChoice.offer.kind === "update" ? actionIcons.discard : actionIcons.delete,
+            onPress: () => {
+              lyricsSettledRef.current = true;
+              leave();
+            },
+          },
+          {
+            label: t("recording.keepLyrics"),
+            style: "default",
+            icon: actionIcons.confirm,
+            onPress: () => {
+              lyricsChoice.settle();
+              leave();
+            },
+          },
+          { label: t("common.cancel"), style: "cancel" },
+        ]
+      );
       return;
     }
 
@@ -1580,12 +1760,14 @@ export function useRecordingScreenModel() {
           style: "destructive",
           icon: actionIcons.discard,
           onPress: () => {
+            lyricsChoice?.settle();
+            lyricsSettledRef.current = true;
             prewarmLiveRef.current = false;
             cancelRecording().then(() => navigation.goBack());
           },
         },
       ],
-      { onDismiss: resume }
+      { onDismiss: resume, option: lyricsChoice?.option }
     );
   }
 
@@ -1615,6 +1797,8 @@ export function useRecordingScreenModel() {
       return;
     }
     const resume = holdTakeWhileAsking();
+    // Redo stays on the page with the words, so only Discard honours the line.
+    const lyricsChoice = lyricsLeaveChoice();
     AppAlert.custom(t("recording.discardTitle"), undefined, [
       {
         label: t("recording.redo"),
@@ -1631,6 +1815,8 @@ export function useRecordingScreenModel() {
         // The dock's own glyph, so the answer looks like the key you pressed.
         icon: "trash-outline",
         onPress: () => {
+          lyricsChoice?.settle();
+          lyricsSettledRef.current = true;
           prewarmLiveRef.current = false;
           beginRecordTrace("discard");
           cancelRecording().then(() => {
@@ -1640,7 +1826,7 @@ export function useRecordingScreenModel() {
         },
       },
       { label: t("recording.keepRecording"), style: "cancel", onPress: resume },
-    ], { onDismiss: resume });
+    ], { onDismiss: resume, option: lyricsChoice?.option });
   }
 
   async function requestSaveRecording() {
@@ -1768,9 +1954,16 @@ export function useRecordingScreenModel() {
               .filter((idea) => idea.kind === "clip" && idea.id !== recordingIdea?.id)
               .map((idea) => idea.title)
           );
-    const nextTitle = quickNameDraft.trim() || suggestedTitle;
+    // Recorded with a page on screen: a loose clip becomes a sketch (founder picked A,
+    // 2026-11-30) and a sketch without lyrics takes the page as its lyrics. The name
+    // sheet then names the SKETCH (the page's name is its suggestion); the take keeps
+    // its machine name, as every take in a sketch does.
+    const lyricsAtSave = canAttachLyrics ? attachedLyricsRef.current : null;
+    const carriesLyrics = hasRecorderLyricsText(lyricsAtSave);
+    const becomesSketch = carriesLyrics && isStandaloneClipRecording;
+    const nextTitle = becomesSketch ? suggestedTitle : quickNameDraft.trim() || suggestedTitle;
     // A typed (or accepted) name is a name; an empty sheet keeps the machine title.
-    const isTitleAutoGenerated = quickNameDraft.trim().length === 0;
+    const isTitleAutoGenerated = becomesSketch || quickNameDraft.trim().length === 0;
     // Names typed into the sheet's pin rows land on the take's pins now.
     const namedPins = livePinsRef.current;
     const withPinNames = (clip: ClipVersion): ClipVersion =>
@@ -1811,6 +2004,43 @@ export function useRecordingScreenModel() {
       }),
       { workspaceId: ideaWorkspaceId(useStore.getState().workspaces, quickNamingIdeaId) }
     );
+
+    let sketchUndo: { previousTitle: string; previousTitleAuto: boolean | undefined } | null = null;
+    if (carriesLyrics && lyricsAtSave) {
+      if (becomesSketch) {
+        const typed = quickNameDraft.trim();
+        const pageName = recorderLyricsName(lyricsAtSave);
+        sketchUndo = appActions.saveRecordedClipAsSketch(quickNamingIdeaId, {
+          lyricsText: lyricsAtSave.text,
+          title: typed || pageName || suggestedTitle,
+          titleIsName: !!typed || !!pageName,
+        });
+      } else if (recordingIdea?.kind === "project") {
+        // A sketch with no lyrics yet: the page becomes them, and this take is
+        // stamped with that version like any take recorded over lyrics.
+        appActions.saveProjectLyricsAsNewVersion(quickNamingIdeaId, lyricsAtSave.text);
+        const withLyrics = findIdeaInLibrary(useStore.getState().workspaces, quickNamingIdeaId);
+        const versionId = withLyrics ? getLatestLyricsVersion(withLyrics)?.id : undefined;
+        const takeId = withLyrics?.clips[0]?.id;
+        if (versionId && takeId) {
+          updateIdeas(
+            (prevIdeas) =>
+              prevIdeas.map((idea) =>
+                idea.id === quickNamingIdeaId
+                  ? {
+                      ...idea,
+                      clips: idea.clips.map((clip) =>
+                        clip.id === takeId ? { ...clip, lyricsVersionId: versionId } : clip
+                      ),
+                    }
+                  : idea
+              ),
+            { workspaceId: ideaWorkspaceId(useStore.getState().workspaces, quickNamingIdeaId) }
+          );
+        }
+      }
+    }
+    lyricsSettledRef.current = true;
 
     // Where the take was saved: the collection it was recorded from, which need not
     // be in the active workspace (08-R1).
@@ -1858,6 +2088,29 @@ export function useRecordingScreenModel() {
     setOverdubReviewLocked(false);
     setSaveDestinationOverride(null);
     clearRecordingContext();
+    if (sketchUndo && lyricsAtSave) {
+      // Said once, with the way back: Undo makes it the loose clip it would have been.
+      const undo = sketchUndo;
+      const ideaId = quickNamingIdeaId;
+      const words = lyricsAtSave;
+      toast(t("recording.savedAsSketch"), "albums-outline", {
+        action: {
+          label: t("collectionActions.undo"),
+          onPress: () => {
+            if (!appActions.revertRecordedSketchToClip(ideaId, undo)) {
+              haptic.error();
+              toast(t("recording.undoSketchFailed"), "alert-circle-outline");
+              return;
+            }
+            // The words were only in the sketch if they were written here: they
+            // go to the pad instead of going with it.
+            if (keepUnsavedRecorderLyrics(words, "keep-only")) {
+              toast(t("recording.lyricsKept", { place: t("navigation.lyricsPad") }), "document-text-outline");
+            }
+          },
+        },
+      });
+    }
     void maybeRequestReviewAfterSave();
     return true;
   }
@@ -2899,6 +3152,23 @@ export function useRecordingScreenModel() {
     latestLyricsVersion,
     latestLyricsText,
     hasProjectLyrics,
+    attachedLyrics,
+    attachedPageName,
+    canAttachLyrics,
+    showsAttachedLyrics,
+    hasLyricsPanel,
+    panelLyricsText,
+    savesAsSketch: recordingIdea?.kind === "clip" && canAttachLyrics && hasRecorderLyricsText(attachedLyrics),
+    lyricsPickerVisible,
+    setLyricsPickerVisible,
+    lyricsEditing,
+    // Typing is for before the take: a page locks while one is in flight.
+    lyricsEditable: showsAttachedLyrics && !takeInFlight,
+    setLyricsEditing,
+    handleLyricsKey,
+    pickRecorderLyrics,
+    pickBlankRecorderLyrics,
+    changeRecorderLyricsText,
     recording,
     recordingControlsDisabled,
     metronomeLockedForTake,

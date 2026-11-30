@@ -1,7 +1,6 @@
 import React from "react";
 import { I18nManager, StyleSheet, Text, View } from "react-native";
 import { IconButton } from "../../common/IconButton";
-import { HelpButton } from "../../common/HelpButton";
 import { colors } from "../../../design/tokens";
 import { useTranslation } from "react-i18next";
 import { UserText, physicalTextAlign } from "../../../i18n";
@@ -21,7 +20,6 @@ type RecordingHeaderProps = {
   onBack: () => void;
   onMinimize: () => void;
   onOpenSettings: () => void;
-  onHelp: () => void;
 };
 
 /**
@@ -50,7 +48,6 @@ export function RecordingHeader({
   onBack,
   onMinimize,
   onOpenSettings,
-  onHelp,
 }: RecordingHeaderProps) {
   const { t } = useTranslation();
   return (
@@ -86,13 +83,24 @@ export function RecordingHeader({
             </UserText>
           </View>
         ) : (
-          <View style={localStyles.spacer} />
+          // Open: the destination word rides beside the caret (founder, 2026-11-30),
+          // so the title sits one line higher and the take gets the room.
+          <View style={localStyles.spacer}>
+            {eyebrow ? (
+              // No dot: the eyebrow is a landmark, not a status light, and terracotta
+              // is reserved for the action. Same treatment as SKETCH on the sketch page.
+              <Text style={localStyles.eyebrowText} numberOfLines={1}>
+                {eyebrow}
+              </Text>
+            ) : null}
+          </View>
         )}
 
         {/* Glyphs, not tinted circles — the record button is the only circle on
             this page (see docs/design-system.md, recording screen). */}
         <View style={localStyles.actionRow}>
-          <HelpButton onPress={onHelp} size={19} />
+          {/* Help lives in "…" (founder, 2026-11-30): this corner holds minimise and
+              the overflow, nothing else. */}
           {/* Minimize keeps the take rolling and steps back to the library;
               a down chevron says "tuck this away", a bare dash said nothing. */}
           <IconButton
@@ -113,12 +121,6 @@ export function RecordingHeader({
           />
         </View>
       </View>
-
-      {!collapsed && eyebrow ? (
-        // No dot: the eyebrow is a landmark, not a status light, and terracotta
-        // is reserved for the action. Same treatment as SKETCH on the sketch page.
-        <Text style={localStyles.eyebrowText}>{eyebrow}</Text>
-      ) : null}
 
       {!collapsed ? (
         <UserText
@@ -172,7 +174,6 @@ const localStyles = StyleSheet.create({
     color: colors.textMuted,
     textTransform: "uppercase",
     letterSpacing: 0.8,
-    marginTop: 8,
   },
   eyebrowTextShort: {
     fontFamily: "PlusJakartaSans_700Bold",

@@ -52,7 +52,7 @@ export const recordingStyles = {
   },
   recordingLyricsBodyExpanded: {
     flex: 1,
-    marginHorizontal: -28,
+    marginHorizontal: 0,
     gap: 10,
     paddingTop: 4,
   },
@@ -62,8 +62,7 @@ export const recordingStyles = {
   // Expanded: extend the header to the right screen edge so the autoscroll/zoom
   // controls and the collapse chevron line up with the full-bleed lyrics.
   recordingLyricsHeaderExpanded: {
-    marginEnd: -28,
-    paddingEnd: 8,
+    marginEnd: 0,
   },
   // Pushes the title + chord toggle to the left and the rest of the controls
   // to the right edge.
@@ -136,7 +135,9 @@ export const recordingStyles = {
     color: colors.primaryDeep,
   },
   recordingLyricsScrollContent: {
-    paddingHorizontal: 16,
+    // On the page's own edge (founder, 2026-11-30: the recorder's 28 pt inner gutter
+    // is gone), so the words line up with the title above them.
+    paddingHorizontal: 0,
     // A blank line of lead-in above the first lyric so autoscroll has a buffer.
     paddingTop: 34,
     paddingBottom: 6,
@@ -161,16 +162,18 @@ export const recordingStyles = {
   recordingScroll: {
     flex: 1,
   },
+  // No inner gutter (founder, 2026-11-30): the clock, the status and the keys sit on
+  // the header's edge instead of 28 pt in from it.
   recordingScrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 28,
+    paddingHorizontal: 0,
     paddingTop: 0,
     paddingBottom: 12,
     gap: 14,
   },
   recordingPerformBody: {
     flex: 1,
-    paddingHorizontal: 28,
+    paddingHorizontal: 0,
     paddingTop: 0,
     paddingBottom: 12,
     gap: 14,
@@ -188,8 +191,8 @@ export const recordingStyles = {
   // Paper, not a card: the guide is the upper register of one page, not a widget
   // sitting on it. Full-bleed like the tape below so the two read as one scene.
   recordingGuideCard: {
-    marginHorizontal: -28,
-    paddingHorizontal: 28,
+    marginHorizontal: 0,
+    paddingHorizontal: 0,
     gap: 6,
   },
   recordingGuideHeader: {
@@ -306,7 +309,7 @@ export const recordingStyles = {
   liveWaveWrap: {
     marginTop: 0,
     marginBottom: 0,
-    marginHorizontal: -28,
+    marginHorizontal: 0,
     backgroundColor: "transparent",
     borderRadius: 0,
     justifyContent: "center",
@@ -318,8 +321,11 @@ export const recordingStyles = {
     height: 320,
   },
   // Expanded ("perform") layout: a slim confidence monitor so the lyrics get the height.
+  // A thin strip: with the lyrics open they take at least half the page (founder,
+  // 2026-11-30), and the tape only has to show the take is rolling. The pin key
+  // (58 pt) still fits its corner.
   liveWaveWrapCompact: {
-    height: 130,
+    height: 72,
     marginBottom: 0,
   },
   // Collapsed-lyrics layout: the reel fills the leftover space above the lyrics tab.

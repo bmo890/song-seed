@@ -1,4 +1,4 @@
-import { dialogStore, type DialogButton } from "./dialogStore";
+import { dialogStore, type DialogButton, type DialogConfig } from "./dialogStore";
 import { actionIcons, type IoniconName } from "./actionIcons";
 import { i18n } from "../../i18n";
 import { actionMenuStore } from "./actionMenuStore";
@@ -98,8 +98,15 @@ export const AppAlert = {
     title: string,
     message: string | undefined,
     buttons: DialogButton[],
-    opts?: { onDismiss?: () => void; waitsForAnswer?: boolean }
+    opts?: { onDismiss?: () => void; waitsForAnswer?: boolean; option?: DialogConfig["option"] }
   ): void {
-    dialogStore.show({ title, message, buttons, onDismiss: opts?.onDismiss, waitsForAnswer: opts?.waitsForAnswer });
+    dialogStore.show({
+      title,
+      message,
+      buttons,
+      onDismiss: opts?.onDismiss,
+      waitsForAnswer: opts?.waitsForAnswer,
+      option: opts?.option,
+    });
   },
 };
