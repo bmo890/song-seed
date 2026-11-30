@@ -1,3 +1,4 @@
+import { recentListen } from "../../../services/recentListen";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { Press } from "../../common/Press";
@@ -452,6 +453,10 @@ export function CollectionFloatingActions() {
           screen.navigateRoot("IdeaDetail", { ideaId: targetIdea.id, startInEdit: true });
         }}
         onQuickRecord={() => {
+          // What was loaded to play as Record was pressed: the save may ask whether
+          // this is another take of it (4C).
+          const playing = useStore.getState();
+          recentListen.note(playing.inlineTarget?.ideaId ?? playing.playerTarget?.ideaId ?? null);
           useStore.getState().requestInlineStop();
           useStore.getState().requestPlayerClose();
           // Refused only for a read-only collection, where the key is hidden anyway.

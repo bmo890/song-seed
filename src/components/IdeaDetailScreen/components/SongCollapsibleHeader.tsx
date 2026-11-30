@@ -1,10 +1,13 @@
 import { SegmentedControl } from "../../common/SegmentedControl";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Press } from "../../common/Press";
+import { useStore } from "../../../state/useStore";
 import { styles } from "../styles";
 import { useSongScreen } from "../provider/SongScreenProvider";
 import { ReadOnlyLine } from "../../common/ReadOnlyLine";
 import { STAGE_INK, StageMark } from "../../common/StageMark";
-import { colors } from "../../../design/tokens";
+import { colors, spacing, text as textTokens } from "../../../design/tokens";
 import { useTranslation } from "react-i18next";
 import { UserText } from "../../../i18n";
 import { formatLastEdited } from "../../../utils";
@@ -12,6 +15,9 @@ import { buildClipLineages } from "../../../domain/clipGraph";
 import { type ClipVersion } from "../../../types";
 import { PrimaryTakeLine } from "./PrimaryTakeLine";
 import { sketchContents } from "../../../domain/sketchContents";
+
+/** The one line that says what a sketch is for, on the first one opened (4B). */
+export const FIRST_SKETCH_HINT = "firstSketchLine";
 
 const SONG_TABS = [
   { key: "takes", labelKey: "screens.takes" },
@@ -40,6 +46,7 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
   const { screen } = useSongScreen();
   const selectedIdea = screen.selectedIdea;
   const contents = sketchContents(selectedIdea);
+  const firstSketchLineSeen = useStore((s) => s.seenHints.includes(FIRST_SKETCH_HINT));
   if (!selectedIdea) return null;
 
   const isProject = selectedIdea.kind === "project";
@@ -98,6 +105,26 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
         </View>
       ) : null}
 
+      {/* What a sketch is for, said once, on paper (founder, 2026-11-30: versions
+          are the point, not lyrics alone). The ✕ closes it for good. */}
+      {showTitle && isProject && !firstSketchLineSeen && !screen.readOnlyReason ? (
+        <View style={hintStyles.line}>
+          <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
+          <Text style={hintStyles.text}>{t("explainSketch.firstSketchLine")}</Text>
+          <Press
+            feel="glyph"
+            // Haptics vocabulary: light, a small state flip.
+            haptic="light"
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+            onPress={() => useStore.getState().markHintSeen(FIRST_SKETCH_HINT)}
+          >
+            <Ionicons name="close" size={16} color={colors.textMuted} />
+          </Press>
+        </View>
+      ) : null}
+
       {showTitle && isProject && primary ? (
         <PrimaryTakeLine clip={primary} onLocate={onLocatePrimary} />
       ) : null}
@@ -122,3 +149,21 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
     </View>
   );
 }
+
+const hintStyles = StyleSheet.create({
+  line: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderMuted,
+  },
+  text: {
+    ...textTokens.supporting,
+    color: colors.textStrong,
+    flex: 1,
+  },
+});

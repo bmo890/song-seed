@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from "react";
+import React, { memo, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Press } from "../../common/Press";
@@ -10,10 +10,11 @@ import { getHierarchyIconName } from "../../../domain/hierarchy";
 import { PAGE_SLOT_HEIGHT, PAGE_TILE_HEIGHT } from "../../../domain/reelLanes";
 import { buildChartPreview, countChartBars, type ChartPreviewRow } from "../../../domain/pagePreview";
 import { SurfaceCard } from "../../common/SurfaceCard";
-import { AppAlert } from "../../common/AppAlert";
 import { useStore } from "../../../state/useStore";
 import type { ChordSheet, LyricsLine } from "../../../types";
 import { useTranslation } from "react-i18next";
+import { SketchExplainSheet } from "../../common/SketchExplainSheet";
+import { afterOverlayCloses } from "../../common/afterOverlayCloses";
 import { UserText } from "../../../i18n";
 
 /** `seenHints` id — the Sketch door's first-visit wash settles once tapped. */
@@ -305,6 +306,8 @@ function PlayerArtifactDoorsInner({
 }: Props) {
   const { t } = useTranslation();
   const anySketch = useStore(selectAnySketch);
+  // The why of a sketch, at the moment a clip asks for lyrics or a chart (4A).
+  const [explainVisible, setExplainVisible] = useState(false);
   const chartRows = useMemo(() => buildChartPreview(chordSheet), [chordSheet]);
   const chartBars = useMemo(() => countChartBars(chordSheet), [chordSheet]);
 
@@ -335,11 +338,7 @@ function PlayerArtifactDoorsInner({
     // A clip has no lyric or chart pages of its own: wanting one is the moment it
     // becomes a sketch. The slots say where the pages will be; the dialog says the
     // rule. Its note needs no sketch.
-    const offerSketch = () =>
-      AppAlert.confirm(t("songDetail.makeSong"), t("player.pagesNeedSketch"), onGrowSketch, {
-        confirmLabel: t("songDetail.makeSong"),
-        icon: getHierarchyIconName("song"),
-      });
+    const offerSketch = () => setExplainVisible(true);
     return (
       <View style={pageStyles.row}>
         <PageSlot
@@ -355,6 +354,15 @@ function PlayerArtifactDoorsInner({
           testID="player-sketch-door-chart"
         />
         {notesPage}
+        <SketchExplainSheet
+          visible={explainVisible}
+          onClose={() => setExplainVisible(false)}
+          onMake={() => {
+            setExplainVisible(false);
+            // The sketch page opens once the sheet has gone (iOS stacks no Modal on a closing one).
+            void afterOverlayCloses().then(onGrowSketch);
+          }}
+        />
       </View>
     );
   }

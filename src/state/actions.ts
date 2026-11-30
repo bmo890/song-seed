@@ -2993,6 +2993,37 @@ export const appActions = {
         return ideaId;
     },
 
+    /**
+     * "Keep together" (founder, 2026-11-30, 4C): a clip just recorded after listening to
+     * another becomes a take of it. The one listened to becomes a sketch (its own takes
+     * first, its primary kept) and the new clip's takes join it; the new clip's card goes,
+     * its files stay with the take that now holds them.
+     */
+    joinClipAsTakeOf: (listenedIdeaId: string, newIdeaId: string): boolean => {
+        const state = useStore.getState();
+        const workspace = state.workspaces.find((w) => w.ideas.some((i) => i.id === listenedIdeaId));
+        const base = workspace?.ideas.find((i) => i.id === listenedIdeaId);
+        const added = workspace?.ideas.find((i) => i.id === newIdeaId);
+        if (!workspace || !base || !added || base.kind !== "clip" || added.kind !== "clip" || base.id === added.id) {
+            return false;
+        }
+        const joined: SongIdea = {
+            ...base,
+            kind: "project",
+            status: "seed",
+            completionPct: 0,
+            clips: [
+                ...added.clips.map((clip) => ({ ...clip, isPrimary: false })),
+                ...base.clips.map((clip, index) => ({ ...clip, isPrimary: base.clips.some((c) => c.isPrimary) ? clip.isPrimary : index === 0 })),
+            ],
+            lyrics: createEmptyProjectLyrics(),
+        };
+        return state.updateIdeas(
+            (prev) => prev.filter((idea) => idea.id !== newIdeaId).map((idea) => (idea.id === listenedIdeaId ? joined : idea)),
+            { workspaceId: workspace.id }
+        );
+    },
+
     /** Undo of saveRecordedClipAsSketch: the sketch goes back to the loose clip it was.
      *  Only while nothing else was added to it (a second take, lyrics written since):
      *  then it is a sketch someone is using, and Undo answers false. */

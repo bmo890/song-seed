@@ -3241,6 +3241,7 @@ export const es = {
     archivedOne: "archivado",
     restoredOne: "restaurado",
   },
+  explainSketch: { title: "La letra vive en un boceto", body: "Un boceto es una canción en marcha. Este clip será su primera toma.", versions: "Las tomas nuevas se apilan como versiones", lyricsWhileRecording: "La letra se ve mientras grabas", chords: "Acordes y cifrado, juntos", notNow: "Ahora no", firstSketchLine: "Una canción en marcha: cada toma, letra y acorde, con todas sus versiones.", anotherTakeTitle: "¿Otra toma de «{{title}}»?", anotherTakeBody: "Lo estabas escuchando. Juntarlos crea un boceto.", newClip: "Clip nuevo", keepTogether: "Juntar", keptTogether: "Juntos en un boceto", },
   notepad: { addToSketchOrClip: "Añadir a un boceto o clip suelto", addToSketch: "Añadir a un boceto", addToLooseClip: "Añadir a un clip suelto", newSketch: "Boceto nuevo", recordWithIt: "Grabar con ella", sketchMade: "Boceto creado", noPlaceForSketch: "No hay colección donde añadir",
     sparkWords_one: "1 palabra",
     sparkWords_other: "{{count}} palabras",

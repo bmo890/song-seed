@@ -26,6 +26,8 @@ import {
 } from "../../../domain/recorderLyrics";
 import { useRecorderLyricsPrefsStore } from "../../../state/useRecorderLyricsPrefsStore";
 import { pendingRecorderLyrics } from "../../../services/pendingRecorderLyrics";
+import { recentListen } from "../../../services/recentListen";
+import { afterOverlayCloses } from "../../common/afterOverlayCloses";
 import { useRecording } from "../../../hooks/useRecording";
 import { useMetronome } from "../../../hooks/useMetronome";
 import {
@@ -140,6 +142,8 @@ function logGuidedTiming(path: string, profile: RouteLatencyProfile | null) {
       `→ trim +${Math.round(profile.guideRecordingCorrectionMs)}ms (music)`
   );
 }
+
+const ANOTHER_TAKE_HINT = "anotherTakeAsk";
 
 export function useRecordingScreenModel() {
   const { t } = useTranslation();
@@ -354,6 +358,9 @@ export function useRecordingScreenModel() {
   );
   // A page handed over by "Record with it" is on screen now: let it go.
   useEffect(() => pendingRecorderLyrics.clear(), []);
+  // The clip listened to just before Record (4C), kept for this session's save.
+  const [listenedIdeaId] = useState(() => recentListen.peek());
+  useEffect(() => recentListen.clear(), []);
   takeSession.facts.attachedLyrics = attachedLyrics;
   const attachedLyricsRef = useRef(attachedLyrics);
   attachedLyricsRef.current = attachedLyrics;
@@ -2118,8 +2125,43 @@ export function useRecordingScreenModel() {
         },
       });
     }
+    if (!sketchUndo && isStandaloneClipRecording) maybeAskAnotherTake(quickNamingIdeaId);
     void maybeRequestReviewAfterSave();
     return true;
+  }
+
+  /**
+   * Recorded right after listening to a clip (founder, 2026-11-30, 4C): asked after the
+   * save, twice at most in the app's life. "Keep together" makes the two takes of one
+   * sketch; "New clip" leaves both as they are.
+   */
+  function maybeAskAnotherTake(savedIdeaId: string) {
+    const store = useStore.getState();
+    const asked = store.seenHints.filter((hint) => hint.startsWith(ANOTHER_TAKE_HINT)).length;
+    if (!listenedIdeaId || listenedIdeaId === savedIdeaId || asked >= 2) return;
+    const listened = findIdeaInLibrary(store.workspaces, listenedIdeaId);
+    const savedHome = ideaWorkspaceId(store.workspaces, savedIdeaId);
+    if (!listened || listened.kind !== "clip" || ideaWorkspaceId(store.workspaces, listenedIdeaId) !== savedHome) return;
+    store.markHintSeen(`${ANOTHER_TAKE_HINT}:${asked + 1}`);
+    void afterOverlayCloses().then(() =>
+      AppAlert.custom(t("explainSketch.anotherTakeTitle", { title: listened.title }), t("explainSketch.anotherTakeBody"), [
+        { label: t("explainSketch.newClip"), style: "cancel" },
+        {
+          label: t("explainSketch.keepTogether"),
+          style: "default",
+          icon: "disc-outline",
+          onPress: () => {
+            if (!appActions.joinClipAsTakeOf(listened.id, savedIdeaId)) {
+              haptic.error();
+              return;
+            }
+            // Haptics vocabulary: success, a meaningful completion.
+            haptic.success();
+            toast(t("explainSketch.keptTogether"), "disc-outline");
+          },
+        },
+      ])
+    );
   }
 
   useEffect(() => {

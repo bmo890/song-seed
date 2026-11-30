@@ -3122,6 +3122,7 @@ export const de = {
     archivedOne: "archiviert",
     restoredOne: "wiederhergestellt",
   },
+  explainSketch: { title: "Text gehört in eine Skizze", body: "Eine Skizze ist ein Song in Arbeit. Dieser Clip wird ihr erster Take.", versions: "Neue Takes stapeln sich als Versionen", lyricsWhileRecording: "Der Text steht beim Aufnehmen da", chords: "Akkorde und Akkordblatt, beisammen", notNow: "Nicht jetzt", firstSketchLine: "Ein Song in Arbeit: jeder Take, Text und Akkord, mit allen Versionen.", anotherTakeTitle: "Noch ein Take von „{{title}}“?", anotherTakeBody: "Du hast es gerade gehört. Zusammen werden sie eine Skizze.", newClip: "Neuer Clip", keepTogether: "Zusammenhalten", keptTogether: "Zusammen in einer Skizze", },
   notepad: { addToSketchOrClip: "Zu Skizze oder losem Clip", addToSketch: "Zu einer Skizze", addToLooseClip: "Zu einem losen Clip", newSketch: "Neue Skizze", recordWithIt: "Damit aufnehmen", sketchMade: "Skizze erstellt", noPlaceForSketch: "Keine Sammlung zum Hinzufügen",
     sparkWords_one: "1 Wort",
     sparkWords_other: "{{count}} Wörter",

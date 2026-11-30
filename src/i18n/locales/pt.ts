@@ -3242,6 +3242,7 @@ export const pt = {
     archivedOne: "arquivado",
     restoredOne: "restaurado",
   },
+  explainSketch: { title: "A letra mora num esboço", body: "Um esboço é uma música em andamento. Este clipe vira o primeiro take.", versions: "Novos takes se empilham como versões", lyricsWhileRecording: "A letra aparece enquanto você grava", chords: "Acordes e cifra, juntos", notNow: "Agora não", firstSketchLine: "Uma música em andamento: cada take, letra e acorde, com todas as versões.", anotherTakeTitle: "Outro take de “{{title}}”?", anotherTakeBody: "Você estava ouvindo. Juntar os dois cria um esboço.", newClip: "Novo clipe", keepTogether: "Juntar", keptTogether: "Juntos num esboço", },
   notepad: { addToSketchOrClip: "Adicionar a esboço ou clipe solto", addToSketch: "Adicionar a um esboço", addToLooseClip: "Adicionar a um clipe solto", newSketch: "Novo esboço", recordWithIt: "Gravar com ela", sketchMade: "Esboço criado", noPlaceForSketch: "Nenhuma coleção para adicionar",
     sparkWords_one: "1 palavra",
     sparkWords_other: "{{count}} palavras",

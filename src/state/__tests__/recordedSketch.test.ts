@@ -256,3 +256,26 @@ describe("the three follow-ups (2026-11-30)", () => {
         expect(texts.every((text) => !text.includes("River song"))).toBe(true);
     });
 });
+
+describe("Keep together (part 3, 4C)", () => {
+    beforeEach(seed);
+
+    it("the clip listened to becomes a sketch holding both takes; the new card goes, its take stays", () => {
+        const ws = useStore.getState().workspaces[0]!;
+        const fresh = {
+            ...ws.ideas[0]!,
+            id: "fresh",
+            title: "5:10 PM Nov 30th",
+            clips: [{ ...ws.ideas[0]!.clips[0]!, id: "fresh-1", audioUri: "file:///fresh.m4a" }],
+        };
+        useStore.setState({ workspaces: [{ ...ws, ideas: [fresh, ...ws.ideas] }] } as never);
+        expect(appActions.joinClipAsTakeOf("take", "fresh")).toBe(true);
+        const ideas = useStore.getState().workspaces[0]!.ideas;
+        expect(ideas.find((idea) => idea.id === "fresh")).toBeUndefined();
+        const sketch = ideas.find((idea) => idea.id === "take")!;
+        expect(sketch.kind).toBe("project");
+        expect(sketch.clips.map((clip) => clip.audioUri).sort()).toEqual(["file:///fresh.m4a", "file:///take.m4a"]);
+        // The take listened to stays the primary.
+        expect(sketch.clips.find((clip) => clip.isPrimary)!.id).toBe("take-1");
+    });
+});
