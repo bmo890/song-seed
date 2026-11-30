@@ -9,6 +9,7 @@ brand.take
 clipLineage.newVersion
 collection.lyricsMatch
 collection.notesMatch
+collection.pagesAdded
 common.playbackSpeed
 common.search
 common.workspace
@@ -95,6 +96,7 @@ player.nudgePinBack
 player.nudgePinForward
 player.off
 player.on
+player.pagesNeedSketch
 player.parts
 player.pin
 player.pins
@@ -119,18 +121,10 @@ reading.key
 reading.original
 recentlyDeleted.recordingDiscarded
 recording.auto
-recording.blankPage
-recording.lyricsPickerTitle
-recording.noLyrics
-recording.noLyricsFound
-recording.pageCount
-recording.pinned
 recording.playing
 recording.restoreRunningBody
 recording.restoreRunningTitle
-recording.searchLyrics
 recording.settingsHint
-recording.sparkCount
 recording.stopPreview
 recovery.errorBody
 recovery.restoreLibraryBody

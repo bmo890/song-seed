@@ -210,6 +210,24 @@ for (const line of lines.values()) {
 // Headlines: the welcome tour, the Pro page, and every title and empty screen.
 const HEADLINE_PAGES = new Set(["Welcome tour", "Pro"]);
 
+// Line ids stay put between builds (2026-11-30): the translator's notes are saved
+// under a line's id, so a line that gains or loses a key keeps the id it was
+// published with, and a line that merges into another keeps one of its old ids.
+const out = path.join(ROOT, "server/songnook-send/src/review/heSheet.generated.ts");
+const previousIdOf = new Map(); // key -> id it was published under
+if (fs.existsSync(out)) {
+  const text = fs.readFileSync(out, "utf8");
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  for (const item of JSON.parse(json).items ?? []) for (const key of item.keys) previousIdOf.set(key, item.id);
+}
+const takenIds = new Set();
+const stableId = (keys) => {
+  const candidates = [...keys.filter((key) => previousIdOf.get(key) === key), ...keys.map((key) => previousIdOf.get(key)).filter(Boolean)];
+  const id = candidates.find((c) => !takenIds.has(c)) ?? keys.find((key) => !takenIds.has(key)) ?? keys[0];
+  takenIds.add(id);
+  return id;
+};
+
 let n = 0;
 const items = [];
 for (const line of lines.values()) {
@@ -219,7 +237,7 @@ for (const line of lines.values()) {
   const headline = HEADLINE_PAGES.has(page) || kind === "Title" || kind === "Empty screen";
   const twins = byEnglish.get(JSON.stringify(line.forms.map((f) => [f.form, f.en]))).filter((l) => l !== line);
   items.push({
-    id: line.keys[0],
+    id: stableId(line.keys),
     keys: line.keys,
     section: headline ? "Headlines" : page,
     page,
@@ -296,7 +314,6 @@ const sheet = {
   items,
 };
 
-const out = path.join(ROOT, "server/songnook-send/src/review/heSheet.generated.ts");
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(
   out,
