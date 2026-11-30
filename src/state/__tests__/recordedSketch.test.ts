@@ -189,3 +189,42 @@ describe("words the pad doesn't hold", () => {
         ).toBeLessThanOrEqual(48);
     });
 });
+
+describe("a Lyric Pad page finds a home (part 2)", () => {
+    beforeEach(seed);
+
+    it("picking a loose clip makes it a sketch with the page as lyrics, the take not stamped", () => {
+        useStore.getState().startSongTargetPicking(["river"], "clip");
+        expect(useStore.getState().ideasFilter).toBe("clips");
+        const result = appActions.completeSongTargetPicking("take");
+        expect(result.count).toBe(1);
+        const sketch = ideaOf("take")!;
+        expect(sketch.kind).toBe("project");
+        // A machine-named clip takes the page's name.
+        expect(sketch.title).toBe("River song");
+        expect(lyricsDocumentToText(sketch.lyrics!.versions[0]!.document)).toBe("The river runs");
+        expect(sketch.clips[0]!.lyricsVersionId).toBeUndefined();
+        // The session ends and the list's own filter comes back.
+        expect(useStore.getState().songTargetPicker).toBeNull();
+        expect(useStore.getState().ideasFilter).toBe("all");
+    });
+
+    it("cancelling puts the filter back", () => {
+        useStore.setState({ ideasFilter: "bookmarked" } as never);
+        useStore.getState().startSongTargetPicking(["river"], "sketch");
+        expect(useStore.getState().ideasFilter).toBe("projects");
+        useStore.getState().cancelSongTargetPicking();
+        expect(useStore.getState().ideasFilter).toBe("bookmarked");
+    });
+
+    it("New sketch makes a sketch of the page with no takes, and the page stays", () => {
+        const ideaId = appActions.createSketchFromPage("river")!;
+        const sketch = ideaOf(ideaId)!;
+        expect(sketch.kind).toBe("project");
+        expect(sketch.title).toBe("River song");
+        expect(sketch.clips).toHaveLength(0);
+        expect(sketch.collectionId).toBe("col");
+        expect(lyricsDocumentToText(sketch.lyrics!.versions[0]!.document)).toBe("The river runs");
+        expect(useStore.getState().notes.find((note) => note.id === "river")).toBeDefined();
+    });
+});

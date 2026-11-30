@@ -1,5 +1,5 @@
 import { StateCreator } from "zustand";
-import { ClipClipboard, SongIdea, ClipVersion, IdeaStatus } from "../types";
+import { ClipClipboard, SongIdea, ClipVersion, IdeaStatus, IdeasFilter } from "../types";
 import { DataSlice } from "./dataSlice";
 import type { LibraryCollectorPick } from "../domain/libraryCollectorPicks";
 
@@ -20,8 +20,15 @@ export type SelectionSlice = {
     listSelectionMode: boolean;
     selectedListIdeaIds: string[];
 
-    songTargetPicker: { noteIds: string[] } | null;
-    startSongTargetPicking: (noteIds: string[]) => void;
+    /** Lyric Pad pages looking for a home (founder, 2026-11-30). `target` is what the
+     *  page asked for ("Add to sketch" / "Add to loose clip"): the collection's own
+     *  filter is set to it for the session and put back after (`previousFilter`). */
+    songTargetPicker: {
+        noteIds: string[];
+        target?: "sketch" | "clip";
+        previousFilter?: IdeasFilter;
+    } | null;
+    startSongTargetPicking: (noteIds: string[], target?: "sketch" | "clip") => void;
     cancelSongTargetPicking: () => void;
 
     /** Active "add to a compilation" picking session — playlist, songbook, or
@@ -97,8 +104,26 @@ export const createSelectionSlice: StateCreator<
     selectedListIdeaIds: [],
 
     songTargetPicker: null,
-    startSongTargetPicking: (noteIds) => set({ songTargetPicker: { noteIds } }),
-    cancelSongTargetPicking: () => set({ songTargetPicker: null }),
+    startSongTargetPicking: (noteIds, target) => {
+        if (!target) {
+            set({ songTargetPicker: { noteIds } });
+            return;
+        }
+        const previousFilter = get().ideasFilter;
+        set({
+            songTargetPicker: { noteIds, target, previousFilter },
+            ideasFilter: target === "clip" ? "clips" : "projects",
+        });
+    },
+    cancelSongTargetPicking: () => {
+        const picker = get().songTargetPicker;
+        if (!picker) return;
+        set(
+            picker.previousFilter !== undefined
+                ? { songTargetPicker: null, ideasFilter: picker.previousFilter }
+                : { songTargetPicker: null }
+        );
+    },
 
     libraryCollector: null,
     startLibraryCollecting: (kind, targetId, targetTitle) =>

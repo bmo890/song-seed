@@ -395,6 +395,7 @@ export function NotepadScreenContent() {
     handleDuplicateSelected,
     handleShareSelected,
     handleStartAddToSong,
+    handleFindHome,
   } = useNotepadScreenModel();
   const [moreVisible, setMoreVisible] = useState(false);
   const [sparkSheetVisible, setSparkSheetVisible] = useState(false);
@@ -412,6 +413,7 @@ export function NotepadScreenContent() {
         onUpdate={handleUpdateNote}
         onTogglePin={handleTogglePin}
         onDelete={handleDeleteNote}
+        onFindHome={handleFindHome}
       />
     );
   }

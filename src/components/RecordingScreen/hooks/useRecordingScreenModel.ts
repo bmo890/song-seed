@@ -25,6 +25,7 @@ import {
   type RecorderLyrics,
 } from "../../../domain/recorderLyrics";
 import { useRecorderLyricsPrefsStore } from "../../../state/useRecorderLyricsPrefsStore";
+import { pendingRecorderLyrics } from "../../../services/pendingRecorderLyrics";
 import { useRecording } from "../../../hooks/useRecording";
 import { useMetronome } from "../../../hooks/useMetronome";
 import {
@@ -199,8 +200,6 @@ export function useRecordingScreenModel() {
     takeSession.liveTakeGrid.set(null);
     takeSession.facts.takeGrid = null;
     takeSession.facts.punchInMs = null;
-    takeSession.facts.attachedLyrics = null;
-    takeSession.facts.lyricsOpen = null;
   }, [takeSession]);
   const setQuickNamingIdeaId = useStore((s) => s.setQuickNamingIdeaId);
   const preferredRecordingInputId = useStore((s) => s.preferredRecordingInputId);
@@ -351,8 +350,10 @@ export function useRecordingScreenModel() {
   // spark's lines or a blank page. Kept in the take session so a minimised and
   // reopened recorder still has it; a fresh recorder starts with none.
   const [attachedLyrics, setAttachedLyrics] = useState<RecorderLyrics | null>(() =>
-    takeHoldsRecorder() ? takeSession.facts.attachedLyrics : null
+    takeHoldsRecorder() ? takeSession.facts.attachedLyrics : pendingRecorderLyrics.peek()
   );
+  // A page handed over by "Record with it" is on screen now: let it go.
+  useEffect(() => pendingRecorderLyrics.clear(), []);
   takeSession.facts.attachedLyrics = attachedLyrics;
   const attachedLyricsRef = useRef(attachedLyrics);
   attachedLyricsRef.current = attachedLyrics;
@@ -371,6 +372,7 @@ export function useRecordingScreenModel() {
   // reel first, as before.
   const [lyricsExpanded, setLyricsExpandedState] = useState(() => {
     if (takeHoldsRecorder() && takeSession.facts.lyricsOpen !== null) return takeSession.facts.lyricsOpen;
+    if (!takeHoldsRecorder() && pendingRecorderLyrics.peek()) return true;
     if (!hasProjectLyrics || recordingOverdubClipId || !recordingIdeaId) return false;
     return !useRecorderLyricsPrefsStore.getState().foldedIdeaIds.includes(recordingIdeaId);
   });

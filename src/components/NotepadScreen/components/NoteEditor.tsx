@@ -22,6 +22,7 @@ import { styles } from "../../../styles";
 import { colors, radii, spacing, text as textTokens } from "../../../design/tokens";
 import type { ContentDirection, Note } from "../../../types";
 import { AppAlert } from "../../common/AppAlert";
+import { Press } from "../../common/Press";
 import { PopoverMenuLabel, PopoverRadioRow } from "../../common/PopoverMenu";
 import { WordFinderSheet } from "../../common/WordFinderSheet";
 import { ensurePro } from "../../common/proUpsell";
@@ -38,7 +39,12 @@ type Props = {
   onUpdate: (updates: { title?: string; body?: string; textDirection?: ContentDirection }) => void;
   onTogglePin: (noteId: string) => void;
   onDelete: (noteId: string) => void;
+  /** Where the page's words go next (founder, 2026-11-30): a sketch, a loose clip
+   *  (which becomes a sketch), a new sketch of its own, or the recorder. */
+  onFindHome?: (noteId: string, choice: PageHomeChoice) => void;
 };
+
+export type PageHomeChoice = "sketch" | "clip" | "new" | "record";
 
 type Snapshot = { title: string; body: string };
 
@@ -53,7 +59,7 @@ function formatTimestamp(ts: number) {
   });
 }
 
-export function NoteEditor({ note, onBack, onUpdate, onTogglePin, onDelete }: Props) {
+export function NoteEditor({ note, onBack, onUpdate, onTogglePin, onDelete, onFindHome }: Props) {
   const { t } = useTranslation();
   const bodyRef = useRef<TextInput>(null);
 
@@ -126,6 +132,23 @@ export function NoteEditor({ note, onBack, onUpdate, onTogglePin, onDelete }: Pr
     }
     handleRedo();
   }, [titleDraft, bodyDraft, flushDrafts, handleRedo]);
+
+  // ── A home for the page ───────────────────────────────────────────────────
+  // Four plain rows (founder, 2026-11-30), named by what they do; the two that
+  // open the picker carry the chevron. The typing lands first, so the copy the
+  // sketch gets is the page as it reads now.
+  const openHomeMenu = useCallback(() => {
+    if (!onFindHome) return;
+    flushDrafts();
+    const go = (choice: PageHomeChoice) => () => onFindHome(note.id, choice);
+    AppAlert.menu(note.title.trim() || t("common.untitled"), [
+      { key: "sketch", label: t("notepad.addToSketch"), icon: "disc-outline", opens: true, onPress: go("sketch") },
+      { key: "clip", label: t("notepad.addToLooseClip"), icon: "musical-notes-outline", opens: true, onPress: go("clip") },
+      { key: "new", label: t("notepad.newSketch"), icon: "add", onPress: go("new") },
+      { key: "record", label: t("notepad.recordWithIt"), icon: "mic-outline", onPress: go("record") },
+    ]);
+  }, [flushDrafts, note.id, note.title, onFindHome, t]);
+  const hasWords = bodyDraft.draft.trim().length > 0;
 
   // ── Delete confirmation ───────────────────────────────────────────────────
   const handleDeletePress = useCallback(() => {
@@ -317,6 +340,18 @@ export function NoteEditor({ note, onBack, onUpdate, onTogglePin, onDelete }: Pr
               style={({ pressed }) => [editorStyles.iconBtn, pressed ? styles.pressDown : null]}
               onPress={() =>
                 AppAlert.menu(note.title || t("screens.lyricsPad"), [
+                  // The page's way into a song leads, as at its foot.
+                  ...(onFindHome && hasWords
+                    ? [
+                        {
+                          key: "home",
+                          label: t("notepad.addToSketchOrClip"),
+                          icon: "disc-outline" as const,
+                          opens: true,
+                          onPress: openHomeMenu,
+                        },
+                      ]
+                    : []),
                   {
                     key: "direction",
                     label: t("lyrics.textDirection"),
@@ -419,6 +454,23 @@ export function NoteEditor({ note, onBack, onUpdate, onTogglePin, onDelete }: Pr
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {/* The page's door into a song, pinned to its foot so a long page never
+          hides it (founder, 2026-11-30). Only once the page holds words. */}
+      {onFindHome && hasWords ? (
+        <Press
+          // Haptics vocabulary: tap, it opens a sheet.
+          haptic="tap"
+          style={editorStyles.homeRow}
+          onPress={openHomeMenu}
+          accessibilityRole="button"
+          testID="page-find-home"
+        >
+          <Ionicons name="disc-outline" size={18} color={colors.primaryDeep} />
+          <Text style={editorStyles.homeLabel}>{t("notepad.addToSketchOrClip")}</Text>
+          <Ionicons name={dirIcon("chevron-forward")} size={16} color={colors.textMuted} />
+        </Press>
+      ) : null}
+
       <WordFinderSheet
         visible={wordFinderVisible}
         initialWord={wordFinderSeed}
@@ -520,6 +572,22 @@ const editorStyles = StyleSheet.create({
   flashWord: {
     color: "transparent",
     backgroundColor: colors.primaryOutline,
+  },
+  homeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderMuted,
+    backgroundColor: colors.page,
+  },
+  homeLabel: {
+    flex: 1,
+    fontFamily: "PlusJakartaSans_600SemiBold",
+    fontSize: 14.5,
+    color: colors.primaryDeep,
   },
   directionMenu: {
     alignSelf: "flex-start",

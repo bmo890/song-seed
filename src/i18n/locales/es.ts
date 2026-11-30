@@ -372,7 +372,7 @@ export const es = {
     unarchive: "Desarchivar",
     movePackage: "Mover paquete a Archivos",
   },
-  collection: {
+  collection: { addToClipTitle: "¿Añadir a este clip?", addToClipBody_one: "«{{title}}» se convierte en un boceto, con esta página como letra.", addToClipBody_other: "«{{title}}» se convierte en un boceto, con estas páginas como letra.", lyricsAdded: "Letra añadida", recordTake: "Grabar",
     hideDay: "Ocultar {{label}}",
     hideSection: "Ocultar sección",
     deletedUndo_one: "{{count}} idea en Eliminados recientemente",
@@ -3241,7 +3241,7 @@ export const es = {
     archivedOne: "archivado",
     restoredOne: "restaurado",
   },
-  notepad: {
+  notepad: { addToSketchOrClip: "Añadir a un boceto o clip suelto", addToSketch: "Añadir a un boceto", addToLooseClip: "Añadir a un clip suelto", newSketch: "Boceto nuevo", recordWithIt: "Grabar con ella", sketchMade: "Boceto creado", noPlaceForSketch: "No hay colección donde añadir",
     sparkWords_one: "1 palabra",
     sparkWords_other: "{{count}} palabras",
     sparkWords_many: "{{count}} palabras",
@@ -3517,7 +3517,7 @@ export const es = {
     title: "Importar audio",
     chooseBody: "Elige cómo añadir {{count}} archivos a {{title}}.",
   },
-  selection: {
+  selection: { pickingClipFor: "Eligiendo un clip para {{title}}", pickingSketchFor: "Eligiendo un boceto para {{title}}",
     copyMovePlaylist: "Copiar, mover, playlist",
     sketchesLabel: "Bocetos",
     add: "Añadir",

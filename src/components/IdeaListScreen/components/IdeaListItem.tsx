@@ -177,10 +177,11 @@ function IdeaListItemInner({
     const compact = listDensity === "compact";
     // Eligibility per compilation kind: a songbook takes charts; a playlist and
     // a setlist take anything (a set packages whatever the song has — a
-    // lyrics-only sketch is a valid entry). The song-target picker takes sketches.
+    // lyrics-only sketch is a valid entry). The song-target picker takes sketches
+    // and loose clips (founder, 2026-11-30): a clip given a page becomes a sketch.
     const pickEligible = React.useMemo(() => {
         if (!item) return false;
-        if (pickingSongTarget) return item.kind === "project";
+        if (pickingSongTarget) return item.kind === "project" || item.kind === "clip";
         if (collectorKind === "songbook") return buildDefaultSongbookItemsForIdea(item).length > 0;
         return true;
     }, [collectorKind, item, pickingSongTarget]);
@@ -243,17 +244,33 @@ function IdeaListItemInner({
     const confirmPickAsSongTarget = () => {
         if (!songTargetPicker) return;
         const count = songTargetPicker.noteIds.length;
+        const isClip = item.kind === "clip";
         haptic.tap();
         AppAlert.confirm(
-            t("collection.addToSongTitle"),
-            t("collection.addToSongBody", { count, title: item.title }),
+            isClip ? t("collection.addToClipTitle") : t("collection.addToSongTitle"),
+            isClip
+                ? t("collection.addToClipBody", { count, title: item.title })
+                : t("collection.addToSongBody", { count, title: item.title }),
             () => {
                 const result = appActions.completeSongTargetPicking(ideaId);
+                if (result.count === 0) {
+                    haptic.error();
+                    return;
+                }
                 haptic.success();
-                toast(
-                    t("collection.pagesAdded", { count: result.count, title: result.songTitle }),
-                    "musical-notes-outline"
-                );
+                // The words land where they now live (founder, 2026-11-30): the
+                // sketch's Lyrics tab, with the obvious next step in the toast.
+                setSelectedIdeaId(ideaId);
+                navigateRoot("IdeaDetail", { ideaId, initialSongTab: "lyrics" });
+                toast(t("collection.lyricsAdded"), "document-text-outline", {
+                    action: {
+                        label: t("collection.recordTake"),
+                        onPress: () => {
+                            useStore.getState().armRecording({ ideaId });
+                            navigateRoot("Recording");
+                        },
+                    },
+                });
             },
             { confirmLabel: t("collection.add") }
         );
@@ -393,7 +410,7 @@ function IdeaListItemInner({
                             }}
                             onPress={async () => {
                                 if (pickingSongTarget) {
-                                    if (item.kind === "project") confirmPickAsSongTarget();
+                                    if (pickEligible) confirmPickAsSongTarget();
                                     return;
                                 }
                                 if (collecting) {
@@ -417,7 +434,7 @@ function IdeaListItemInner({
                             onLongPress={() => {
                                 // Pickers have no long-press mode: it's a tap.
                                 if (pickingSongTarget) {
-                                    if (item.kind === "project") confirmPickAsSongTarget();
+                                    if (pickEligible) confirmPickAsSongTarget();
                                     return;
                                 }
                                 if (collecting) {

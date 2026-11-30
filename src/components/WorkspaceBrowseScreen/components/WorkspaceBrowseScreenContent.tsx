@@ -1,3 +1,4 @@
+import { usePickingSongLabel } from "../../common/pickingSongLabel";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import ReAnimated, {
@@ -48,6 +49,7 @@ function WorkspaceBrowseInner() {
   const navigation = useNavigation<any>();
   const libraryCollector = useStore((s) => s.libraryCollector);
   const pickingSongTarget = useStore((s) => s.songTargetPicker != null);
+  const pickingSongLabel = usePickingSongLabel();
   const collectorHandlers = useLibraryCollectorHandlers(navigation);
   // The hub hosts a picker (a compilation collecting, or the Lyrics Pad choosing
   // a song): one eyebrow where the section label sat, one ✕ footer. Nothing to
@@ -236,7 +238,7 @@ function WorkspaceBrowseInner() {
             </View>
           ) : pickingSongTarget ? (
             <View style={browseStyles.sectionRow}>
-              <PickerEyebrow testID="picker-eyebrow" icon="document-text-outline" label={t("selection.pickingSongFor")} />
+              <PickerEyebrow testID="picker-eyebrow" icon="document-text-outline" label={pickingSongLabel} />
             </View>
           ) : !selectionModel.selectionMode ? (
             <View style={browseStyles.sectionRow}>

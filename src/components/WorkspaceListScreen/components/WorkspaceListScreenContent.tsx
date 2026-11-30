@@ -1,3 +1,4 @@
+import { usePickingSongLabel } from "../../common/pickingSongLabel";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -27,6 +28,7 @@ export function WorkspaceListScreenContent() {
   const { t } = useTranslation();
   const model = useWorkspaceListScreenModel();
   const songTargetPicker = useStore((s) => s.songTargetPicker);
+  const pickingSongLabel = usePickingSongLabel();
   const cancelSongTargetPicking = useStore((s) => s.cancelSongTargetPicking);
   const insets = useSafeAreaInsets();
   const playerDockHeight = useStore((s) => s.playerDockHeight);
@@ -71,7 +73,7 @@ export function WorkspaceListScreenContent() {
         {/* Choosing a song for lyrics: the picker eyebrow names the task, and
             a ✕ footer is the way out (2026-09-11). */}
         {songTargetPicker ? (
-          <PickerEyebrow testID="picker-eyebrow" icon="document-text-outline" label={t("selection.pickingSongFor")} />
+          <PickerEyebrow testID="picker-eyebrow" icon="document-text-outline" label={pickingSongLabel} />
         ) : null}
 
         {/* ── Sort control ─────────────────────────────────────────────────── */}

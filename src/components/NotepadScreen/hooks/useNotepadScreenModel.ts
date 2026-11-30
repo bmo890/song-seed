@@ -12,6 +12,12 @@ import { hasProAccess } from "../../../domain/entitlements";
 import { openProUpsell, countProUse } from "../../common/proUpsell";
 import type { ContentDirection, Note, WordLadderExercise, CutUpSpark, MagpieSpark } from "../../../types";
 import { useTranslation } from "react-i18next";
+import { appActions } from "../../../state/actions";
+import { getRootNavigation, openSketchPage } from "../../../navigation";
+import { pendingRecorderLyrics } from "../../../services/pendingRecorderLyrics";
+import { haptic } from "../../../design/haptics";
+import { toast } from "../../common/toastStore";
+import type { PageHomeChoice } from "../components/NoteEditor";
 
 export type NotebookEntry =
   | { kind: "note"; updatedAt: number; isPinned: boolean; note: Note }
@@ -507,7 +513,65 @@ export function useNotepadScreenModel() {
     navigation.navigate("Workspaces");
   }, [startSongTargetPicking, selectedNoteIds, cancelSelection, navigation]);
 
+  // ── A page's way into a song (founder, 2026-11-30) ────────────────────
+  // "Add to sketch" / "Add to loose clip" browse the library with the picker on,
+  // its filter set to what was asked for; "New sketch" makes one from the page;
+  // "Record with it" opens a new clip's recorder with the page on screen.
+  const handleFindHome = useCallback(
+    (noteId: string, choice: PageHomeChoice) => {
+      const store = useStore.getState();
+      const note = store.notes.find((candidate) => candidate.id === noteId);
+      if (!note || !note.body.trim()) return;
+      if (choice === "sketch" || choice === "clip") {
+        startSongTargetPicking([noteId], choice);
+        navigation.navigate("Workspaces");
+        return;
+      }
+      if (choice === "new") {
+        const ideaId = appActions.createSketchFromPage(noteId);
+        if (!ideaId) {
+          // Haptics vocabulary: error, something failed.
+          haptic.error();
+          toast(t("notepad.noPlaceForSketch"), "alert-circle-outline");
+          return;
+        }
+        // Haptics vocabulary: success, a meaningful completion.
+        haptic.success();
+        openSketchPage(navigation, { ideaId, initialSongTab: "lyrics" });
+        toast(t("notepad.sketchMade"), "disc-outline", {
+          action: {
+            label: t("collection.recordTake"),
+            onPress: () => {
+              useStore.getState().armRecording({ ideaId });
+              getRootNavigation(navigation)?.navigate("Recording");
+            },
+          },
+        });
+        return;
+      }
+      const home = appActions.resolveNewWorkCollection();
+      if (!home) {
+        haptic.error();
+        toast(t("notepad.noPlaceForSketch"), "alert-circle-outline");
+        return;
+      }
+      store.requestInlineStop();
+      store.requestPlayerClose();
+      if (!appActions.quickRecordIdea(home.collectionId)) return;
+      pendingRecorderLyrics.set({
+        kind: "page",
+        noteId,
+        title: note.title.trim(),
+        baseText: note.body,
+        text: note.body,
+      });
+      getRootNavigation(navigation)?.navigate("Recording");
+    },
+    [navigation, startSongTargetPicking, t]
+  );
+
   return {
+    handleFindHome,
     sections,
     totalNoteCount,
     totalEntryCount,

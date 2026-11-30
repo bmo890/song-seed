@@ -1,3 +1,4 @@
+import { usePickingSongLabel } from "../../common/pickingSongLabel";
 import { useMemo, useState } from "react";
 import ReAnimated, {
   Extrapolation,
@@ -220,6 +221,7 @@ export function CollectionCollapsibleIdentity() {
   const workspace = screen.activeWorkspace;
   const libraryCollector = useStore((s) => s.libraryCollector);
   const pickingSongTarget = useStore((s) => s.songTargetPicker != null);
+  const pickingSongLabel = usePickingSongLabel();
   // "Edited" means the newest work anywhere in the collection's scope — saving a
   // clip doesn't touch the collection object itself, so its own updatedAt alone
   // goes stale the moment recording is the only activity (2026-08-26 audit B12).
@@ -254,7 +256,7 @@ export function CollectionCollapsibleIdentity() {
           userValue={libraryCollector.targetTitle}
         />
       ) : pickingSongTarget ? (
-        <PickerEyebrow testID="picker-eyebrow" icon="document-text-outline" label={t("selection.pickingSongFor")} />
+        <PickerEyebrow testID="picker-eyebrow" icon="document-text-outline" label={pickingSongLabel} />
       ) : null}
       <UserText value={collection.title} style={collStyles.collectionTitle} numberOfLines={2}>
         {collection.title}
