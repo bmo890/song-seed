@@ -517,6 +517,27 @@ export function useNotepadScreenModel() {
   // "Add to sketch" / "Add to loose clip" browse the library with the picker on,
   // its filter set to what was asked for; "New sketch" makes one from the page;
   // "Record with it" opens a new clip's recorder with the page on screen.
+  // "New sketch" asks its name and Save to first (NewSketchSheet), like a recording.
+  const [newSketchNoteId, setNewSketchNoteId] = useState<string | null>(null);
+  const closeNewSketch = useCallback(() => setNewSketchNoteId(null), []);
+  const finishNewSketch = useCallback(
+    (ideaId: string) => {
+      // Haptics vocabulary: success, a meaningful completion.
+      haptic.success();
+      openSketchPage(navigation, { ideaId, initialSongTab: "lyrics" });
+      toast(t("notepad.sketchMade"), "disc-outline", {
+        action: {
+          label: t("collection.recordTake"),
+          onPress: () => {
+            useStore.getState().armRecording({ ideaId });
+            getRootNavigation(navigation)?.navigate("Recording");
+          },
+        },
+      });
+    },
+    [navigation, t]
+  );
+
   const handleFindHome = useCallback(
     (noteId: string, choice: PageHomeChoice) => {
       const store = useStore.getState();
@@ -528,25 +549,13 @@ export function useNotepadScreenModel() {
         return;
       }
       if (choice === "new") {
-        const ideaId = appActions.createSketchFromPage(noteId);
-        if (!ideaId) {
+        if (!appActions.resolveNewWorkCollection()) {
           // Haptics vocabulary: error, something failed.
           haptic.error();
           toast(t("notepad.noPlaceForSketch"), "alert-circle-outline");
           return;
         }
-        // Haptics vocabulary: success, a meaningful completion.
-        haptic.success();
-        openSketchPage(navigation, { ideaId, initialSongTab: "lyrics" });
-        toast(t("notepad.sketchMade"), "disc-outline", {
-          action: {
-            label: t("collection.recordTake"),
-            onPress: () => {
-              useStore.getState().armRecording({ ideaId });
-              getRootNavigation(navigation)?.navigate("Recording");
-            },
-          },
-        });
+        setNewSketchNoteId(noteId);
         return;
       }
       const home = appActions.resolveNewWorkCollection();
@@ -572,6 +581,9 @@ export function useNotepadScreenModel() {
 
   return {
     handleFindHome,
+    newSketchNoteId,
+    closeNewSketch,
+    finishNewSketch,
     sections,
     totalNoteCount,
     totalEntryCount,

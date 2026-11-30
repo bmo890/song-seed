@@ -1,3 +1,4 @@
+import { NewSketchSheet } from "./NewSketchSheet";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "../../common/Press";
@@ -396,6 +397,9 @@ export function NotepadScreenContent() {
     handleShareSelected,
     handleStartAddToSong,
     handleFindHome,
+    newSketchNoteId,
+    closeNewSketch,
+    finishNewSketch,
   } = useNotepadScreenModel();
   const [moreVisible, setMoreVisible] = useState(false);
   const [sparkSheetVisible, setSparkSheetVisible] = useState(false);
@@ -407,14 +411,17 @@ export function NotepadScreenContent() {
 
   if (activeNote) {
     return (
-      <NoteEditor
-        note={activeNote}
-        onBack={handleCloseNote}
-        onUpdate={handleUpdateNote}
-        onTogglePin={handleTogglePin}
-        onDelete={handleDeleteNote}
-        onFindHome={handleFindHome}
-      />
+      <>
+        <NoteEditor
+          note={activeNote}
+          onBack={handleCloseNote}
+          onUpdate={handleUpdateNote}
+          onTogglePin={handleTogglePin}
+          onDelete={handleDeleteNote}
+          onFindHome={handleFindHome}
+        />
+        <NewSketchSheet noteId={newSketchNoteId} onClose={closeNewSketch} onCreated={finishNewSketch} />
+      </>
     );
   }
 

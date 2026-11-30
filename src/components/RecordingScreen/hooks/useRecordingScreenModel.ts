@@ -2007,19 +2007,24 @@ export function useRecordingScreenModel() {
       { workspaceId: ideaWorkspaceId(useStore.getState().workspaces, quickNamingIdeaId) }
     );
 
-    let sketchUndo: { previousTitle: string; previousTitleAuto: boolean | undefined } | null = null;
+    let sketchUndo: { previousTitle: string; previousTitleAuto: boolean | undefined; versionCount: number } | null = null;
     if (carriesLyrics && lyricsAtSave) {
       if (becomesSketch) {
         const typed = quickNameDraft.trim();
         const pageName = recorderLyricsName(lyricsAtSave);
         sketchUndo = appActions.saveRecordedClipAsSketch(quickNamingIdeaId, {
           lyricsText: lyricsAtSave.text,
+          // A page edited here keeps the page as it was as v1, the edit as v2.
+          originalText: lyricsAtSave.kind === "blank" ? undefined : lyricsAtSave.baseText,
           title: typed || pageName || suggestedTitle,
           titleIsName: !!typed || !!pageName,
         });
       } else if (recordingIdea?.kind === "project") {
         // A sketch with no lyrics yet: the page becomes them, and this take is
         // stamped with that version like any take recorded over lyrics.
+        if (lyricsAtSave.kind !== "blank" && lyricsAtSave.baseText.trim() && lyricsAtSave.baseText.trim() !== lyricsAtSave.text.trim()) {
+          appActions.saveProjectLyricsAsNewVersion(quickNamingIdeaId, lyricsAtSave.baseText);
+        }
         appActions.saveProjectLyricsAsNewVersion(quickNamingIdeaId, lyricsAtSave.text);
         const withLyrics = findIdeaInLibrary(useStore.getState().workspaces, quickNamingIdeaId);
         const versionId = withLyrics ? getLatestLyricsVersion(withLyrics)?.id : undefined;

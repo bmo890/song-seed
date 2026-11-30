@@ -228,3 +228,31 @@ describe("a Lyric Pad page finds a home (part 2)", () => {
         expect(useStore.getState().notes.find((note) => note.id === "river")).toBeDefined();
     });
 });
+
+describe("the three follow-ups (2026-11-30)", () => {
+    beforeEach(seed);
+
+    it("a page edited in the recorder keeps the page as v1 and the edit as v2; Undo still works", () => {
+        const undo = appActions.saveRecordedClipAsSketch("take", {
+            lyricsText: "The river runs\nand on",
+            title: "River song",
+            titleIsName: true,
+            originalText: "The river runs",
+        })!;
+        const sketch = ideaOf("take")!;
+        const texts = sketch.lyrics!.versions.map((v) => lyricsDocumentToText(v.document));
+        expect(texts).toEqual(["The river runs", "The river runs\nand on"]);
+        expect(sketch.clips[0]!.lyricsVersionId).toBe(sketch.lyrics!.versions[1]!.id);
+        expect(appActions.revertRecordedSketchToClip("take", undo)).toBe(true);
+    });
+
+    it("a page's title never becomes a lyric line, even when the sketch keeps its own name", () => {
+        const store = useStore.getState();
+        const sketchId = appActions.createSketchFromPage("river", { title: "Harbour", workspaceId: "ws", collectionId: "col" })!;
+        expect(ideaOf(sketchId)!.title).toBe("Harbour");
+        store.startSongTargetPicking(["river"], "sketch");
+        appActions.completeSongTargetPicking(sketchId);
+        const texts = ideaOf(sketchId)!.lyrics!.versions.map((v) => lyricsDocumentToText(v.document));
+        expect(texts.every((text) => !text.includes("River song"))).toBe(true);
+    });
+});
