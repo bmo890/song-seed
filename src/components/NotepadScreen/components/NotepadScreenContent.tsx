@@ -425,9 +425,11 @@ export function NotepadScreenContent() {
     );
   }
 
+  // The page says what it is for, always (founder, 2026-11-30: "Lyric Pad" read as
+  // where a song's lyrics live): one quiet line, with the count.
   const countLabel = isSparkPage
     ? t("notepad.sparkCountLabel", { count: sparkCount })
-    : t("notepad.pageCount", { count: totalNoteCount });
+    : `${t("notepad.subtitle")}  ·  ${t("notepad.pageCount", { count: totalNoteCount })}`;
   const pageEmpty = isSparkPage ? sparkCount === 0 : totalNoteCount === 0;
   const selectedCount =
     selectedNoteIds.length + selectedLadderIds.length + selectedCutUpIds.length + selectedMagpieIds.length;

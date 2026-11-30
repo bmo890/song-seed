@@ -78,14 +78,14 @@ The hard rules below are non-negotiable.
   A choice in Settings is a `ValueRow` (value + popover, 2026-10-21), not tabs.
   Stage color from shared `STAGE_INK`, never cold literals.
 - Headers (2026-10-15): a PLACE (collection, Shelf, Revisit, Activity,
-  Compilations, Received, Lyric Pad, Settings) wears the large Lora title
+  Compilations, Received, Loose Lyrics, Settings) wears the large Lora title
   under a glyph-only nav row (`ScreenHeader variant="place"`); a TOOL
   (Tuner, Metronome, Lyric Spark, editors, pushed sub-views) keeps the
   compact centred bar. The right slot holds at most one bare ink glyph, never
   a filled circle or a terracotta one.
 - Side menu (2026-10-15): workspace card (name in Lora, Collections · n, Recent
   indented beneath under a quiet label), then Compilations and Received, then
-  Lyric Pad, Shelf, Revisit, Activity, no group labels; the three instruments
+  Loose Lyrics, Shelf, Revisit, Activity, no group labels; the three instruments
   sit in the tool tray above Settings. A drawer press navigates: silent
   (`haptic="navigate"`).
 - Layers (2026-10-22): the lanes under the reel ARE the layer list (name, span,
@@ -144,6 +144,9 @@ The hard rules below are non-negotiable.
   takes) · **sketch** (song-in-progress workspace) · **song** (finished). Use
   clip/sketch when speaking of one specifically; "idea" covers the mix. Never
   "recording/scrap" as object names, never "track", never "song project".
+  **Loose** (founder, 2026-11-30): a clip not in a sketch yet is a "loose clip" in
+  copy (filters, Add-to rows), and the page of lyrics without a song is **Loose
+  Lyrics** (was Lyric Pad); loose things end up together in a sketch.
 - Every user-facing string through `t()` (`src/i18n/translations.ts`), including
   `label=`/`accessibilityLabel=`. Check RTL (fonts auto-remap to Hebrew faces).
 

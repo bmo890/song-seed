@@ -26,7 +26,7 @@ type Rendered = { root: Node; unmount(): void };
 const { act } = TestRenderer;
 
 /**
- * Data-safety audit 2026-11-02, 12f F-M2: before the first cut, "From Lyric Pad"
+ * Data-safety audit 2026-11-02, 12f F-M2: before the first cut, "From Loose Lyrics"
  * replaced typed or pasted source lines without asking.
  */
 it("From Lyric Pad asks before replacing typed source lines", () => {
@@ -42,7 +42,7 @@ it("From Lyric Pad asks before replacing typed source lines", () => {
   act(() => {
     r = TestRenderer.create(<CutUpSourceStep model={model} spark={spark} />);
   });
-  const fromPad = r.root.findAll((n) => n.props.label === "From Lyric Pad" && typeof n.props.onPress === "function")[0];
+  const fromPad = r.root.findAll((n) => n.props.label === "From Loose Lyrics" && typeof n.props.onPress === "function")[0];
   act(() => fromPad.props.onPress());
   expect(dialog?.title).toBe("Replace the source?");
   unsubscribe();
