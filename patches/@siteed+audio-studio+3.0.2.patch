@@ -1,3 +1,54 @@
+diff --git a/node_modules/@siteed/audio-studio/android/src/main/java/net/siteed/audiostudio/AudioDeviceManager.kt b/node_modules/@siteed/audio-studio/android/src/main/java/net/siteed/audiostudio/AudioDeviceManager.kt
+index 307e128..c208cc0 100644
+--- a/node_modules/@siteed/audio-studio/android/src/main/java/net/siteed/audiostudio/AudioDeviceManager.kt
++++ b/node_modules/@siteed/audio-studio/android/src/main/java/net/siteed/audiostudio/AudioDeviceManager.kt
+@@ -678,10 +678,9 @@ class AudioDeviceManager(
+                 
+                 if (builtInMic != null) {
+                     try {
+-                        val success = audioManager.setCommunicationDevice(builtInMic)
+-                        if (!success) {
+-                            LogUtils.w(TAG, "Failed to reset to default device")
+-                        }
++                        // SongNook: give the route back instead of asking for another
++                        // communication device (a mic is not one; the request lingered).
++                        audioManager.clearCommunicationDevice()
+                     } catch (e: Exception) {
+                         LogUtils.e(TAG, "Error resetting to default device: ${e.message}")
+                         callback(false, e)
+@@ -725,8 +724,10 @@ class AudioDeviceManager(
+                 if (hasBluetoothSco && !audioManager.isBluetoothScoOn && lastSelectedDeviceId != null) {
+                     val device = audioDevices.firstOrNull { it.id.toString() == lastSelectedDeviceId }
+                     if (device?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
+-                        audioManager.startBluetoothSco()
+-                        audioManager.isBluetoothScoOn = true
++                        // SongNook: a device-list refresh never restarts SCO. It ran on
++                        // every route change for as long as a Bluetooth mic had once been
++                        // picked, and put playback into the headset's call profile.
++                        LogUtils.d(TAG, "Bluetooth mic was last selected; SCO left off until a take asks for it")
+                     }
+                 }
+             }
+@@ -1256,7 +1257,8 @@ class AudioDeviceManager(
+                                         // Try to activate Bluetooth SCO to make microphone available
+                                         if (!audioManager.isBluetoothScoOn) {
+                                             LogUtils.d(CLASS_NAME, "Starting Bluetooth SCO to activate microphone for ${device.name}")
+-                                            audioManager.startBluetoothSco()
++                                            // SongNook: a headset that connects never moves to its call profile on
++                                            // its own. Only an input the writer picked for a take starts SCO (selectDevice).
+                                             
+                                             // Give SCO time to activate, then check again
+                                             coroutineScope.launch {
+@@ -1339,7 +1341,8 @@ class AudioDeviceManager(
+                                                 // Try to activate Bluetooth SCO to make microphone available
+                                                 if (!audioManager.isBluetoothScoOn) {
+                                                     LogUtils.d(CLASS_NAME, "Starting Bluetooth SCO to activate microphone for ${device.name}")
+-                                                    audioManager.startBluetoothSco()
++                                                    // SongNook: a headset that connects never moves to its call profile on
++                                                    // its own. Only an input the writer picked for a take starts SCO (selectDevice).
+                                                     
+                                                     // Give SCO time to activate, then check again
+                                                     coroutineScope.launch {
 diff --git a/node_modules/@siteed/audio-studio/android/src/main/java/net/siteed/audiostudio/AudioNotificationsManager.kt b/node_modules/@siteed/audio-studio/android/src/main/java/net/siteed/audiostudio/AudioNotificationsManager.kt
 index 12d30a2..1ad8772 100644
 --- a/node_modules/@siteed/audio-studio/android/src/main/java/net/siteed/audiostudio/AudioNotificationsManager.kt

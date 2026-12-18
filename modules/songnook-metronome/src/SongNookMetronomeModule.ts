@@ -17,6 +17,9 @@ declare class SongNookMetronomeModule extends NativeModule<SongNookMetronomeModu
   configure(config: NativeMetronomeConfig): Promise<NativeMetronomeState>;
   getState(): Promise<NativeMetronomeState>;
   getCurrentAudioOutputRoute(): Promise<NativeAudioRouteInfo | null>;
+  /** Optional (Android): gives back any Bluetooth call route this app holds. Absent on
+   *  iOS and on older binaries: call with `?.`. */
+  releaseCallAudioRoute?(): Promise<boolean>;
   /** Optional: absent on app binaries built before the function existed — call with `?.`. */
   getCurrentAudioRouteLatencyMs?(): Promise<NativeAudioRouteLatency | null>;
   /** Optional: apply click volume live without restarting the beat grid. */

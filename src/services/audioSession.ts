@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { setAudioModeAsync, setIsAudioActiveAsync } from "expo-audio";
+import SongNookMetronomeModule from "../../modules/songnook-metronome";
 
 export type AudioSessionRole = "playback" | "engine" | "recording" | "metronome";
 
@@ -111,6 +112,26 @@ async function applyAudioSessionRole(role: AudioSessionRole, force = false) {
     appliedAudioSessionRole = role;
 }
 
+/**
+ * SongNook plays music: outside a take it never holds a headset's call profile
+ * (2026-12-18, founder: "it shouldn't, on any circumstance, switch into call
+ * mode"). Android only; iOS leaves the profile to the session category, and no
+ * mode here allows the call profile. Asked on every activation and release
+ * with no recording owner, so a call route some library opened behind our back
+ * ends at the next play. Never throws.
+ */
+async function releaseCallRouteOutsideRecording() {
+    if (Platform.OS !== "android") return;
+    for (const role of activeAudioSessionOwners.values()) {
+        if (role === "recording") return;
+    }
+    try {
+        await SongNookMetronomeModule?.releaseCallAudioRoute?.();
+    } catch {
+        // Best effort: playback goes ahead either way.
+    }
+}
+
 function enqueueAudioSessionUpdate<T>(operation: () => Promise<T>) {
     const run = audioSessionQueue.then(operation, operation);
     audioSessionQueue = run.then(
@@ -148,6 +169,7 @@ function activateAudioSessionRole(
             }
             throw error;
         }
+        await releaseCallRouteOutsideRecording();
     });
 }
 
@@ -171,6 +193,7 @@ export async function releaseAudioSessionOwner(ownerId: string, force = false) {
         }
 
         await applyAudioSessionRole(nextRole, force);
+        await releaseCallRouteOutsideRecording();
     });
 }
 

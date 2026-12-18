@@ -401,7 +401,13 @@ export function useRecording(
       await audioDeviceManager.getAvailableDevices().catch(() => []);
     }
     const key = inputIdToRecordFrom() ?? "default";
-    if (appliedInputKey === key) return;
+    // A Bluetooth mic is selected afresh for every take: its call route is given
+    // back whenever no take is running (audioSession), so a remembered selection
+    // would record from a link that is no longer there.
+    const isBluetoothInput = audioDeviceManager
+      .getRawDevices()
+      .some((device) => device.id === key && device.type === "bluetooth");
+    if (appliedInputKey === key && !isBluetoothInput) return;
     let applying = inputApplying?.key === key ? inputApplying : null;
     if (!applying) {
       const started = { key, promise: applyPreferredInputNow() };

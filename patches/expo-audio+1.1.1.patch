@@ -1,5 +1,5 @@
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 49a53af..d8d785a 100644
+index 49a53af..4e07c55 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -178,6 +178,9 @@ class AudioModule : Module() {
@@ -58,6 +58,18 @@ index 49a53af..d8d785a 100644
        Function("setPlaybackRate") { player: AudioPlayer, rate: Float ->
          appContext.mainQueue.launch {
            val playbackRate = if (rate <= 0) 0.1f else min(rate, 2.0f)
+@@ -604,6 +625,11 @@ class AudioModule : Module() {
+ 
+   @Suppress("DEPRECATION")
+   private fun updatePlaySoundThroughEarpiece(playThroughEarpiece: Boolean) {
++    // SongNook: every audio-mode change used to set the phone's call mode and
++    // speakerphone, asked for or not. A player has no business in call routing:
++    // touch it only when the earpiece setting itself changes.
++    if (playThroughEarpiece == shouldRouteThroughEarpiece) return
++    shouldRouteThroughEarpiece = playThroughEarpiece
+     audioManager.mode = if (playThroughEarpiece) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
+     audioManager.setSpeakerphoneOn(!playThroughEarpiece)
+   }
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
 index 320062e..215928f 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
@@ -688,7 +700,7 @@ index b30a75a..b081bab 100644
  export declare class AudioRecorder extends SharedObject<RecordingEvents> {
      /**
 diff --git a/node_modules/expo-audio/ios/AudioModule.swift b/node_modules/expo-audio/ios/AudioModule.swift
-index 938f985..bd3dabb 100644
+index 938f985..f0085a8 100644
 --- a/node_modules/expo-audio/ios/AudioModule.swift
 +++ b/node_modules/expo-audio/ios/AudioModule.swift
 @@ -217,6 +217,10 @@ public class AudioModule: Module {
@@ -702,6 +714,22 @@ index 938f985..bd3dabb 100644
        Function("updateLockScreenMetadata") { (player: AudioPlayer, metadata: Metadata?) in
          if player.isActiveForLockScreen {
            player.metadata = metadata
+@@ -563,11 +567,10 @@ public class AudioModule: Module {
+ 
+ #if !os(tvOS)
+       if category == .playAndRecord {
+-#if compiler(>=6.2) // Xcode 26
+-        categoryOptions.insert(.allowBluetoothHFP)
+-#else
+-        categoryOptions.insert(.allowBluetooth)
+-#endif
++        // SongNook: the music profile only. The call profile (HFP) made a
++        // headset sound like a phone call whenever a mode allowed recording (the
++        // metronome's does). The recorder sets its own options for a take.
++        categoryOptions.insert(.allowBluetoothA2DP)
+       }
+ #endif
+ 
 diff --git a/node_modules/expo-audio/ios/AudioPlayer.swift b/node_modules/expo-audio/ios/AudioPlayer.swift
 index 1dbce09..1327b3b 100644
 --- a/node_modules/expo-audio/ios/AudioPlayer.swift
@@ -750,7 +778,7 @@ index f1759cd..3034363 100644
  
  enum BitRateStrategy: String, Enumerable {
 diff --git a/node_modules/expo-audio/ios/MediaController.swift b/node_modules/expo-audio/ios/MediaController.swift
-index 2dd3fb2..d03d202 100644
+index 2dd3fb2..4b68109 100644
 --- a/node_modules/expo-audio/ios/MediaController.swift
 +++ b/node_modules/expo-audio/ios/MediaController.swift
 @@ -12,6 +12,24 @@ class MediaController {
@@ -965,7 +993,7 @@ index 2dd3fb2..d03d202 100644
 +    guard player.id == activePlayer?.id else {
 +      return
 +    }
- 
+     
 -    remoteCommandCenter.playCommand.isEnabled = true
 -    remoteCommandCenter.pauseCommand.isEnabled = true
 -    remoteCommandCenter.togglePlayPauseCommand.isEnabled = true

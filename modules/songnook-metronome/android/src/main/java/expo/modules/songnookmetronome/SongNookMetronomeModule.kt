@@ -141,6 +141,14 @@ class SongNookMetronomeModule : Module() {
       getCurrentAudioOutputRoute(context)
     }
 
+    // Gives back any call route this app holds (Bluetooth SCO, a communication
+    // device): playback must never sit in a headset's call profile. True when
+    // there was one to give back.
+    AsyncFunction("releaseCallAudioRoute") {
+      val context = appContext.reactContext ?: return@AsyncFunction false
+      releaseCallAudioRoute(context)
+    }
+
     AsyncFunction("getCurrentAudioRouteLatencyMs") {
       // Best-effort: Android has no public total-route-latency API. Omitted fields mean
       // "unknown" — callers must not assume zero.
@@ -179,6 +187,26 @@ class SongNookMetronomeModule : Module() {
     OnDestroy {
       engine.serially { engine.stop() }
     }
+  }
+
+  private fun releaseCallAudioRoute(context: Context): Boolean {
+    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+    var released = false
+    try {
+      @Suppress("DEPRECATION")
+      if (audioManager.isBluetoothScoOn) {
+        @Suppress("DEPRECATION")
+        audioManager.stopBluetoothSco()
+        released = true
+      }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (audioManager.communicationDevice?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) released = true
+        audioManager.clearCommunicationDevice()
+      }
+    } catch (_: Exception) {
+      // Best effort: a route we cannot give back is no reason to fail playback.
+    }
+    return released
   }
 
   private fun getCurrentAudioOutputRoute(context: Context): Map<String, String>? {
