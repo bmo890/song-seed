@@ -348,6 +348,12 @@ export function useNativePitchTransport({
       // The echo's own state says the clip is over; showing it would tell the
       // dock (and the store) the song had finished.
       if (value.didJustFinish && Date.now() < dropEchoUntilRef.current) return;
+      // A pause the system made natively (the card, a headset, headphones pulled
+      // out): the engine stopped without pauseEngine. Note where, as that does,
+      // so the pause's echo is not taken for the end of the clip.
+      if (value.playWhenReady === false && engineIntentRef.current.playing && !value.didJustFinish) {
+        lastPauseRef.current = { at: Date.now(), positionMs: value.currentTimeMs };
+      }
       receiveNativeStateRef.current(value);
     });
     const endSub = SongNookPitchShiftModule.addListener("onPlaybackEnded", (value) => {

@@ -1,5 +1,10 @@
 package expo.modules.songnookpitchshift
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -8,7 +13,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 class SongNookPitchShiftModule : Module() {
-  private val engine by lazy {
+  private val engineHolder = lazy {
     SongNookPitchShiftPracticeEngine(
       context = appContext.reactContext ?: throw IllegalStateException("React context unavailable"),
       onStateChange = { payload ->
@@ -22,6 +27,50 @@ class SongNookPitchShiftModule : Module() {
       },
     )
   }
+  private val engine by engineHolder
+
+  // The media session's service announces a pause that came from the system
+  // (expo-audio patch, AudioControlsService.ACTION_SYSTEM_PAUSE). Registered on
+  // the application context: it must still answer when the task is swiped away.
+  private var systemPauseReceiver: BroadcastReceiver? = null
+
+  private fun registerSystemPauseReceiver() {
+    if (systemPauseReceiver != null) return
+    val context = appContext.reactContext?.applicationContext ?: return
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(context: Context?, intent: Intent?) {
+        if (engineHolder.isInitialized()) {
+          try {
+            engine.pauseFromSystem()
+          } catch (_: Exception) {
+            // A pause that cannot land is not worth a crash.
+          }
+        }
+      }
+    }
+    val filter = IntentFilter(SYSTEM_PAUSE_ACTION)
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+      } else {
+        context.registerReceiver(receiver, filter)
+      }
+      systemPauseReceiver = receiver
+    } catch (_: Exception) {
+      systemPauseReceiver = null
+    }
+  }
+
+  private fun unregisterSystemPauseReceiver() {
+    val receiver = systemPauseReceiver ?: return
+    systemPauseReceiver = null
+    try {
+      appContext.reactContext?.applicationContext?.unregisterReceiver(receiver)
+    } catch (_: Exception) {
+      //
+    }
+  }
+
   private val renderer by lazy {
     SongNookPitchShiftRenderer(
       context = appContext.reactContext ?: throw IllegalStateException("React context unavailable"),
@@ -46,6 +95,10 @@ class SongNookPitchShiftModule : Module() {
     Name("SongNookPitchShift")
 
     Events("onStateChange", "onPlaybackEnded", "onError")
+
+    OnCreate {
+      registerSystemPauseReceiver()
+    }
 
     Function("isAvailable") {
       true
@@ -145,9 +198,12 @@ class SongNookPitchShiftModule : Module() {
     }
 
     OnDestroy {
-      engine.unload()
+      unregisterSystemPauseReceiver()
+      if (engineHolder.isInitialized()) engine.unload()
       waveformDispatcher.close()
       renderDispatcher.close()
     }
   }
 }
+
+private const val SYSTEM_PAUSE_ACTION = "expo.modules.audio.action.SYSTEM_PAUSE"

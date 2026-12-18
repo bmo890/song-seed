@@ -265,6 +265,8 @@ class SongNookPitchShiftPracticeEngine(
           .build(),
         true
       )
+      // Headphones pulled out or a Bluetooth headset gone = pause.
+      setHandleAudioBecomingNoisy(true)
           addListener(
             object : Player.Listener {
               override fun onPlaybackStateChanged(playbackState: Int) {
@@ -285,6 +287,14 @@ class SongNookPitchShiftPracticeEngine(
                   stopTicker()
                 }
                 onStateChange(getStateUnsafe())
+              }
+
+              override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                // The player paused itself (headphones gone): say so at once.
+                if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) {
+                  stopTicker()
+                  onStateChange(getStateUnsafe())
+                }
               }
 
               override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -432,6 +442,23 @@ class SongNookPitchShiftPracticeEngine(
     target.pause()
     stopTicker()
     getStateUnsafe()
+  }
+
+  /**
+   * A pause the system asked for (the media card, the lock screen, a headset,
+   * the card swiped away, the app swiped out of recents). The muted twin holds
+   * the media session, so its service announces these (SYSTEM_PAUSE) and the
+   * module calls here: the sound stops whether or not JS is there to relay it.
+   */
+  fun pauseFromSystem() {
+    runOnPlayerThreadSync {
+      val target = player
+      if (target != null && target.playWhenReady) {
+        target.pause()
+        stopTicker()
+        onStateChange(getStateUnsafe())
+      }
+    }
   }
 
   fun stop(): Map<String, Any?> = runOnPlayerThreadSync {
