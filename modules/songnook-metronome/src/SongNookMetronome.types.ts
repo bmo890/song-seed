@@ -66,6 +66,8 @@ export type NativeAudioRouteLatency = {
 };
 
 export type NativeMetronomeState = {
+  /** Only on the state a system stop emits (a phone call began, headphones went away). */
+  stoppedBySystem?: boolean;
   isAvailable: boolean;
   isRunning: boolean;
   isCountIn: boolean;

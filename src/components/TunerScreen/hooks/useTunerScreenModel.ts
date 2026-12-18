@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useIsFocused } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import { ExpoAudioStreamModule } from "@siteed/audio-studio";
-import { AppState, type EmitterSubscription } from "react-native";
+import { AppState, Platform, type EmitterSubscription } from "react-native";
+import { activatePlaybackAudioSession } from "../../../services/audioSession";
 import { haptic } from "../../../design/haptics";
 import { takeHoldsRecorder } from "../../../services/recordingTakeSession";
 import { signedNumberText } from "../../../i18n/direction";
@@ -358,6 +359,13 @@ export function useTunerScreenModel() {
       const pitchy = pitchyRef.current;
       if (pitchy) {
         await pitchy.stop().catch(() => {});
+        // iOS: the tuner set the shared session to its own record-and-measure
+        // mode, with no Bluetooth output. Put back whatever the app's audio is
+        // doing now; without this the next song played from the phone's speaker
+        // with headphones in (the session service believed nothing had changed).
+        if (Platform.OS === "ios") {
+          await activatePlaybackAudioSession({ force: true }).catch(() => {});
+        }
       }
     } finally {
       isListeningRef.current = false;

@@ -1,6 +1,9 @@
 package expo.modules.songnookmetronome
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
@@ -12,7 +15,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import kotlin.math.roundToInt
 
 class SongNookMetronomeModule : Module() {
-  private val engine by lazy {
+  private val engineHolder = lazy {
     SongNookMetronomeEngine(
       onBeat = { payload ->
         sendEvent("onBeat", payload)
@@ -30,6 +33,75 @@ class SongNookMetronomeModule : Module() {
         fireVibrator(strength)
       }
     )
+  }
+
+  private val engine by engineHolder
+
+  // A phone call, or headphones that go away, ends the click (2026-12-18). The
+  // click mixes with other apps' music on purpose, so it holds no audio focus to
+  // lose; the phone's audio mode says when a call starts instead.
+  private var modeListener: AudioManager.OnModeChangedListener? = null
+  private var noisyReceiver: BroadcastReceiver? = null
+
+  private fun stopRunFromSystem() {
+    if (!engineHolder.isInitialized()) return
+    try {
+      engine.serially { engine.stopFromSystem() }
+    } catch (_: Throwable) {
+      //
+    }
+  }
+
+  private fun watchSystemAudio() {
+    val context = appContext.reactContext?.applicationContext ?: return
+    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && modeListener == null) {
+        val listener = AudioManager.OnModeChangedListener { mode ->
+          if (mode == AudioManager.MODE_IN_CALL ||
+            mode == AudioManager.MODE_RINGTONE ||
+            mode == AudioManager.MODE_IN_COMMUNICATION ||
+            mode == AudioManager.MODE_CALL_SCREENING
+          ) {
+            stopRunFromSystem()
+          }
+        }
+        audioManager.addOnModeChangedListener(context.mainExecutor, listener)
+        modeListener = listener
+      }
+      if (noisyReceiver == null) {
+        val receiver = object : BroadcastReceiver() {
+          override fun onReceive(context: Context?, intent: Intent?) {
+            stopRunFromSystem()
+          }
+        }
+        val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+          context.registerReceiver(receiver, filter)
+        }
+        noisyReceiver = receiver
+      }
+    } catch (_: Throwable) {
+      //
+    }
+  }
+
+  private fun unwatchSystemAudio() {
+    val context = appContext.reactContext?.applicationContext ?: return
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        modeListener?.let {
+          (context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.removeOnModeChangedListener(it)
+        }
+      }
+      noisyReceiver?.let { context.unregisterReceiver(it) }
+    } catch (_: Throwable) {
+      //
+    }
+    modeListener = null
+    noisyReceiver = null
   }
 
   private fun fireVibrator(strength: Double) {
@@ -62,6 +134,10 @@ class SongNookMetronomeModule : Module() {
     Name("SongNookMetronome")
 
     Events("onBeat", "onStateChange", "onCountInComplete", "onError")
+
+    OnCreate {
+      watchSystemAudio()
+    }
 
     Function("isAvailable") {
       true
@@ -185,7 +261,8 @@ class SongNookMetronomeModule : Module() {
     }
 
     OnDestroy {
-      engine.serially { engine.stop() }
+      unwatchSystemAudio()
+      if (engineHolder.isInitialized()) engine.serially { engine.stop() }
     }
   }
 

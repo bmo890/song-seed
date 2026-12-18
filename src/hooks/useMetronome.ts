@@ -199,6 +199,7 @@ function useNativeMetronomeImpl({ initialBpm = DEFAULT_METRONOME_BPM, initialOut
   /** True while the currently running engine pass was started by THIS hook instance —
    *  the beat listener below ignores foreign runs (see comment there). */
   const ownsActiveRunRef = useRef(false);
+  const stopRef = useRef<(() => Promise<void>) | null>(null);
   // Binaries whose engines schedule haptics natively (no bridge at fire time). On older
   // binaries the JS event-driven fallback below keeps working.
   const nativeCuesSupported = !!SongNookMetronomeModule?.supportsScheduledCues?.();
@@ -914,6 +915,12 @@ function useNativeMetronomeImpl({ initialBpm = DEFAULT_METRONOME_BPM, initialOut
     if (!state.isRunning && Date.now() < rephaseHoldUntilRef.current) {
       return;
     }
+    // The system ended the run (a phone call, headphones gone): the run's owner
+    // stops in full, as if Stop had been pressed, so the audio session is given
+    // back and nothing on screen keeps counting.
+    if (state.stoppedBySystem && ownsActiveRunRef.current) {
+      void stopRef.current?.().catch(() => {});
+    }
     // Any stop ends this instance's ownership — otherwise a stale claim from an earlier
     // run would make this instance cue along to the NEXT run even if it's foreign.
     if (!state.isRunning) {
@@ -1092,6 +1099,7 @@ function useNativeMetronomeImpl({ initialBpm = DEFAULT_METRONOME_BPM, initialOut
       await releaseAudioSessionOwner(METRONOME_AUDIO_SESSION_OWNER_ID).catch(() => {});
     }
   }, [stopVisualScheduler]);
+  stopRef.current = stop;
 
   const toggleRunning = useCallback(() => {
     if (nativeState?.isRunning) {

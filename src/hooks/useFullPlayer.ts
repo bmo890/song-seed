@@ -444,6 +444,15 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
     }
   }, [player]);
 
+  // Android may only start its media service while the app is on screen (a
+  // background start is refused), so a claim waits for the app to come back.
+  // iOS has no such rule: a queue that moves on with the phone locked, or a take
+  // that ends in the background, gets its card and headset controls at once.
+  const canClaimLockScreenNow = useCallback(
+    () => Platform.OS === "ios" || appStateRef.current === "active",
+    []
+  );
+
   const clearLockScreenControls = useCallback(() => {
     try {
       player.clearLockScreenControls();
@@ -490,7 +499,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
   useEffect(() => {
     if (!isPlayerPlaying) return;
     if (isLockScreenActiveRef.current) return;
-    if (appStateRef.current !== "active") return;
+    if (!canClaimLockScreenNow()) return;
     activateLockScreenControls(lockScreenMetadataRef.current);
   }, [activateLockScreenControls, isPlayerPlaying]);
 
@@ -511,7 +520,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
       }
 
       if (previous && !state.inlineTarget && state.playerTarget) {
-        if (appStateRef.current !== "active") return;
+        if (!canClaimLockScreenNow()) return;
         activateLockScreenControls(lockScreenMetadataRef.current);
       }
     });
@@ -536,7 +545,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
         return;
       }
 
-      if (state.playerTarget && appStateRef.current === "active") {
+      if (state.playerTarget && canClaimLockScreenNow()) {
         activateLockScreenControls(lockScreenMetadataRef.current);
       }
     });

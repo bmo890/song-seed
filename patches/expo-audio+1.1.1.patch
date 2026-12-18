@@ -830,7 +830,7 @@ index f1759cd..3034363 100644
  
  enum BitRateStrategy: String, Enumerable {
 diff --git a/node_modules/expo-audio/ios/MediaController.swift b/node_modules/expo-audio/ios/MediaController.swift
-index 2dd3fb2..4b68109 100644
+index 2dd3fb2..5e03b59 100644
 --- a/node_modules/expo-audio/ios/MediaController.swift
 +++ b/node_modules/expo-audio/ios/MediaController.swift
 @@ -12,6 +12,24 @@ class MediaController {
@@ -971,7 +971,7 @@ index 2dd3fb2..4b68109 100644
        guard let player = self?.activePlayer else {
          return .commandFailed
        }
-@@ -139,7 +211,7 @@ class MediaController {
+@@ -139,21 +211,25 @@ class MediaController {
        return .success
      }
  
@@ -980,7 +980,11 @@ index 2dd3fb2..4b68109 100644
        guard let player = self?.activePlayer else {
          return .commandFailed
        }
-@@ -148,7 +220,7 @@ class MediaController {
+ 
++      // SongNook: the pitch engine plays the sound beside this (muted) player;
++      // it listens for this and pauses with it, with or without JS.
++      NotificationCenter.default.post(name: Notification.Name("SongNookSystemPause"), object: nil)
+       player.ref.pause()
        return .success
      }
  
@@ -989,7 +993,13 @@ index 2dd3fb2..4b68109 100644
        guard let player = self?.activePlayer else {
          return .commandFailed
        }
-@@ -161,7 +233,7 @@ class MediaController {
+ 
+       if player.isPlaying {
++        NotificationCenter.default.post(name: Notification.Name("SongNookSystemPause"), object: nil)
+         player.ref.pause()
+       } else {
+         player.play(at: Float(player.currentRate > 0 ? player.currentRate : 1.0))
+@@ -161,7 +237,7 @@ class MediaController {
        return .success
      }
  
@@ -998,7 +1008,7 @@ index 2dd3fb2..4b68109 100644
        guard let player = self?.activePlayer,
        let event = event as? MPChangePlaybackPositionCommandEvent else {
          return .commandFailed
-@@ -173,8 +245,26 @@ class MediaController {
+@@ -173,8 +249,26 @@ class MediaController {
        return .success
      }
  
@@ -1026,7 +1036,7 @@ index 2dd3fb2..4b68109 100644
        guard let player = self?.activePlayer,
        let event = event as? MPSkipIntervalCommandEvent else {
          return .commandFailed
-@@ -188,7 +278,7 @@ class MediaController {
+@@ -188,7 +282,7 @@ class MediaController {
      }
  
      remoteCommandCenter.skipBackwardCommand.preferredIntervals = [10.0]
@@ -1035,7 +1045,7 @@ index 2dd3fb2..4b68109 100644
        guard let player = self?.activePlayer,
        let event = event as? MPSkipIntervalCommandEvent else {
          return .commandFailed
-@@ -200,13 +290,21 @@ class MediaController {
+@@ -200,13 +294,21 @@ class MediaController {
  
        return .success
      }
@@ -1063,7 +1073,7 @@ index 2dd3fb2..4b68109 100644
    }
  
    private func disableRemoteCommands() {
-@@ -216,13 +314,14 @@ class MediaController {
+@@ -216,13 +318,14 @@ class MediaController {
      remoteCommandCenter.changePlaybackPositionCommand.isEnabled = false
      remoteCommandCenter.skipForwardCommand.isEnabled = false
      remoteCommandCenter.skipBackwardCommand.isEnabled = false

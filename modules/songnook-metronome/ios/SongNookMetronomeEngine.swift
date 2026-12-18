@@ -152,6 +152,45 @@ final class SongNookMetronomeEngine {
     let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)
     engine.connect(player, to: engine.mainMixerNode, format: format)
     updateDerivedValues()
+    observeSystemAudioEvents()
+  }
+
+  private var systemObservers: [NSObjectProtocol] = []
+
+  /// A phone call (or Siri) stops the audio engine under the click, and headphones
+  /// that go away would put it on the phone's speaker. Either ends the run, and says
+  /// so, so the screen does not show a metronome that makes no sound (2026-12-18).
+  private func observeSystemAudioEvents() {
+    let center = NotificationCenter.default
+    let session = AVAudioSession.sharedInstance()
+    systemObservers.append(center.addObserver(
+      forName: AVAudioSession.interruptionNotification, object: session, queue: nil
+    ) { [weak self] note in
+      guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+            AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
+      self?.stopFromSystem()
+    })
+    systemObservers.append(center.addObserver(
+      forName: AVAudioSession.routeChangeNotification, object: session, queue: nil
+    ) { [weak self] note in
+      guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+            AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable else { return }
+      self?.stopFromSystem()
+    })
+  }
+
+  private func stopFromSystem() {
+    queue.async { [weak self] in
+      guard let self, self.isRunning else { return }
+      self.stopInternal(emitState: false)
+      var state = self.getState()
+      state["stoppedBySystem"] = true
+      self.onStateChange(state)
+    }
+  }
+
+  deinit {
+    systemObservers.forEach { NotificationCenter.default.removeObserver($0) }
   }
 
   func configure(_ rawConfig: [String: Any]) -> [String: Any] {

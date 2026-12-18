@@ -767,6 +767,16 @@ class SongNookMetronomeEngine(
   }
 
   /**
+   * The system ended the run: a phone call began, or the headphones went away.
+   * Says so in the state it emits, so the screen stops with the click.
+   */
+  fun stopFromSystem() {
+    if (!isRunning) return
+    stopInternal(releaseTrack = true, emitState = false)
+    onStateChange(getState() + ("stoppedBySystem" to true))
+  }
+
+  /**
    * Best-effort output latency (ms) of the active route via the hidden
    * `AudioTrack#getLatency()` — the only Android API that folds in the A2DP sink delay on
    * devices that report it. Hidden-API access can be denied (OEM/AOSP greylist), so this

@@ -43,6 +43,11 @@ final class SongNookPitchShiftPracticeEngine {
   private var didJustFinish = false
   private var playbackSessionId = UUID()
   private var tickTimer: DispatchSourceTimer?
+  // Where the song was at the last report. A stopped engine (a call, a lost route)
+  // has no render time to read, and the position it falls back to is where this
+  // stretch of playing began.
+  private var lastKnownPositionMs: Double = 0
+  private var systemObservers: [NSObjectProtocol] = []
 
   init(
     onStateChange: @escaping ([String: Any]) -> Void,
@@ -69,9 +74,71 @@ final class SongNookPitchShiftPracticeEngine {
     timePitchNode.overlap = SongNookTimePitch.overlap
     applyTimePitchSettings()
     applySoundSettings()
+    observeSystemAudioEvents()
+  }
+
+  /// The system stops this engine without telling the app's players: a phone call
+  /// or Siri, headphones that go away, a pause from the lock screen or a headset
+  /// (those act on the muted twin, which holds the Now Playing card). Each is a
+  /// pause here too, at the place the song had reached (2026-12-18).
+  private func observeSystemAudioEvents() {
+    let center = NotificationCenter.default
+    let session = AVAudioSession.sharedInstance()
+    systemObservers.append(center.addObserver(
+      forName: AVAudioSession.interruptionNotification, object: session, queue: .main
+    ) { [weak self] note in
+      guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+            AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
+      self?.pauseFromSystem()
+    })
+    systemObservers.append(center.addObserver(
+      forName: AVAudioSession.routeChangeNotification, object: session, queue: .main
+    ) { [weak self] note in
+      guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+            AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable else { return }
+      self?.pauseFromSystem()
+    })
+    // Posted by the expo-audio patch (MediaController) when a remote command pauses.
+    systemObservers.append(center.addObserver(
+      forName: Notification.Name("SongNookSystemPause"), object: nil, queue: .main
+    ) { [weak self] _ in
+      self?.pauseFromSystem()
+    })
+    // A new route (headphones connected mid-song) reconfigures the engine, which
+    // stops it. If the song is still meant to play once the route has settled,
+    // carry on from where it was; a lost route has paused it by then.
+    systemObservers.append(center.addObserver(
+      forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+    ) { [weak self] _ in
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+        guard let self, self.isPlaying, !self.engine.isRunning else { return }
+        self.pausedPositionMs = self.lastKnownPositionMs
+        do {
+          try self.playInternal()
+        } catch {
+          self.pauseFromSystem()
+        }
+      }
+    })
+  }
+
+  private func pauseFromSystem() {
+    guard isPlaying else { return }
+    let position = engine.isRunning ? computedCurrentPositionMs() : lastKnownPositionMs
+    playbackSessionId = UUID()
+    stopClick()
+    playerNode.stop()
+    isPlaying = false
+    stopTimer()
+    pausedPositionMs = position
+    // playWhenReady: the pause is asked for, not a load; JS believes it at once.
+    var state = getState()
+    state["playWhenReady"] = false
+    onStateChange(state)
   }
 
   deinit {
+    systemObservers.forEach { NotificationCenter.default.removeObserver($0) }
     tickTimer?.cancel()
     hapticTimer?.cancel()
     clickPlayer.stop()
@@ -459,6 +526,7 @@ final class SongNookPitchShiftPracticeEngine {
     playerNode.play(at: startAt)
     if clicking { clickPlayer.play(at: startAt) }
     isPlaying = true
+    lastKnownPositionMs = pausedPositionMs
     startTimer()
     startHaptics()
     #if DEBUG
@@ -562,6 +630,7 @@ final class SongNookPitchShiftPracticeEngine {
       guard let self, self.isPlaying else {
         return
       }
+      if self.engine.isRunning { self.lastKnownPositionMs = self.computedCurrentPositionMs() }
       self.onStateChange(self.getState())
     }
     tickTimer = timer
