@@ -911,15 +911,17 @@ function useNativeMetronomeImpl({ initialBpm = DEFAULT_METRONOME_BPM, initialOut
   }, []);
 
   useEventListener(SongNookMetronomeModule!, "onStateChange", (state) => {
+    // The system ended the run (a phone call, headphones gone): the run's owner
+    // stops in full, as if Stop had been pressed, so the audio session is given
+    // back and nothing on screen keeps counting. Checked before the re-cue hold
+    // below: this stop is always a real one.
+    if (state.stoppedBySystem) {
+      rephaseHoldUntilRef.current = 0;
+      if (ownsActiveRunRef.current) void stopRef.current?.().catch(() => {});
+    }
     // A tempo change re-cueing the click in place passes through a stop: not a real one.
     if (!state.isRunning && Date.now() < rephaseHoldUntilRef.current) {
       return;
-    }
-    // The system ended the run (a phone call, headphones gone): the run's owner
-    // stops in full, as if Stop had been pressed, so the audio session is given
-    // back and nothing on screen keeps counting.
-    if (state.stoppedBySystem && ownsActiveRunRef.current) {
-      void stopRef.current?.().catch(() => {});
     }
     // Any stop ends this instance's ownership — otherwise a stale claim from an earlier
     // run would make this instance cue along to the NEXT run even if it's foreign.

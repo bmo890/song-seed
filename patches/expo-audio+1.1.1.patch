@@ -752,7 +752,7 @@ index b30a75a..b081bab 100644
  export declare class AudioRecorder extends SharedObject<RecordingEvents> {
      /**
 diff --git a/node_modules/expo-audio/ios/AudioModule.swift b/node_modules/expo-audio/ios/AudioModule.swift
-index 938f985..f0085a8 100644
+index 938f985..a36b305 100644
 --- a/node_modules/expo-audio/ios/AudioModule.swift
 +++ b/node_modules/expo-audio/ios/AudioModule.swift
 @@ -217,6 +217,10 @@ public class AudioModule: Module {
@@ -766,19 +766,25 @@ index 938f985..f0085a8 100644
        Function("updateLockScreenMetadata") { (player: AudioPlayer, metadata: Metadata?) in
          if player.isActiveForLockScreen {
            player.metadata = metadata
-@@ -563,11 +567,10 @@ public class AudioModule: Module {
+@@ -563,11 +567,19 @@ public class AudioModule: Module {
  
  #if !os(tvOS)
        if category == .playAndRecord {
--#if compiler(>=6.2) // Xcode 26
++        // SongNook: the recorder's own mode (it alone records in the background)
++        // keeps the call profile, so a Bluetooth mic can be listed and chosen for
++        // a take. Any other mode that allows input (the metronome's) is held to
++        // the music profile: it made a headset sound like a phone call.
++        if mode.allowsBackgroundRecording {
+ #if compiler(>=6.2) // Xcode 26
 -        categoryOptions.insert(.allowBluetoothHFP)
--#else
++          categoryOptions.insert(.allowBluetoothHFP)
+ #else
 -        categoryOptions.insert(.allowBluetooth)
--#endif
-+        // SongNook: the music profile only. The call profile (HFP) made a
-+        // headset sound like a phone call whenever a mode allowed recording (the
-+        // metronome's does). The recorder sets its own options for a take.
-+        categoryOptions.insert(.allowBluetoothA2DP)
++          categoryOptions.insert(.allowBluetooth)
+ #endif
++        } else {
++          categoryOptions.insert(.allowBluetoothA2DP)
++        }
        }
  #endif
  

@@ -58,10 +58,15 @@ class SongNookMetronomeModule : Module() {
     try {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && modeListener == null) {
         val listener = AudioManager.OnModeChangedListener { mode ->
+          // A take recording from a Bluetooth mic holds the headset's call link;
+          // some phones report that as "in communication". That is our own take,
+          // not a call: the click stays.
+          @Suppress("DEPRECATION")
+          val ownBluetoothMic = audioManager.isBluetoothScoOn
           if (mode == AudioManager.MODE_IN_CALL ||
             mode == AudioManager.MODE_RINGTONE ||
-            mode == AudioManager.MODE_IN_COMMUNICATION ||
-            mode == AudioManager.MODE_CALL_SCREENING
+            mode == AudioManager.MODE_CALL_SCREENING ||
+            (mode == AudioManager.MODE_IN_COMMUNICATION && !ownBluetoothMic)
           ) {
             stopRunFromSystem()
           }

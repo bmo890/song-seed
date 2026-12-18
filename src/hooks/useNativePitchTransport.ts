@@ -351,7 +351,16 @@ export function useNativePitchTransport({
       // A pause the system made natively (the card, a headset, headphones pulled
       // out): the engine stopped without pauseEngine. Note where, as that does,
       // so the pause's echo is not taken for the end of the clip.
-      if (value.playWhenReady === false && engineIntentRef.current.playing && !value.didJustFinish) {
+      // Only the clip that was playing: a new clip reports "not asked to play"
+      // while it loads, and that is not a pause.
+      const before = rawNativeRef.current;
+      if (
+        value.playWhenReady === false &&
+        !value.didJustFinish &&
+        engineIntentRef.current.playing &&
+        before.playWhenReady === true &&
+        before.sourceUri === value.sourceUri
+      ) {
         lastPauseRef.current = { at: Date.now(), positionMs: value.currentTimeMs };
       }
       receiveNativeStateRef.current(value);

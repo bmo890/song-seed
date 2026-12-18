@@ -352,6 +352,7 @@ export function useTunerScreenModel() {
     }
 
     isStoppingRef.current = true;
+    const wasListening = isListeningRef.current || isStartingRef.current;
     try {
       subscriptionRef.current?.remove();
       subscriptionRef.current = null;
@@ -363,7 +364,9 @@ export function useTunerScreenModel() {
         // mode, with no Bluetooth output. Put back whatever the app's audio is
         // doing now; without this the next song played from the phone's speaker
         // with headphones in (the session service believed nothing had changed).
-        if (Platform.OS === "ios") {
+        // Not under a take: the recorder holds the session then, and the tuner
+        // never started.
+        if (Platform.OS === "ios" && wasListening && !takeHoldsRecorder()) {
           await activatePlaybackAudioSession({ force: true }).catch(() => {});
         }
       }

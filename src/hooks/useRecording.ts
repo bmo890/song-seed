@@ -18,6 +18,7 @@ import {
   activateRecordingAudioSession,
   createAudioSessionOwner,
   releaseAudioSessionOwner,
+  setRecordingInputPending,
 } from "../services/audioSession";
 import { importRecordedAudioAsset, MANAGED_WAVEFORM_PEAK_COUNT } from "../services/audioStorage";
 import { writeWaveformSidecar, WAVEFORM_DETAIL_BINS } from "../services/waveformSidecar";
@@ -375,6 +376,8 @@ export function useRecording(
   const recordingNotificationTitle = t("recordingErrors.notificationLiveTitle");
   async function claimRecordingAudioSession() {
     await activateRecordingAudioSession({ ownerId: RECORDING_AUDIO_SESSION_OWNER });
+    // The session is the recorder's now; its owner keeps the input's link.
+    setRecordingInputPending(false);
     // iOS can see the mic's stereo patterns only now the session allows input.
     refreshStereoSupport();
   }
@@ -385,6 +388,7 @@ export function useRecording(
     // re-selecting the default mic cost ~500 ms per take on the founder's phone
     // (diagnostic trace 2026-10-17); only a device event re-applies there.
     if (Platform.OS !== "android") appliedInputKey = null;
+    setRecordingInputPending(false);
     await releaseAudioSessionOwner(RECORDING_AUDIO_SESSION_OWNER);
   }
 
@@ -397,6 +401,9 @@ export function useRecording(
 
   async function applyPreferredInput() {
     watchDevicesOnce();
+    // Until the session is claimed (or the attempt is dropped), the input's
+    // link is the recorder's: see audioSession.setRecordingInputPending.
+    setRecordingInputPending(true);
     if (Platform.OS === "android" && audioDeviceManager.getRawDevices().length === 0) {
       await audioDeviceManager.getAvailableDevices().catch(() => []);
     }
@@ -447,6 +454,8 @@ export function useRecording(
         return;
       }
       await timedStep("record.prewarm.input", applyPreferredInput());
+      // Input only, no session claim follows here.
+      setRecordingInputPending(false);
       endRecordTrace("warm", "input");
     } catch {
       endRecordTrace("warm", "skip:fail");

@@ -175,6 +175,11 @@ final class SongNookMetronomeEngine {
     ) { [weak self] note in
       guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
             AVAudioSession.RouteChangeReason(rawValue: raw) == .oldDeviceUnavailable else { return }
+      // Only when the sound really fell back to the phone itself. A headset that
+      // moves to its mic profile as a take starts also reports an old device gone,
+      // and the count-in must not die with it.
+      let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portType }
+      guard outputs.contains(.builtInSpeaker) || outputs.contains(.builtInReceiver) else { return }
       self?.stopFromSystem()
     })
   }

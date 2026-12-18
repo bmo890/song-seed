@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import { setAudioModeAsync, setIsAudioActiveAsync } from "expo-audio";
 import SongNookMetronomeModule from "../../modules/songnook-metronome";
+import { takeHoldsRecorder } from "./recordingTakeSession";
 
 export type AudioSessionRole = "playback" | "engine" | "recording" | "metronome";
 
@@ -120,8 +121,23 @@ async function applyAudioSessionRole(role: AudioSessionRole, force = false) {
  * with no recording owner, so a call route some library opened behind our back
  * ends at the next play. Never throws.
  */
+// A time, not a flag: an attempt that dies between choosing the input and
+// claiming the session must not leave the hold on for good.
+const RECORDING_INPUT_PENDING_MS = 15000;
+let recordingInputPendingUntil = 0;
+
+/**
+ * The recorder is choosing its input (which, for a Bluetooth mic, opens the
+ * headset's call link) and has not claimed the session yet. Until it has, or
+ * gives up, nothing here may take that link away.
+ */
+export function setRecordingInputPending(pending: boolean) {
+    recordingInputPendingUntil = pending ? Date.now() + RECORDING_INPUT_PENDING_MS : 0;
+}
+
 async function releaseCallRouteOutsideRecording() {
     if (Platform.OS !== "android") return;
+    if (Date.now() < recordingInputPendingUntil || takeHoldsRecorder()) return;
     for (const role of activeAudioSessionOwners.values()) {
         if (role === "recording") return;
     }
