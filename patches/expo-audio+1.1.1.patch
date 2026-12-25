@@ -1,8 +1,35 @@
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 49a53af..4e07c55 100644
+index 49a53af..660d06e 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-@@ -178,6 +178,9 @@ class AudioModule : Module() {
+@@ -121,13 +121,15 @@ class AudioModule : Module() {
+     }
+ 
+     val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++      // SongNook: a song is not a short interruption. "Transient" told other
++      // music apps to start again by themselves each time this one paused.
+       val requestType = interruptionMode?.let {
+         if (it == InterruptionMode.DO_NOT_MIX) {
+-          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
++          AudioManager.AUDIOFOCUS_GAIN
+         } else {
+           AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+         }
+-      } ?: AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
++      } ?: AudioManager.AUDIOFOCUS_GAIN
+       audioFocusRequest = AudioFocusRequest.Builder(requestType).run {
+         setAudioAttributes(
+           AudioAttributes.Builder()
+@@ -144,7 +146,7 @@ class AudioModule : Module() {
+     } else {
+       @Suppress("DEPRECATION")
+       val requestType = if (interruptionMode == InterruptionMode.DO_NOT_MIX) {
+-        AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
++        AudioManager.AUDIOFOCUS_GAIN
+       } else {
+         AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+       }
+@@ -178,6 +180,9 @@ class AudioModule : Module() {
      Name("ExpoAudio")
  
      OnCreate {
@@ -12,7 +39,26 @@ index 49a53af..4e07c55 100644
        audioManager = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as AudioManager
      }
  
-@@ -215,6 +218,7 @@ class AudioModule : Module() {
+@@ -190,6 +195,18 @@ class AudioModule : Module() {
+       recorders.values.forEach { recorder ->
+         recorder.useForegroundService = allowsBackgroundRecording
+       }
++
++      // SongNook: a player that started while the mode was "mix" (the pitch
++      // engine's) never asked for audio focus, and nothing asked later. It then
++      // played over any other app's music. When the mode stops mixing, an
++      // audible player takes focus now.
++      if (interruptionMode != InterruptionMode.MIX_WITH_OTHERS) {
++        runOnMain {
++          if (!focusAcquired && players.values.any { it.ref.isPlaying && !it.isMuted }) {
++            requestAudioFocus()
++          }
++        }
++      }
+     }
+ 
+     AsyncFunction("setIsAudioActiveAsync") { enabled: Boolean ->
+@@ -215,6 +232,7 @@ class AudioModule : Module() {
      }
  
      OnActivityEntersBackground {
@@ -20,7 +66,7 @@ index 49a53af..4e07c55 100644
        if (!staysActiveInBackground) {
          releaseAudioFocus()
          players.values.forEach { player ->
-@@ -233,6 +237,10 @@ class AudioModule : Module() {
+@@ -233,6 +251,10 @@ class AudioModule : Module() {
      }
  
      OnActivityEntersForeground {
@@ -31,7 +77,7 @@ index 49a53af..4e07c55 100644
        if (!staysActiveInBackground) {
          val hasPlayersToResume = players.values.any { it.isPaused }
          if (hasPlayersToResume) {
-@@ -428,6 +436,12 @@ class AudioModule : Module() {
+@@ -428,6 +450,12 @@ class AudioModule : Module() {
          }
        }
  
@@ -44,7 +90,7 @@ index 49a53af..4e07c55 100644
        Function("updateLockScreenMetadata") { ref: AudioPlayer, metadata: Metadata ->
          runOnMain {
            ref.updateLockScreenMetadata(metadata)
-@@ -450,6 +464,13 @@ class AudioModule : Module() {
+@@ -450,6 +478,13 @@ class AudioModule : Module() {
          player.seekTo(seekTime)
        }.runOnQueue(Queues.MAIN)
  
@@ -58,7 +104,7 @@ index 49a53af..4e07c55 100644
        Function("setPlaybackRate") { player: AudioPlayer, rate: Float ->
          appContext.mainQueue.launch {
            val playbackRate = if (rate <= 0) 0.1f else min(rate, 2.0f)
-@@ -604,6 +625,11 @@ class AudioModule : Module() {
+@@ -604,6 +639,11 @@ class AudioModule : Module() {
  
    @Suppress("DEPRECATION")
    private fun updatePlaySoundThroughEarpiece(playThroughEarpiece: Boolean) {
@@ -71,7 +117,7 @@ index 49a53af..4e07c55 100644
      audioManager.setSpeakerphoneOn(!playThroughEarpiece)
    }
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
-index 320062e..82f15e9 100644
+index 320062e..9bcc7d0 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
 @@ -32,6 +32,7 @@ import java.util.UUID
@@ -82,17 +128,20 @@ index 320062e..82f15e9 100644
  private const val SEEK_JUMP_INTERVAL_MS: Long = 10_000
  
  @UnstableApi
-@@ -44,6 +45,9 @@ class AudioPlayer(
+@@ -44,6 +45,12 @@ class AudioPlayer(
    ExoPlayer.Builder(context)
      .setLooper(context.mainLooper)
      .setAudioAttributes(AudioAttributes.DEFAULT, false)
 +    // SongNook: headphones pulled out or a Bluetooth headset gone = pause, not a
 +    // song out of the phone's speaker.
 +    .setHandleAudioBecomingNoisy(true)
++    // SongNook: keep the processor awake while a song plays with the screen off
++    // (local files, so no Wi-Fi lock). Held only while playing.
++    .setWakeMode(C.WAKE_MODE_LOCAL)
      .setSeekForwardIncrementMs(SEEK_JUMP_INTERVAL_MS)
      .setSeekBackIncrementMs(SEEK_JUMP_INTERVAL_MS)
      .build(),
-@@ -56,6 +60,13 @@ class AudioPlayer(
+@@ -56,6 +63,13 @@ class AudioPlayer(
    var previousVolume = 1f
    var onPlaybackStateChange: ((Boolean) -> Unit)? = null
  
@@ -106,7 +155,7 @@ index 320062e..82f15e9 100644
    // Lock screen controls
    var isActiveForLockScreen = false
    private var metadata: Metadata? = null
-@@ -122,12 +133,16 @@ class AudioPlayer(
+@@ -122,12 +136,16 @@ class AudioPlayer(
      }
    }
  
@@ -125,7 +174,7 @@ index 320062e..82f15e9 100644
        }
      }
        .onStart {
-@@ -141,9 +156,29 @@ class AudioPlayer(
+@@ -141,9 +159,29 @@ class AudioPlayer(
        .launchIn(playerScope)
    }
  
@@ -155,7 +204,7 @@ index 320062e..82f15e9 100644
        playerScope.launch {
          sendPlayerUpdate(mapOf("playing" to isPlaying))
        }
-@@ -222,6 +257,10 @@ class AudioPlayer(
+@@ -222,6 +260,10 @@ class AudioPlayer(
      )
    }
  
@@ -166,7 +215,7 @@ index 320062e..82f15e9 100644
    private suspend fun sendPlayerUpdate(map: Map<String, Any?>? = null) =
      withContext(Dispatchers.Main) {
        val data = currentStatus()
-@@ -290,5 +329,9 @@ class AudioPlayer(
+@@ -290,5 +332,9 @@ class AudioPlayer(
  
    companion object {
      val TAG = AudioPlayer::class.simpleName

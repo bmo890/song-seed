@@ -267,6 +267,8 @@ class SongNookPitchShiftPracticeEngine(
       )
       // Headphones pulled out or a Bluetooth headset gone = pause.
       setHandleAudioBecomingNoisy(true)
+      // Keep the processor awake while playing with the screen off.
+      setWakeMode(C.WAKE_MODE_LOCAL)
           addListener(
             object : Player.Listener {
               override fun onPlaybackStateChanged(playbackState: Int) {
