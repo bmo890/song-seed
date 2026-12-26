@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Activity Facelift</title>
+<meta name="claude:search" content="Phone mockups for a facelift of SongNook's Activity page, the page that shows which days ideas were recorded or worked on. Today's screen beside three directions: a month calendar with a year strip, the whole year as dots, and a tidied year grid. Each screen is numbered and has a Comment link for notes.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a field notebook of the proposal, one section per change, phones laid side by side as "now → proposed". */
+:root{
+  /* page chrome (themes) */
+  --bg:#FDFBF7; --fg:#1b1c1a; --sub:#84736f; --faint:#a89994; --rule:#E8E4DF;
+  --accent:#824F3F; --wash:#F2E4DF; --panel:#F4F1ED;
+  /* the app itself (always light, it is a picture of the phone) */
+  --a-page:#FDFBF7; --a-surface:#FFFFFF; --a-cont:#F4F1ED; --a-high:#EDE9E4;
+  --a-ink:#1b1c1a; --a-sec:#84736f; --a-muted:#a89994; --a-strong:#524440;
+  --a-primary:#B87D6B; --a-deep:#824F3F; --a-wash:#F2E4DF; --a-rec:#C0453B;
+  --a-hair:#E8E4DF; --a-scrim:rgba(27,28,26,.32);
+  --serif:"Lora",Georgia,"Times New Roman",serif;
+  --sans:"Plus Jakarta Sans",-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1c1a18; --fg:#EEE7E1; --sub:#B3A49E; --faint:#8a7d78; --rule:#34302c;
+  --accent:#D9A08E; --wash:#3a2b25; --panel:#262320; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1c1a18; --fg:#EEE7E1; --sub:#B3A49E; --faint:#8a7d78; --rule:#34302c;
+  --accent:#D9A08E; --wash:#3a2b25; --panel:#262320; color-scheme:dark}
+
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:1180px;margin:0 auto}
+header.top{max-width:720px;margin-bottom:48px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(34px,5vw,52px);line-height:1.08;margin:.25em 0 .35em;text-wrap:balance}
+.lede{font-size:17px;color:var(--sub);max-width:62ch;margin:0}
+.toc{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:22px;font-size:14px}
+.toc a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--rule)}
+.toc a:hover{border-color:var(--accent)}
+section{border-top:1px solid var(--rule);padding-top:36px;margin-top:44px}
+section > h2{font-family:var(--serif);font-weight:500;font-size:30px;margin:0 0 6px;text-wrap:balance}
+section > .why{color:var(--sub);max-width:66ch;margin:0 0 26px}
+.row{display:flex;flex-wrap:wrap;gap:28px 26px;align-items:flex-start}
+figure{margin:0;width:300px;max-width:100%;display:flex;flex-direction:column;gap:12px}
+figcaption{font-size:13.5px;color:var(--sub);line-height:1.5}
+figcaption b{color:var(--fg);font-weight:600;display:block;font-size:14px;margin-bottom:2px}
+.tag{display:inline-block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:4px;margin-bottom:6px}
+.tag.now{background:var(--panel);color:var(--sub)}
+.tag.new{background:var(--wash);color:var(--accent)}
+.arrow{align-self:center;color:var(--faint);font-size:26px;padding:0 2px}
+@media (max-width:700px){.arrow{display:none}}
+.note{background:var(--panel);border-radius:10px;padding:16px 18px;font-size:14px;color:var(--fg);max-width:66ch;margin-top:26px}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+
+/* ---------- the phone ---------- */
+.phone{width:300px;max-width:100%;height:640px;border-radius:38px;background:var(--a-page);position:relative;overflow:hidden;
+  box-shadow:0 0 0 9px #1f1e1c,0 18px 40px rgba(0,0,0,.18);color:var(--a-ink);font-family:var(--sans);margin:9px;flex:none}
+.sb{height:40px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0;font-size:12.5px;font-weight:600}
+.sb .island{width:86px;height:24px;background:#000;border-radius:14px}
+.sb .bat{width:20px;height:9px;border:1.5px solid var(--a-ink);border-radius:3px}
+.scr{padding:0 18px;position:relative}
+.nav{display:flex;align-items:center;justify-content:space-between;height:40px;color:var(--a-strong)}
+.nav .l{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;font-weight:600;color:#4f6a55}
+.nav .r{display:flex;gap:16px;align-items:center}
+svg.g{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.g.s{width:16px;height:16px}
+.place{font-family:var(--serif);font-weight:500;font-size:34px;line-height:1.1;margin:6px 0 2px}
+.meta{font-size:12px;color:var(--a-sec)}
+.mono{font-variant-numeric:tabular-nums}
+
+/* recorder */
+.rec-eyebrow{font-size:10px;letter-spacing:.12em;color:var(--a-sec);font-weight:600;margin-top:6px}
+.rec-title{font-size:19px;font-weight:600;margin:2px 0 8px}
+.timer{font-size:52px;font-weight:700;letter-spacing:-1px;margin:2px 0 2px 26px;font-variant-numeric:tabular-nums}
+.chips{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--a-sec);padding-left:26px}
+.chips .ready{display:flex;align-items:center;gap:7px;font-weight:600;letter-spacing:.1em;margin-right:auto}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--a-muted)}
+.dot.rec{background:var(--a-rec)}
+.ink{display:flex;align-items:center;gap:4px;color:var(--a-sec)}
+.ink.on{color:var(--a-deep);font-weight:600}
+.ink.new{color:var(--a-deep);font-weight:600;position:relative}
+.ink.new::after{content:"";position:absolute;inset:-5px -7px;border:1.5px dashed var(--a-primary);border-radius:8px}
+.reel{height:250px;margin-top:10px;position:relative}
+.reel .mid{position:absolute;left:4px;right:4px;top:50%;height:1px;background:var(--a-hair)}
+.reel .ph{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(192,69,59,.45)}
+.reel.short{height:118px}
+.wave{position:absolute;right:50%;top:50%;transform:translateY(-50%);display:flex;gap:2px;align-items:center}
+.wave i{display:block;width:2px;background:#cdbab3;border-radius:1px}
+.dock{position:absolute;left:0;right:0;bottom:0;height:120px;border-top:1px solid var(--a-hair);display:flex;align-items:center;justify-content:space-around;padding:0 30px 14px;background:var(--a-page)}
+.dock .side{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--a-muted)}
+.dock .side.danger{color:#d9a19a}
+.recbtn{width:76px;height:76px;border-radius:50%;background:var(--a-rec);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 6px 18px rgba(192,69,59,.25)}
+.recbtn.stop span{width:24px;height:24px;border-radius:5px;background:#fff}
+.lyr{margin:8px 0 0;border-top:1px solid var(--a-hair);padding-top:8px}
+.lyr .hd{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--a-sec);letter-spacing:.04em}
+.lyr .hd b{color:var(--a-ink);font-weight:600;letter-spacing:0;font-size:12.5px}
+.lyr .lines{font-size:15.5px;line-height:1.55;margin-top:6px;color:var(--a-muted)}
+.lyr .lines .cur{color:var(--a-ink)}
+.lyr .lines .sec{font-size:9.5px;letter-spacing:.14em;color:var(--a-sec);font-weight:700;margin-top:4px}
+.lyr.collapsed{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--a-sec);padding:10px 0;border-bottom:1px solid var(--a-hair)}
+
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.sid{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--fg);font-variant-numeric:tabular-nums;border:1px solid var(--rule);border-radius:6px;padding:1px 7px}
+.cbtn{font:600 12.5px var(--sans);color:var(--accent);background:none;border:0;padding:4px 2px;cursor:pointer;display:none}
+.cbtn:hover{text-decoration:underline}.cbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.has-comments .cbtn{display:inline-block}
+.tag.pro{background:transparent;color:var(--accent);border:1px solid var(--accent);padding:1px 6px}
+.yousaid{font-size:13.5px;color:var(--sub);border-left:2px solid var(--rule);padding:2px 0 2px 12px;margin:-12px 0 22px;max-width:66ch}
+.yousaid b{color:var(--fg);font-weight:600}
+.aside{max-width:760px;border-top:1px solid var(--rule);margin-top:10px}
+.aside .it{display:grid;grid-template-columns:150px 1fr;gap:4px 18px;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.aside .it b{font-family:var(--serif);font-weight:500;font-size:16px}
+.aside .it span{color:var(--sub)}
+@media (max-width:560px){.aside .it{grid-template-columns:1fr}}
+.qs{counter-reset:q;list-style:none;padding:0;margin:14px 0 0;max-width:66ch}
+.qs li{counter-increment:q;position:relative;padding:12px 0 12px 34px;border-bottom:1px solid var(--rule);font-size:14.5px}
+.qs li::before{content:counter(q);position:absolute;left:0;top:11px;width:22px;height:22px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.qs li small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+*{box-sizing:border-box}
+body{margin:0}
+ul.plain{margin:0;padding-left:18px;font-size:14px;max-width:66ch}ul.plain li{margin:4px 0}
+/* the Activity page */
+.dl{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:14.5px;font-weight:600}
+.dl .r{display:flex;align-items:center;gap:10px;font-weight:600}
+.today{color:var(--a-deep);font-size:13px}
+.flip{transform:scaleX(-1)}
+.off{color:#dcd3ce}
+.mname{font-family:var(--serif);font-weight:500;font-size:20px}
+/* today's grid */
+.heat{display:flex;gap:7px;margin-top:12px}
+.heat .wd{display:grid;grid-template-rows:14px repeat(7,12px);gap:3px;font-size:8.5px;color:var(--a-sec);line-height:12px}
+.heat .g2{flex:1;overflow:hidden;position:relative}
+.heat .mo{height:14px;position:relative;font-size:9px;font-weight:600;color:var(--a-sec);margin-bottom:3px}
+.heat .mo span{position:absolute;top:0}
+.heat .cells{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);grid-auto-columns:12px;gap:3px;justify-content:end}
+.heat .cells i{border-radius:2.5px;background:#e4deda}
+.heat .cells i.s1{background:#c9968a}.heat .cells i.s4{background:#5c2d1e}
+.heat .cells i.sel{box-shadow:0 0 0 1.5px var(--a-page),0 0 0 3px var(--a-deep)}
+.heat.pts .cells i{background:radial-gradient(circle,#ddd4ce 0 1.4px,transparent 1.8px)}
+.heat.pts .cells i.s1{background:#ddb5a8}.heat.pts .cells i.s2{background:#c08a79}.heat.pts .cells i.s3{background:#824F3F}.heat.pts .cells i.s4{background:#4b2618}
+.key2{display:flex;justify-content:space-between;align-items:center;margin:14px 0 0;font-size:12.5px;font-weight:600;color:var(--a-deep)}
+.key2 .lm{display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:500;color:var(--a-muted)}
+.key2 .lm i{width:8px;height:8px;border-radius:2px;display:block}
+.hr{height:1px;background:var(--a-hair);margin:12px 0}
+.oldh{font-size:10.5px;font-weight:600;color:var(--a-sec);letter-spacing:.04em}
+.oldd{display:flex;align-items:center;gap:8px;font-size:9.5px;letter-spacing:.12em;font-weight:600;color:var(--a-muted);margin:16px 0 8px}
+.oldd::before,.oldd::after{content:"";flex:1;height:1px;background:var(--a-hair)}
+/* year strip */
+.strip{display:grid;grid-template-columns:repeat(12,1fr);margin-top:12px}
+.strip span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:46px;gap:5px;font-size:9.5px;font-weight:600;color:var(--a-muted)}
+.strip span i{width:5px;border-radius:2.5px;background:#cdbab3;display:block}
+.strip span.on{color:var(--a-ink)}.strip span.on i{background:var(--a-deep)}
+.strip span.no{color:#dcd3ce}
+/* month */
+.mon{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12.5px;font-variant-numeric:tabular-nums;margin-top:8px}
+.mon .wd{font-size:9px;font-weight:600;color:var(--a-muted);padding-bottom:2px}
+.mon .d{height:35px;position:relative;color:var(--a-strong);padding-top:5px;line-height:16px;z-index:0}
+.mon .d.e{color:#b9ada7}.mon .d.f{color:#e0d8d3}
+.mon .d u{position:absolute;left:50%;top:27px;transform:translate(-50%,-50%);border-radius:50%;background:var(--a-strong);display:block}
+.mon .d.t{color:var(--a-deep);font-weight:700}
+.mon .d.sel::before{content:"";position:absolute;left:50%;top:0;width:33px;height:33px;margin-left:-16.5px;border-radius:50%;background:var(--a-wash);z-index:-1}
+.mon .d.sel{color:var(--a-deep);font-weight:700}.mon .d.sel u,.mon .d.in u{background:var(--a-deep)}
+.mon .d.in::after{content:"";position:absolute;inset:0 0 2px;background:var(--a-wash);z-index:-1}
+.mon .d.in.a::after{border-radius:17px 0 0 17px}.mon .d.in.z::after{border-radius:0 17px 17px 0}
+.mon .d.in{color:var(--a-deep)}
+/* year of dots */
+.yr{margin-top:12px}
+.yr .m{display:grid;grid-template-columns:26px 1fr 20px;align-items:center;height:22px;font-size:10px;font-weight:600;color:var(--a-sec)}
+.yr .m b{font-weight:600;text-align:right;color:var(--a-muted);font-variant-numeric:tabular-nums}
+.yr .m div{display:grid;grid-template-columns:repeat(31,1fr);align-items:center;justify-items:center;height:22px}
+.yr .m i{width:2px;height:2px;border-radius:50%;background:#dcd3cd;display:block}
+.yr .m i.k{background:var(--a-strong)}
+.yr .m.on{color:var(--a-ink)}.yr .m.on div{background:var(--a-wash);border-radius:11px}.yr .m.on i.k{background:var(--a-deep)}
+.yr .m.fut i{background:#eee8e3}.yr .m.fut{color:#d5ccc8}
+.bub{position:absolute;background:#2b2826;color:#F4EEE9;border-radius:8px;padding:5px 9px;font-size:11.5px;white-space:nowrap;z-index:3}
+.bub b{color:#E9B9A9;font-weight:600;margin-left:6px}
+/* results */
+.dayh{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--a-hair);padding-top:11px;margin:10px 0 9px;font-size:13px;font-weight:600}
+.dayh small{font-size:11.5px;font-weight:500;color:var(--a-sec)}
+.dayh.n{border:0;padding-top:2px;margin:12px 0 8px}
+.ac{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(27,28,26,.05);padding:10px 13px;margin-bottom:9px;display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 8px;align-items:center;position:relative}
+.ac.ph{grid-template-columns:44px minmax(0,1fr)}
+.ac .pl{width:0;height:0;border-left:9px solid var(--a-strong);border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:4px}
+.ac .pic{width:44px;height:44px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 70% 30%,#e7d3b8 0 18%,transparent 19%),linear-gradient(160deg,#8b6f5e,#4f3e36)}
+.ac .pic span{width:24px;height:24px;border-radius:50%;background:rgba(253,251,247,.74);display:flex;align-items:center;justify-content:center}
+.ac .pic .pl{border-left-width:7px;border-top-width:4.5px;border-bottom-width:4.5px;margin-left:2px}
+.ac .h{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--a-sec);align-items:baseline}
+.ac .h b{font-family:var(--serif);font-weight:400;font-size:15px;color:var(--a-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac .h b.mch{font-family:var(--sans);font-size:12.5px;color:var(--a-strong)}
+.ac .bars{display:flex;align-items:center;gap:2px;height:20px;margin:3px 0}
+.ac .bars i{width:2px;background:#d6c8c2;border-radius:1px;display:block}
+.ac .f{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--a-sec)}
+.ac .f span:last-child{display:flex;gap:11px;color:var(--a-muted)}
+.ac .f svg.g{width:14px;height:14px}
+.ac.st{margin-bottom:15px}
+.ac.st::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:6px;border-radius:0 0 9px 9px;background:#F1EEEA;border:1px solid #E6E1DB;border-top:0}
+.quiet{text-align:center;padding:26px 0 0;font-family:var(--serif);font-size:17px}
+.quiet a{display:block;font:600 12.5px var(--sans);color:var(--a-deep);margin-top:10px}
+.fade{position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(rgba(253,251,247,0),var(--a-page))}
+.pick{color:var(--accent);font-weight:600}
+</style>
+</head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></symbol>
+    <symbol id="stereo" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7.5" r="1"/></symbol>
+    <symbol id="metro" viewBox="0 0 24 24"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-8"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="1.8" fill="#FDFBF7"/><circle cx="15" cy="12" r="1.8" fill="#FDFBF7"/><circle cx="8" cy="17" r="1.8" fill="#FDFBF7"/></symbol>
+    <symbol id="words" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M8 11h8M8 14.5h8M8 18h5"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><circle cx="12" cy="15" r="2"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+    <symbol id="sketch" viewBox="0 0 24 24"><rect x="4" y="4" width="14" height="12" rx="2"/><path d="M7 19h12a1 1 0 0 0 1-1V8"/></symbol>
+    <symbol id="clip" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2M21 12h0"/></symbol>
+    <symbol id="takes" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6 6h12M8 3h8"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16M4 15h16"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6zM12 6v14.5"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/></symbol>
+    <symbol id="redo" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0-6 6"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="lines" viewBox="0 0 24 24"><path d="M6 4h12v16H6z"/><path d="M9 4v16"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+    <symbol id="shelf" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5a3 3 0 0 0 6 0h5"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+    <symbol id="chord" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="stack" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6 6h12M8 3h8"/></symbol>
+    <symbol id="filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+    <symbol id="sort" viewBox="0 0 24 24"><path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4"/></symbol>
+    <symbol id="table" viewBox="0 0 24 24"><rect x="4" y="5" width="9" height="7" rx="1.5"/><path d="M3 16h5M10 16h5M17 16h4M3 20h18"/></symbol>
+    <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.2"/></symbol>
+    <symbol id="skip" viewBox="0 0 24 24"><path d="M5 6l9 6-9 6zM18 6v12"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="M18 6l-9 6 9 6zM6 6v12"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M6 6l9 6-9 6zM18 6v12"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="wave2" viewBox="0 0 24 24"><path d="M3 12h2l2-5 3 10 3-12 3 10 2-3h3"/></symbol>
+  </defs>
+</svg>
+<div class="wrap">
+<header class="top">
+<h1>Activity Facelift</h1>
+<p class="lede">You said Activity looks less finished than the calendar I once drew. Here is why, and three ways to fix it. Every screen has a number and a Comment link. The ideas shown are examples.</p>
+<nav class="toc"><a href="#now">Today</a><a href="#month">Month and year</a><a href="#year">Year of dots</a><a href="#tidy">Cleaned-up grid</a><a href="#decide">Your picks</a></nav>
+</header>
+<section id="now"><h2>1. Today</h2><p class="why">One flaw goes deeper than looks. The shades are measured against your busiest day, so one big import makes every other day the same pale colour. All three directions below fix that.</p><div class="row"><figure id="1A" data-screen="1A" aria-label="Screen 1A">
+<div class="fhead"><span class="sid">1A</span><button class="cbtn" data-for="1A">Comment</button></div>
+<div class="phone"><div class="sb"><span class="mono">10:29</span><span class="island"></span><span class="bat"></span></div><div class="scr"><div class="nav"><svg class="g"><use href="#menu"/></svg><span class="r"><svg class="g"><use href="#sliders"/></svg></span></div><div class="place">Activity</div><div class="dl"><span>Sat, Dec 26</span><span class="r"><span class="today">Today</span><svg class="g s flip"><use href="#chev"/></svg>2026<svg class="g s off"><use href="#chev"/></svg></span></div><div class="heat" data-kind="old"></div><div class="key2"><span>How you write ›</span><span class="lm">Less<i style="background:#c9968a"></i><i style="background:#b07060"></i><i style="background:#824F3F"></i><i style="background:#5c2d1e"></i>More</span></div><div class="hr"></div><div class="oldh">1 IDEA</div><div class="oldd">TODAY</div><div class="ac"><i class="pl"></i><div><div class="h"><b class="mch">10:30 AM Dec 26th</b><span class="mono">00:10</span></div><div class="f" style="margin-top:9px"><span>Created</span><span><svg class="g"><use href="#folder"/></svg><svg class="g"><use href="#more"/></svg></span></div></div></div></div><div class="fade"></div></div>
+<figcaption><span class="tag now">Today</span><b>The page as it is now</b>Mostly grey boxes for days when nothing happened. The first month is cut off. The day is named twice, and its card has no waveform, unlike every other list.</figcaption></figure></div></section>
+<section id="month"><h2>2. Month and year <span class="tag new">My pick</span></h2><p class="why">A calendar everyone already reads, drawn in ink. The days are big enough to tap, and the year stays in view above. Only the day you chose has colour.</p><div class="row"><figure id="2A" data-screen="2A" aria-label="Screen 2A">
+<div class="fhead"><span class="sid">2A</span><button class="cbtn" data-for="2A">Comment</button></div>
+<div class="phone"><div class="sb"><span class="mono">10:29</span><span class="island"></span><span class="bat"></span></div><div class="scr"><div class="nav"><svg class="g"><use href="#menu"/></svg><span class="r"><svg class="g"><use href="#sliders"/></svg></span></div><div class="place">Activity</div><div class="dl"><span class="mname">December 2026</span><span class="r"><span class="today">Today</span><svg class="g s flip"><use href="#chev"/></svg><svg class="g s off"><use href="#chev"/></svg></span></div><div class="strip" data-on="11"></div><div class="mon" data-sel="17"></div><div class="key2"><span>How you write ›</span></div><div class="dayh"><span>Thu, Dec 17</span><small>3 ideas</small></div><div class="ac ph st"><span class="pic"><span><i class="pl"></i></span></span><div><div class="h"><b class="">Porch swing melody</b><span class="mono">0:33</span></div><div class="bars" data-seed="7" data-n="44"></div><div class="f"><span>Edited 11:42 PM</span><span><svg class="g"><use href="#folder"/></svg><svg class="g"><use href="#more"/></svg></span></div></div></div><div class="ac"><i class="pl"></i><div><div class="h"><b class="">Half-light</b><span class="mono">1:12</span></div><div class="bars" data-seed="12" data-n="48"></div><div class="f"><span>Recorded 11:18 PM</span><span><svg class="g"><use href="#folder"/></svg><svg class="g"><use href="#more"/></svg></span></div></div></div></div><div class="fade"></div></div>
+<figcaption><span class="tag new">New</span><b>A month, with the year above it</b>A dot under a day means ideas; a bigger dot, more of them. The bars are the year: tap one to go to that month. Swiping the calendar turns the month.</figcaption></figure><figure id="2B" data-screen="2B" aria-label="Screen 2B">
+<div class="fhead"><span class="sid">2B</span><button class="cbtn" data-for="2B">Comment</button></div>
+<div class="phone"><div class="sb"><span class="mono">10:29</span><span class="island"></span><span class="bat"></span></div><div class="scr"><div class="nav"><svg class="g"><use href="#menu"/></svg><span class="r"><svg class="g"><use href="#sliders"/></svg></span></div><div class="place">Activity</div><div class="dl"><span class="mname">December 2026</span><span class="r"><span class="today">Today</span><svg class="g s flip"><use href="#chev"/></svg><svg class="g s off"><use href="#chev"/></svg></span></div><div class="strip" data-on="11"></div><div class="mon" data-a="7" data-z="12"></div><div class="key2"><span>How you write ›</span></div><div class="dayh"><span>Dec 7 – 12</span><small>8 ideas</small></div><div class="dayh n"><span style="color:var(--a-sec);font-size:12px">Fri, Dec 11</span></div><div class="ac"><i class="pl"></i><div><div class="h"><b class="">Kitchen waltz</b><span class="mono">0:48</span></div><div class="bars" data-seed="21" data-n="48"></div><div class="f"><span>Recorded 7:05 AM</span><span><svg class="g"><use href="#folder"/></svg><svg class="g"><use href="#more"/></svg></span></div></div></div></div><div class="fade"></div></div>
+<figcaption><span class="tag new">New</span><b>Several days at once</b>Tap a day, then another. The days between them join up, and the list groups by day. Tapping the month name takes the whole month, as it does now.</figcaption></figure><figure id="2C" data-screen="2C" aria-label="Screen 2C">
+<div class="fhead"><span class="sid">2C</span><button class="cbtn" data-for="2C">Comment</button></div>
+<div class="phone"><div class="sb"><span class="mono">10:29</span><span class="island"></span><span class="bat"></span></div><div class="scr"><div class="nav"><svg class="g"><use href="#menu"/></svg><span class="r"><svg class="g"><use href="#sliders"/></svg></span></div><div class="place">Activity</div><div class="dl"><span class="mname">December 2026</span><span class="r"><span class="today">Today</span><svg class="g s flip"><use href="#chev"/></svg><svg class="g s off"><use href="#chev"/></svg></span></div><div class="strip" data-on="11"></div><div class="mon" data-sel="14"></div><div class="key2"><span>How you write ›</span></div><div class="dayh"><span>Mon, Dec 14</span></div><div class="quiet">Nothing that day<a>Go to Dec 11</a></div></div><div class="fade"></div></div>
+<figcaption><span class="tag new">New</span><b>A quiet day</b>A day with nothing says so, and offers the nearest day before it that has something.</figcaption></figure></div></section>
+<section id="year"><h2>3. Year of dots</h2><p class="why">The most striking of the three, and the best at showing a whole year. Finding one exact day is slower.</p><div class="row"><figure id="3A" data-screen="3A" aria-label="Screen 3A">
+<div class="fhead"><span class="sid">3A</span><button class="cbtn" data-for="3A">Comment</button></div>
+<div class="phone"><div class="sb"><span class="mono">10:29</span><span class="island"></span><span class="bat"></span></div><div class="scr"><div class="nav"><svg class="g"><use href="#menu"/></svg><span class="r"><svg class="g"><use href="#sliders"/></svg></span></div><div class="place">Activity</div><div class="dl"><span class="mname">2026</span><span class="r"><span class="today">Today</span><svg class="g s flip"><use href="#chev"/></svg><svg class="g s off"><use href="#chev"/></svg></span></div><div class="yr" data-on="11"></div><div class="key2"><span>How you write ›</span></div><div class="dayh"><span>December</span><small>20 ideas</small></div><div class="ac st"><i class="pl"></i><div><div class="h"><b class="">Porch swing melody</b><span class="mono">0:33</span></div><div class="bars" data-seed="7" data-n="48"></div><div class="f"><span>Edited Dec 17</span><span><svg class="g"><use href="#folder"/></svg><svg class="g"><use href="#more"/></svg></span></div></div></div></div><div class="fade"></div></div>
+<figcaption><span class="tag new">New</span><b>The whole year, one line a month</b>Nothing to scroll sideways. Every day is a point, and days with ideas grow into dots. The number is the month’s ideas. Tap a line for that month.</figcaption></figure><figure id="3B" data-screen="3B" aria-label="Screen 3B">
+<div class="fhead"><span class="sid">3B</span><button class="cbtn" data-for="3B">Comment</button></div>
+<div class="phone"><div class="sb"><span class="mono">10:29</span><span class="island"></span><span class="bat"></span></div><div class="scr"><div class="nav"><svg class="g"><use href="#menu"/></svg><span class="r"><svg class="g"><use href="#sliders"/></svg></span></div><div class="place">Activity</div><div class="dl"><span class="mname">2026</span><span class="r"><span class="today">Today</span><svg class="g s flip"><use href="#chev"/></svg><svg class="g s off"><use href="#chev"/></svg></span></div><div style="position:relative"><div class="yr" data-on="9"></div><div class="bub" style="left:96px;top:172px">Mon, Oct 12<b>4 ideas</b></div></div><div class="key2"><span>How you write ›</span></div><div class="dayh"><span>Mon, Oct 12</span><small>4 ideas</small></div><div class="ac"><i class="pl"></i><div><div class="h"><b class="mch">3:59 PM Oct 12th</b><span class="mono">0:35</span></div><div class="bars" data-seed="33" data-n="48"></div><div class="f"><span>Recorded 3:59 PM</span><span><svg class="g"><use href="#folder"/></svg><svg class="g"><use href="#more"/></svg></span></div></div></div></div><div class="fade"></div></div>
+<figcaption><span class="tag new">New</span><b>Sliding to a day</b>The dots are too small to tap one by one, so you slide along a line. A label follows your finger, and each day ticks.</figcaption></figure></div></section>
+<section id="tidy"><h2>4. Cleaned-up grid</h2><p class="why">Keeps the page you know. It still scrolls sideways, and the days stay small.</p><div class="row"><figure id="4A" data-screen="4A" aria-label="Screen 4A">
+<div class="fhead"><span class="sid">4A</span><button class="cbtn" data-for="4A">Comment</button></div>
+<div class="phone"><div class="sb"><span class="mono">10:29</span><span class="island"></span><span class="bat"></span></div><div class="scr"><div class="nav"><svg class="g"><use href="#menu"/></svg><span class="r"><svg class="g"><use href="#sliders"/></svg></span></div><div class="place">Activity</div><div class="dl"><span>Thu, Dec 17</span><span class="r"><span class="today">Today</span><svg class="g s flip"><use href="#chev"/></svg>2026<svg class="g s off"><use href="#chev"/></svg></span></div><div class="heat pts" data-kind="new"></div><div class="key2"><span>How you write ›</span><span class="lm">1<i style="background:#ddb5a8"></i><i style="background:#c08a79"></i><i style="background:#824F3F"></i><i style="background:#4b2618"></i>8+</span></div><div class="dayh"><span>Thu, Dec 17</span><small>3 ideas</small></div><div class="ac ph st"><span class="pic"><span><i class="pl"></i></span></span><div><div class="h"><b class="">Porch swing melody</b><span class="mono">0:33</span></div><div class="bars" data-seed="7" data-n="44"></div><div class="f"><span>Edited 11:42 PM</span><span><svg class="g"><use href="#folder"/></svg><svg class="g"><use href="#more"/></svg></span></div></div></div><div class="ac"><i class="pl"></i><div><div class="h"><b class="">Half-light</b><span class="mono">1:12</span></div><div class="bars" data-seed="12" data-n="48"></div><div class="f"><span>Recorded 11:18 PM</span><span><svg class="g"><use href="#folder"/></svg><svg class="g"><use href="#more"/></svg></span></div></div></div></div><div class="fade"></div></div>
+<figcaption><span class="tag new">New</span><b>Today’s grid, cleaned up</b>The smallest change. Empty days shrink to points, months are never cut off, shades mean a fixed number of ideas, the day is named once, and the cards are the usual ones.</figcaption></figure></div></section>
+<section id="keep"><h2>What stays in all three</h2><ul class="plain"><li>One day, several days or a whole month, chosen by tapping.</li><li>Today, and earlier years.</li><li>Choosing which workspaces and collections count.</li><li>Playing an idea in place, opening it, seeing it in its collection, and its menu.</li><li>How you write, and Activity opened from a single collection.</li><li>In Hebrew, the calendar reads right to left.</li></ul></section>
+<section id="decide"><h2>Your picks</h2><ol class="qs">
+<li>Which direction: 2, 3 or 4?<small>My pick is 2.</small></li>
+<li>Do the bars for the year (2A) help, or should the month stand alone?<small>My pick is to keep them. Without them, the month has the page to itself, but you lose the year at a glance.</small></li>
+<li>“Recorded 11:18 PM” on the cards, in place of “Created”?<small>My pick is yes. The time says more than the word alone.</small></li>
+</ol></section>
+</div>
+<script>
+{
+ const rnd=s=>{s=s*9301+49297;return()=>(s=(s*9301+49297)%233280)/233280};
+ const size=k=>!k?0:k<2?4:k<4?6:k<8?8:10, step=k=>!k?"":k<2?"s1":k<4?"s2":k<8?"s3":"s4";
+ // Example year: ideas per day, 2026.
+ const days=[31,28,31,30,31,30,31,31,30,31,30,31], year={};
+ const busy=[.12,.1,.2,.16,.08,.05,.3,.26,.34,.4,.2,0], r=rnd(5);
+ days.forEach((n,m)=>{for(let d=1;d<=n;d++)if(r()<busy[m])year[m+"-"+d]=[1,1,1,2,2,3,5][Math.floor(r()*7)]});
+ Object.assign(year,{"8-21":12,"9-12":4});
+ const dec={2:1,3:2,5:1,7:1,8:3,10:1,11:3,17:3,19:1,20:2,24:1,26:1}; for(const d in dec)year["11-"+d]=dec[d];
+ const total=m=>{let t=0;for(let d=1;d<=days[m];d++)t+=year[m+"-"+d]||0;return t};
+ const names=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], TODAY=26;
+ document.querySelectorAll(".bars").forEach(el=>{const n=+el.dataset.n,q=rnd(+el.dataset.seed);let h="";
+  for(let i=0;i<n;i++){const e=Math.sin(Math.PI*(i+1)/(n+1));h+=`<i style="height:${Math.max(2,Math.round(20*(.25+.75*q())*(.35+.65*e)))}px"></i>`}el.innerHTML=h});
+ document.querySelectorAll(".strip").forEach(el=>{const max=Math.max(...names.map((_,m)=>total(m)));
+  el.innerHTML=names.map((n,m)=>`<span class="${m===+el.dataset.on?"on":""}"><i style="height:${Math.max(3,Math.round(27*total(m)/max))}px"></i>${n[0]}</span>`).join("")});
+ document.querySelectorAll(".mon").forEach(el=>{const s=+el.dataset.sel,a=+el.dataset.a,z=+el.dataset.z;
+  let h=[..."SMTWTFS"].map(w=>`<span class="wd">${w}</span>`).join("")+"<span></span><span></span>";
+  for(let d=1;d<=31;d++){const k=dec[d],c=["d"];
+   if(d>TODAY)c.push("f");else if(!k)c.push("e");
+   if(d===TODAY)c.push("t"); if(d===s)c.push("sel");
+   if(a&&d>=a&&d<=z){c.push("in");const w=(d+1)%7;if(d===a||w===0)c.push("a");if(d===z||w===6)c.push("z")}
+   h+=`<span class="${c.join(" ")}">${d}${k?`<u style="width:${size(k)}px;height:${size(k)}px"></u>`:""}</span>`}
+  el.innerHTML=h});
+ document.querySelectorAll(".yr").forEach(el=>{el.innerHTML=names.map((n,m)=>{let h="";
+  for(let d=1;d<=days[m];d++){const k=(m===11&&d>TODAY)?0:year[m+"-"+d];h+=k?`<i class="k" style="width:${size(k)}px;height:${size(k)}px"></i>`:"<i></i>"}
+  return `<div class="m ${m===+el.dataset.on?"on":""}">${n}<div>${h}</div><b>${total(m)}</b></div>`}).join("")});
+ document.querySelectorAll(".heat").forEach(el=>{const old=el.dataset.kind==="old";
+  // 16 weeks ending Saturday Dec 26 2026.
+  let cells="",marks="",seen=old?new Set():new Set([8]);const W=16;
+  for(let w=0;w<W;w++)for(let d=0;d<7;d++){const t=new Date(2026,11,26-(W-1-w)*7-(6-d)),m=t.getMonth(),k=year[m+"-"+t.getDate()]||0;
+   if(d===0&&t.getDate()<=7&&!seen.has(m)){seen.add(m);marks+=`<span style="right:${(W-w)*15-12-9}px">${names[m]}</span>`}
+   const on=old?(m===11&&t.getDate()===26):(m===11&&t.getDate()===17);
+   cells+=`<i class="${old?(k>7?"s4":k?"s1":""):step(k)} ${on?"sel":""}"></i>`}
+  el.innerHTML=`<div class="wd"><span></span>${[..."SMTWTFS"].map(x=>`<span>${x}</span>`).join("")}</div><div class="g2"><div class="mo">${old?'<span style="left:-6px">ep</span>':'<span style="left:0">Sep</span>'}${marks}</div><div class="cells" style="padding:0 3px 4px 0">${cells}</div></div>`});
+}
+(async()=>{
+ const c=window.claude?await window.claude.use("comments").catch(()=>null):null;
+ if(!c)return;
+ document.documentElement.classList.add("has-comments");
+ document.addEventListener("click",async e=>{const b=e.target.closest(".cbtn");if(!b)return;
+  try{await c.openComposer({element:document.getElementById(b.dataset.for).querySelector(".phone")})}catch(_){}});
+})();
+</script>
+</body></html>
