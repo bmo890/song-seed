@@ -649,6 +649,7 @@ export function useRecordingScreenModel() {
         waveformPeaks: payload.waveformPeaks,
         recordingGrid: takeGrid,
         lyricsVersionId: lyricsVersionAtRecord,
+        unheard: true,
         tags: parentClip?.tags?.length ? [...parentClip.tags] : undefined,
         // Pins dropped during the take land on it as they are; the name sheet
         // that follows can still name them (saveQuickClipName).

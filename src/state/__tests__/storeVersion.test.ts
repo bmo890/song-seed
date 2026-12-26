@@ -33,12 +33,12 @@ describe("the library's data version", () => {
         // A persisted-shape change bumps STORE_VERSION (state/storeVersion.ts) and this
         // pin. Nested reshapes count too (13: hiddenDays as calendar days, automaticBackup,
         // recentlyDeleted — all unshipped).
-        expect(STORE_VERSION).toBe(16);
+        expect(STORE_VERSION).toBe(17);
         expect(Object.keys(buildPersistedAppStoreSnapshot(useStore.getState())).sort()).toEqual([
             "activeWorkspaceId", "activityEvents", "automaticBackup", "backupReminderFrequency", "backupReminderLastPromptedAt",
             "bluetoothMonitoringCalibrations", "classicReel", "collectionLastOpenedAt", "cutUpSparks",
             "firstLaunchAt", "globalCustomClipTags", "hapticsEnabled", "hasSeenWelcome", "ideasFilter",
-            "ideasSort", "ideasTagFilter", "lastSuccessfulBackupAt", "lastSuccessfulBackupFileName",
+            "ideasGroup", "ideasSort", "ideasTagFilter", "lastSuccessfulBackupAt", "lastSuccessfulBackupFileName",
             "lastUsedWorkspaceId", "magpieSparks", "metronomeBeepLevel", "metronomeBpm", "metronomeClickVoice",
             "metronomeCountInBars", "metronomeCustomPatternByMeterId", "metronomeFeelByMeterId",
             "metronomeGroupingByMeterId", "metronomeHapticLevel", "metronomeMeterId", "metronomeOutputs",
@@ -68,7 +68,8 @@ describe("the library's data version", () => {
         expect(canMergeStoreVersion(14)).toBe(true);
         expect(canMergeStoreVersion(15)).toBe(true);
         expect(canMergeStoreVersion(16)).toBe(true);
-        expect(canMergeStoreVersion(17)).toBe(false);
+        expect(canMergeStoreVersion(17)).toBe(true);
+        expect(canMergeStoreVersion(18)).toBe(false);
         expect(canMergeStoreVersion(11)).toBe(false);
     });
 

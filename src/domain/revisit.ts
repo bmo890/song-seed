@@ -3,14 +3,17 @@ import { createHiddenDayMatcher, isIdeaInHiddenDays, type HiddenDayMatcher } fro
 import { i18n } from "../i18n/instance";
 import { currentFormatLocale } from "../i18n/formatLocale";
 import { getIdeaCreatedAt, getIdeaUpdatedAt } from "./ideaSort";
+import { isIdeaUnheard } from "./unheard";
 import type { ActivityEvent, ClipVersion, SongIdea, Workspace } from "../types";
 import { getCollectionAncestors, getCollectionById, getCollectionScopeIds } from "../utils";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const AROUND_THIS_TIME_WINDOW_DAYS = 30;
 const AROUND_THIS_TIME_SNAPSHOT_LIMIT = 10;
+/** Unheard clips shown on the page itself; the rest are behind "See all". */
+const UNHEARD_SECTION_SIZE = 2;
 
-export type RevisitSectionKey = "pickup" | "forgotten" | "vault" | "around";
+export type RevisitSectionKey = "unheard" | "pickup" | "forgotten" | "vault" | "around";
 
 export type RevisitCandidate = {
   key: string;
@@ -57,6 +60,8 @@ export type RevisitReason =
   | { kind: "oneTake" }
   | { kind: "raw" }
   | { kind: "recorded"; span: RevisitSpan }
+  | { kind: "recordedToday" }
+  | { kind: "heard" }
   | { kind: "made"; span: RevisitSpan }
   | { kind: "season"; season: "winter" | "spring" | "summer" | "fall"; year: number }
   | { kind: "yearAgoThisWeek" }
@@ -67,8 +72,8 @@ export type RevisitSectionItem = {
   reason: RevisitReason;
 };
 
-/** The four ways an idea can resurface — shown as a "why" tag on each feed card. */
-export type RevisitTag = "unfinished" | "seed" | "vault" | "anniversary";
+/** The ways an idea can resurface — shown as a "why" tag on each feed card. */
+export type RevisitTag = "unheard" | "unfinished" | "seed" | "vault" | "anniversary";
 
 export type RevisitFeedItem = {
   candidate: RevisitCandidate;
@@ -139,6 +144,9 @@ type BuildRevisitModelArgs = {
   enabledTags?: RevisitTagPrefs;
   /** false = keep the same batch until the user acts (no daily reshuffle). */
   dailyRefresh?: boolean;
+  /** Candidates that were unheard when this visit to the page began: one played
+   *  here stays in its place, marked heard, instead of vanishing under the finger. */
+  unheardThisVisit?: ReadonlySet<string>;
   now?: number;
 };
 
@@ -148,6 +156,8 @@ export type RevisitModel = {
   workspaceOptions: RevisitSourceOption[];
   collectionOptions: RevisitSourceOption[];
   sections: RevisitSection[];
+  /** Every unheard clip, oldest first; the section shows the first few. */
+  unheardItems: RevisitSectionItem[];
   aroundSnapshot: RevisitAroundSnapshot;
 };
 
@@ -427,6 +437,12 @@ function buildForgottenReason(candidate: RevisitCandidate): RevisitReason {
   return { kind: "recorded", span: dormancySpan(candidate.archiveAgeDays) };
 }
 
+function buildUnheardReason(candidate: RevisitCandidate, stillUnheard: boolean, now: number): RevisitReason {
+  if (!stillUnheard) return { kind: "heard" };
+  if (startOfActivityDay(candidate.createdAt) >= startOfActivityDay(now)) return { kind: "recordedToday" };
+  return { kind: "recorded", span: dormancySpan(candidate.archiveAgeDays) };
+}
+
 function buildVaultReason(candidate: RevisitCandidate): RevisitReason {
   if (candidate.archiveAgeDays >= 330) return seasonReason(candidate.createdAt);
   return { kind: "made", span: dormancySpan(candidate.archiveAgeDays) };
@@ -605,6 +621,7 @@ export function buildRevisitModel({
   vaultLastSeenAtById,
   enabledTags,
   dailyRefresh = true,
+  unheardThisVisit,
   now = Date.now(),
 }: BuildRevisitModelArgs): RevisitModel {
   const activeWorkspaces = workspaces.filter((workspace) => !workspace.isArchived);
@@ -668,6 +685,7 @@ export function buildRevisitModel({
     .sort((a, b) => a.label.localeCompare(b.label));
 
   const allCandidates: RevisitCandidate[] = [];
+  const unheardKeys = new Set<string>();
 
   for (const workspace of activeWorkspaces) {
     if (excludedWorkspaceIdSet.has(workspace.id)) continue;
@@ -732,6 +750,7 @@ export function buildRevisitModel({
         "pickupScore" | "forgottenScore" | "vaultScore"
       >;
 
+      if (isIdeaUnheard(idea)) unheardKeys.add(key);
       allCandidates.push({
         ...candidateBase,
         pickupScore: computePickupScore(candidateBase),
@@ -746,6 +765,17 @@ export function buildRevisitModel({
       });
     }
   }
+
+  // Unheard: recorded here and never played back, oldest first. No age gate, no
+  // daily rotation: it is a list of what waits, not a surprise.
+  const unheardItems: RevisitSectionItem[] = isTagOn("unheard")
+    ? allCandidates
+        .filter((candidate) => unheardKeys.has(candidate.key) || unheardThisVisit?.has(candidate.key))
+        .sort((a, b) => a.createdAt - b.createdAt || a.key.localeCompare(b.key))
+        .map((candidate) => ({ candidate, reason: buildUnheardReason(candidate, unheardKeys.has(candidate.key), now) }))
+    : [];
+  // A clip shows in one section only.
+  const unheardItemKeys = new Set(unheardItems.map((item) => item.candidate.key));
 
   // Burial gate: an idea only resurfaces once newer work has been layered on top
   // of it. Per workspace, the RECENT_SHELF_SIZE most-recently-touched ideas are
@@ -765,7 +795,7 @@ export function buildRevisitModel({
     }
   }
   const eligibleCandidates = allCandidates.filter(
-    (candidate) => !recentShelfKeys.has(candidate.key)
+    (candidate) => !recentShelfKeys.has(candidate.key) && !unheardItemKeys.has(candidate.key)
   );
 
   const pickupPoolBase = eligibleCandidates
@@ -916,7 +946,21 @@ export function buildRevisitModel({
     feed,
     workspaceOptions,
     collectionOptions,
+    unheardItems,
     sections: [
+      {
+        key: "unheard",
+        title: "Unheard",
+        subtitle: "Recorded, never played back",
+        items: unheardItems.slice(0, UNHEARD_SECTION_SIZE),
+        totalCount: unheardItems.length,
+        actionLabel:
+          unheardItems.length > UNHEARD_SECTION_SIZE
+            ? i18n.t("revisit.seeAll", { count: unheardItems.length })
+            : undefined,
+        emptyTitle: "Nothing unheard",
+        emptySubtitle: "Clips you haven't played wait here.",
+      },
       {
         key: "pickup",
         title: "Unfinished",

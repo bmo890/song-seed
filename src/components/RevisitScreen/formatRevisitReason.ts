@@ -24,6 +24,10 @@ export function formatRevisitReason(t: TFunction, reason: RevisitReason): string
       return t("revisit.reason.raw");
     case "recorded":
       return t("revisit.reason.recorded", { span: span(t, reason.span) });
+    case "recordedToday":
+      return t("revisit.reason.recordedToday");
+    case "heard":
+      return t("revisit.reason.heard");
     case "made":
       return t("revisit.reason.made", { span: span(t, reason.span) });
     case "season":

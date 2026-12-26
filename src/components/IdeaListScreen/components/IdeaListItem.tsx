@@ -56,6 +56,8 @@ type IdeaListItemProps = {
     activeTimelineMetric: "created" | "updated" | null,
     dayStartTs?: number | null,
     dayDividerLabel?: string | null,
+    /** Names the collection after the date (All ideas). */
+    collectionTitle?: string | null,
     searchNeedle: string,
     listDensity: "comfortable" | "compact",
     showDateDividers: boolean,
@@ -78,6 +80,7 @@ function IdeaListItemInner({
     activeTimelineMetric,
     dayStartTs,
     dayDividerLabel,
+    collectionTitle,
     searchNeedle,
     listDensity,
     showDateDividers,
@@ -301,10 +304,14 @@ function IdeaListItemInner({
     // (founder, 2026-11-15): the date always leads, so "Mon" sits in one column
     // down a list of clips and sketches alike, and "Mon · 4 takes" still tells
     // a sketch from a clip's bare "Mon".
-    const footerLabel =
-        item.kind === "project" && hasProjectClipCount
-            ? `${dateLabel} · ${t("brand.takeCount", { count: projectClipCount })}`
-            : dateLabel;
+    const footerLabel = [
+        dateLabel,
+        item.kind === "project" && hasProjectClipCount ? t("brand.takeCount", { count: projectClipCount }) : null,
+        // Isolated: a Hebrew name after an English date (or the reverse) keeps its place.
+        collectionTitle ? `\u2068${collectionTitle}\u2069` : null,
+    ]
+        .filter(Boolean)
+        .join(" · ");
 
     // (Compact intentionally shows no take/lyrics meta — only the bookmark + duration.)
     // Search matches now surface the matched LINE (see matchSnippet → IdeaCard),

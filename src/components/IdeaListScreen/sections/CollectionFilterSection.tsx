@@ -89,6 +89,7 @@ export function CollectionFilterSection() {
         if (screen.collectionId) store.showAllHidden(screen.collectionId);
       }}
       filterSummary={screen.filterSummary}
+      groupsByCollection={screen.isAllIdeas}
       onClearFilters={screen.clearFilters}
       filterSortCloseSignal={screen.filterSortCloseNonce}
       onFilterSortMenuOpen={screen.closeHeaderMenu}

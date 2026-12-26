@@ -288,7 +288,9 @@ export function CollectionFloatingActions() {
   };
 
   const createProjectFromClipIdeas = (targetClips: SongIdea[]) => {
-    if (targetClips.length === 0 || !screen.collectionId) return;
+    // From All ideas the sketch goes where its first clip lives.
+    const collectionId = screen.collectionId ?? targetClips[0]?.collectionId;
+    if (targetClips.length === 0 || !collectionId) return;
     const state = useStore.getState();
     // The page's workspace (see deleteSelectedIdeasWithUndo): the sketch must
     // land where its clips and collection are, not in the active workspace.
@@ -318,7 +320,9 @@ export function CollectionFloatingActions() {
       status: "seed",
       completionPct: 0,
       kind: "project",
-      collectionId: screen.collectionId,
+      collectionId,
+      // Placed by hand once any of its clips was.
+      placedAt: targetClips.find((idea) => idea.placedAt)?.placedAt,
       clips: allClips,
       lyrics: createEmptyProjectLyrics(),
       createdAt: now,
@@ -339,7 +343,7 @@ export function CollectionFloatingActions() {
     const ideaRelocations = targetClips.map((idea) => ({
       ideaId: idea.id,
       workspaceId: activeWorkspace.id,
-      collectionId: screen.collectionId!,
+      collectionId,
       ideaKind: "song" as const,
       ideaTitle: generatedTitle,
     }));
@@ -347,7 +351,7 @@ export function CollectionFloatingActions() {
       clipId: clip.id,
       ideaId: projectId,
       workspaceId: activeWorkspace.id,
-      collectionId: screen.collectionId!,
+      collectionId,
       ideaKind: "song" as const,
       ideaTitle: generatedTitle,
     }));
@@ -460,10 +464,12 @@ export function CollectionFloatingActions() {
           useStore.getState().requestInlineStop();
           useStore.getState().requestPlayerClose();
           // Refused only for a read-only collection, where the key is hidden anyway.
-          if (!appActions.quickRecordIdea(screen.collectionId!)) return;
+          if (!screen.recordCollectionId || !appActions.quickRecordIdea(screen.recordCollectionId)) return;
           screen.navigateRoot("Recording");
         }}
-        hideRecord={screen.isReadOnly}
+        // All ideas shows everything, so nothing hides there.
+        canHide={!screen.isAllIdeas}
+        hideRecord={screen.isReadOnly || !screen.recordCollectionId}
         onFloatingDockLayout={(height) => {
           screen.setFloatingDockHeight((prev) => (Math.abs(prev - height) < 1 ? prev : height));
         }}

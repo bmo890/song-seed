@@ -72,7 +72,7 @@ export function CollectionScreenContent() {
     [listRef]
   );
 
-  if (!screen.activeWorkspace || !screen.collectionId || !screen.currentCollection) {
+  if (!screen.activeWorkspace || (!screen.isAllIdeas && (!screen.collectionId || !screen.currentCollection))) {
     // The screen model redirects to Browse when the collection is gone; this is a
     // brief fallback for that frame. Keep it escapable either way — the left icon
     // works (back, or open the drawer), plus a direct "Go to your library" button —
@@ -132,7 +132,7 @@ export function CollectionScreenContent() {
                 <CollectionFilterSection />
               </View>
               {/* Floating day chip: hangs just below the pinned block (top: "100%"). */}
-              <StickyDayChip visible={screen.showDateDividers} />
+              <StickyDayChip visible={screen.showDividers} />
             </View>
           }
         />

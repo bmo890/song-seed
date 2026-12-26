@@ -15,8 +15,10 @@
  *   15  2026-11-17 the practice mode (metronomePracticeMode: your pattern or Random)
  *       and how much Random silences (metronomeRandomSilence)
  *   16  2026-11-22 the stereo recording setting (recordInStereo)
+ *   17  2026-12-26 a clip not listened to yet (clip.unheard), when an idea was last
+ *       placed by hand (idea.placedAt), what lists are grouped by (ideasGroup)
  */
-export const STORE_VERSION = 16;
+export const STORE_VERSION = 17;
 
 /** The oldest backup data version Merge accepts: sanitizing on hydrate covers 12 → 14. */
 export const MERGE_MIN_STORE_VERSION = 12;

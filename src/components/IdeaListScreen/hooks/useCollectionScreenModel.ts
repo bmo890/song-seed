@@ -9,6 +9,7 @@ import { useReadOnlyWorkspaceReason } from "../../../hooks/useReadOnly";
 import { getCollectionAncestors } from "../../../utils";
 import { getDateBucket, getDateBucketLabel } from "../../../domain/dateBuckets";
 import { createHiddenDayMatcher } from "../../../domain/hiddenDayGroups";
+import { groupIdeasBy, ideaTimeOfDay } from "../../../domain/ideaGrouping";
 import { compareIdeas, getIdeaCreatedAt, getIdeaSortState, getIdeaSortTimestamp, getIdeaUpdatedAt, usesIdeaTimelineDividers } from "../../../domain/ideaSort";
 import { collectClipIdeaTagsInUse, ideaMatchesTagFilter, UNTAGGED_FILTER_KEY } from "../../../domain/ideaTags";
 import { computeIdeaSearchMeta } from "../ideaSearchMeta";
@@ -51,7 +52,12 @@ export function useCollectionScreenModel() {
   // Shelf / Revisit / the player queue. Back pops to that origin and the nav row
   // is labelled with it (navigation law 2026-09-16: back follows history, up
   // follows hierarchy, never label one as the other).
-  const isVisit = route.name === "CollectionVisit";
+  // ALL IDEAS (founder, 2026-12-26): every idea in the workspace, whichever
+  // collection it lives in. A pushed page like a visit, and never a collection:
+  // nothing is hidden, folded, pasted or imported here, and each card names the
+  // collection it lives in.
+  const isAllIdeas = route.name === "AllIdeas";
+  const isVisit = route.name === "CollectionVisit" || isAllIdeas;
   const showBack = isVisit;
   const originLabel = useOriginLabel(isVisit);
 
@@ -71,6 +77,13 @@ export function useCollectionScreenModel() {
   const activeWorkspaceId = routeWorkspace?.id ?? storeActiveWorkspaceId;
   const activeWorkspace = routeWorkspace ?? workspaces.find((w) => w.id === storeActiveWorkspaceId) ?? null;
   const currentCollection = activeWorkspace?.collections.find((collection) => collection.id === collectionId) ?? null;
+  // Where a take recorded from here goes: this collection, or from All ideas the
+  // workspace's primary one.
+  const primaryCollectionId = useStore((s) => (activeWorkspaceId ? s.primaryCollectionIdByWorkspace[activeWorkspaceId] : null));
+  const recordCollectionId = isAllIdeas
+    ? (activeWorkspace?.collections.find((collection) => collection.id === primaryCollectionId) ??
+        activeWorkspace?.collections.find((collection) => !collection.parentCollectionId))?.id
+    : collectionId;
   const recordingIdeaId = useStore((s) => s.recordingIdeaId);
   const ideasFilter = useStore((s) => s.ideasFilter);
   const ideasTagFilter = useStore((s) => s.ideasTagFilter);
@@ -91,13 +104,16 @@ export function useCollectionScreenModel() {
 
   const ideas = useStableArray(
     useMemo(
-      () => activeWorkspace?.ideas.filter((idea) => idea.collectionId === collectionId) ?? [],
-      [activeWorkspace?.ideas, collectionId]
+      () => (isAllIdeas ? activeWorkspace?.ideas : activeWorkspace?.ideas.filter((idea) => idea.collectionId === collectionId)) ?? [],
+      [activeWorkspace?.ideas, collectionId, isAllIdeas]
     )
   );
   const childCollections = useMemo(
-    () => activeWorkspace?.collections.filter((collection) => collection.parentCollectionId === collectionId) ?? [],
-    [activeWorkspace?.collections, collectionId]
+    () =>
+      isAllIdeas
+        ? []
+        : activeWorkspace?.collections.filter((collection) => collection.parentCollectionId === collectionId) ?? [],
+    [activeWorkspace?.collections, collectionId, isAllIdeas]
   );
 
   const [nestedCollectionsExpanded, setNestedCollectionsExpanded] = useState(false);
@@ -141,10 +157,17 @@ export function useCollectionScreenModel() {
   const hiddenIdeaIds = currentCollection?.ideasListState.hiddenIdeaIds ?? [];
   const hiddenDays = currentCollection?.ideasListState.hiddenDays ?? [];
   const hiddenIdeaIdsSet = useMemo(() => new Set(hiddenIdeaIds), [hiddenIdeaIds]);
+  // Gathered by date (the default), by time of day, or in All ideas by collection.
+  // A collection has only itself to gather by, so there it reads as dates.
+  const storeIdeasGroup = useStore((s) => s.ideasGroup);
+  const ideasGroup = storeIdeasGroup === "collection" && !isAllIdeas ? "date" : storeIdeasGroup;
+  // The date a day group folds by. Null where days don't fold: another sort,
+  // another grouping, or All ideas (which hides nothing).
   const activeTimelineMetric = useMemo(() => {
+    if (ideasGroup !== "date" || isAllIdeas) return null;
     const metric = getIdeaSortState(ideasSort).metric;
     return metric === "created" || metric === "updated" ? metric : null;
-  }, [ideasSort]);
+  }, [ideasGroup, ideasSort, isAllIdeas]);
   // Folded date groups are calendar days (07-H1); this one predicate answers
   // "is this idea folded" for the list, its selection and focus (Revisit asks
   // the same matcher).
@@ -237,7 +260,13 @@ export function useCollectionScreenModel() {
     [hiddenIdeaIdsSet, isIdeaHiddenByDay, listIdeas]
   );
 
-  const showDateDividers = usesIdeaTimelineDividers(ideasSort);
+  const showDateDividers = ideasGroup === "date" && usesIdeaTimelineDividers(ideasSort);
+  // Every grouping wears the same dividers, day chip and scrub readout.
+  const showDividers = showDateDividers || ideasGroup !== "date";
+  const collectionTitleById = useMemo(
+    () => (isAllIdeas ? new Map(activeWorkspace?.collections.map((collection) => [collection.id, collection.title])) : null),
+    [activeWorkspace?.collections, isAllIdeas]
+  );
   const builtListEntries = useMemo<IdeaListEntry[]>(() => {
     const buildIdeaEntry = (idea: SongIdea, dayDividerLabel?: string | null, dayStartTsValue?: number | null): IdeaListEntry => ({
       key: `idea:${idea.id}`,
@@ -247,9 +276,22 @@ export function useCollectionScreenModel() {
       dayLabel: getDateBucketLabel(getIdeaSortTimestamp(idea, ideasSort)),
       dayDividerLabel,
       dayStartTs: dayStartTsValue ?? null,
+      collectionTitle: ideasGroup === "collection" ? null : collectionTitleById?.get(idea.collectionId) ?? null,
     });
 
-    if (!showDateDividers || !activeTimelineMetric) {
+    if (ideasGroup !== "date") {
+      const shown = listIdeas.filter((idea) => !hiddenIdeaIdsSet.has(idea.id));
+      const byCollection = ideasGroup === "collection";
+      return groupIdeasBy(shown, byCollection ? (idea) => idea.collectionId : ideaTimeOfDay).flatMap((group) => {
+        const label = byCollection ? collectionTitleById?.get(group.key) ?? "" : t(`ideaGroups.${group.key}`);
+        return group.ideas.map((idea, index) => ({
+          ...buildIdeaEntry(idea, index === 0 ? `${label} · ${group.ideas.length}` : null),
+          dayLabel: label,
+        }));
+      });
+    }
+
+    if (!showDateDividers) {
       const out: IdeaListEntry[] = [];
       for (const idea of listIdeas) {
         if (hiddenIdeaIdsSet.has(idea.id)) continue; // one-off hidden
@@ -308,7 +350,7 @@ export function useCollectionScreenModel() {
       });
     }
     return entries;
-  }, [activeTimelineMetric, hiddenIdeaIdsSet, ideasSort, isIdeaHiddenByDay, listIdeas, showDateDividers]);
+  }, [activeTimelineMetric, collectionTitleById, hiddenIdeaIdsSet, ideasGroup, ideasSort, isIdeaHiddenByDay, listIdeas, showDateDividers, t]);
   // The entries array keeps its identity while the list SHOWS the same thing: same
   // rows, same order, same labels. An edit to one idea (a pin, a tag, a bookmark)
   // rebuilds the ideas array above but changes none of that — so the FlatList gets
@@ -320,7 +362,7 @@ export function useCollectionScreenModel() {
       builtListEntries
         .map((entry) =>
           entry.type === "idea"
-            ? `${entry.key}|${entry.dayLabel}|${entry.dayDividerLabel ?? ""}|${entry.dayStartTs ?? ""}`
+            ? `${entry.key}|${entry.dayLabel}|${entry.dayDividerLabel ?? ""}|${entry.dayStartTs ?? ""}|${entry.collectionTitle ?? ""}`
             : `${entry.key}|${entry.label}|${entry.count}`
         )
         .join("\n"),
@@ -336,7 +378,7 @@ export function useCollectionScreenModel() {
   const listEntries = listEntriesRef.current.entries;
 
   useEffect(() => {
-    if (!showDateDividers || listEntries.length === 0) {
+    if (!showDividers || listEntries.length === 0) {
       stickyDayStore.set(null);
       stickyDayStore.setTopLabel(null);
       return;
@@ -348,7 +390,7 @@ export function useCollectionScreenModel() {
         : firstEntry.dayLabel;
     stickyDayStore.set(firstLabel);
     stickyDayStore.setTopLabel(firstLabel);
-  }, [ideasSort, listEntries, showDateDividers]);
+  }, [ideasSort, listEntries, showDividers]);
 
   // ── "View in collection" highlight flash ──────────────────────────────────
   // Allocate an Animated.Value for every visible row DURING RENDER, so each
@@ -539,6 +581,7 @@ export function useCollectionScreenModel() {
     // the object name for recorded fragments everywhere else. A filter never
     // shrinks the collection's own count; its line below the search says what shows.
     t("common.ideaCount", { count: filtersActive ? unfilteredIdeasCount : visibleIdeasCount }),
+    isAllIdeas ? t("common.collectionCount", { count: activeWorkspace?.collections.length ?? 0 }) : null,
     hasActivityRangeFilter ? t("common.activitySlice") : null,
   ].filter(Boolean).join("  •  ");
 
@@ -577,6 +620,9 @@ export function useCollectionScreenModel() {
     navigation,
     navigateRoot,
     collectionId,
+    recordCollectionId,
+    isAllIdeas,
+    pageTitle: isAllIdeas ? t("allIdeas.title") : currentCollection?.title ?? "",
     showBack,
     currentCollection,
     activeWorkspace,
@@ -624,6 +670,7 @@ export function useCollectionScreenModel() {
     isIdeaHiddenByDay,
     effectivelyHiddenCount,
     showDateDividers,
+    showDividers,
     activeTimelineMetric,
     activeSortMetric,
     hasActivityRangeFilter,

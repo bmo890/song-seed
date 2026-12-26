@@ -17,7 +17,6 @@ import { appActions } from "../../../state/actions";
 import { ideaWorkspaceId } from "../../../state/dataSlice";
 import { isIdeaReadOnly } from "../../../domain/itemLocator";
 import { useStore } from "../../../state/useStore";
-import { useShelfStore } from "../../../state/useShelfStore";
 import { openShelf, openSketchPage, returnHome } from "../../../navigation";
 import { toast } from "../../common/toastStore";
 import { haptic } from "../../../design/haptics";
@@ -599,7 +598,7 @@ export function usePlayerScreenLifecycle({
         icon: "file-tray-outline",
         onPress: () => {
           if (!playerIdea) return;
-          useShelfStore.getState().setAside([{ kind: "idea", id: playerIdea.id }]);
+          appActions.shelveIdeas([playerIdea.id]);
           haptic.success();
           toast(t("player.onShelf"), "file-tray-outline", {
             action: {

@@ -5,7 +5,7 @@ import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { useStore } from "../../../state/useStore";
 import { personalWorkspaces } from "../../../domain/workspaceVisibility";
 import { useRevisitStore } from "../../../state/useRevisitStore";
-import { useShelfStore } from "../../../state/useShelfStore";
+import { appActions } from "../../../state/actions";
 import { toast } from "../../common/toastStore";
 import { haptic } from "../../../design/haptics";
 import { useMiniPlayerContext } from "../../../hooks/FullPlayerProvider";
@@ -58,7 +58,11 @@ export function useRevisitScreenModel() {
   const clearExpiredSnoozes = useRevisitStore((state) => state.clearExpiredSnoozes);
   const markVaultExposure = useRevisitStore((state) => state.markVaultExposure);
   const [expandedWorkspaceId, setExpandedWorkspaceId] = useState<string | null>(null);
-  const [isAroundSnapshotOpen, setIsAroundSnapshotOpen] = useState(false);
+  // A section opened in full, in place of the page.
+  const [openList, setOpenList] = useState<"around" | "unheard" | null>(null);
+  // Clips unheard at some point in this visit. One played here keeps its place,
+  // marked heard, until the person leaves; then it is gone.
+  const [visit, setVisit] = useState(() => ({ unheard: new Set<string>() }));
 
   useEffect(() => {
     clearExpiredSnoozes();
@@ -71,11 +75,12 @@ export function useRevisitScreenModel() {
   useEffect(() => {
     if (isFocused) return;
     void resetInlineRef.current();
+    setVisit({ unheard: new Set() });
   }, [isFocused]);
 
   const revisitModel = useMemo(() => {
     const revisitState = useRevisitStore.getState();
-    return buildRevisitModel({
+    const model = buildRevisitModel({
       workspaces,
       activityEvents,
       excludedWorkspaceIds,
@@ -86,8 +91,11 @@ export function useRevisitScreenModel() {
       vaultLastSeenAtById: revisitState.vaultLastSeenAtById,
       enabledTags: tagPrefs,
       dailyRefresh,
+      unheardThisVisit: visit.unheard,
       now,
     });
+    for (const item of model.unheardItems) visit.unheard.add(item.candidate.key);
+    return model;
   }, [
     activityEvents,
     dailyRefresh,
@@ -97,6 +105,7 @@ export function useRevisitScreenModel() {
     now,
     snoozedUntilById,
     tagPrefs,
+    visit,
     workspaces,
   ]);
 
@@ -202,7 +211,7 @@ export function useRevisitScreenModel() {
           icon: "file-tray-outline",
         hint: t("activity.setAsideHint"),
         onPress: () => {
-          useShelfStore.getState().setAside([{ kind: "idea", id: candidate.ideaId }]);
+          appActions.shelveIdeas([candidate.ideaId]);
           haptic.success();
           toast(t("activity.onShelf"), "file-tray-outline", {
             action: { label: t("activity.viewShelf"), onPress: () => openShelf(navigation) },
@@ -242,7 +251,7 @@ export function useRevisitScreenModel() {
 
   return {
     now,
-    isAroundSnapshotOpen,
+    openList,
     revisitModel,
     hasSourceOverrides,
     hasHiddenItems,
@@ -275,8 +284,8 @@ export function useRevisitScreenModel() {
     onOpenCandidate: openCandidate,
     onOpenCandidateMenu: openCandidateMenu,
     onViewCandidateInCollection: viewCandidateInCollection,
-    openAroundSnapshot: () => setIsAroundSnapshotOpen(true),
-    closeAroundSnapshot: () => setIsAroundSnapshotOpen(false),
+    showList: setOpenList,
+    closeList: () => setOpenList(null),
     openAroundSnapshotInActivity,
   };
 }

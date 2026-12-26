@@ -59,6 +59,8 @@ import { createMagpieSpark } from "../domain/magpie";
 import { sanitizeChordSheet } from "../domain/chordSheet";
 import { isTonePresetNeutral, sanitizeTonePreset } from "../domain/overdub";
 import { normalizeKeptPractice } from "../domain/keptPractice";
+import { withClipHeard } from "../domain/unheard";
+import type { IdeasGroup } from "../domain/ideaGrouping";
 import { normalizeTempoMap, sanitizeTempoMap, tempoMapEquals, type TempoMap } from "../domain/tempoMap";
 import { genChildClipTitle, genId, genRootClipTitle, NAME_IDEA_LANGUAGES, type NameIdeaLanguage } from "../utils";
 import { buildClipGraph } from "../domain/clipGraph";
@@ -339,6 +341,10 @@ export type DataSlice = {
     /** Renames the idea wherever it lives. False when refused (missing or read-only). */
     renameIdea: (ideaId: string, nextTitle: string) => boolean;
     toggleIdeaBookmark: (ideaId: string) => void;
+    /** The take has been listened to: it leaves Revisit's Unheard. */
+    markClipHeard: (ideaId: string, clipId: string) => void;
+    /** The musician put these where they belong (filed, kept, shelved). */
+    markIdeasPlaced: (ideaIds: string[], at?: number) => void;
     toggleClipBookmark: (ideaId: string, clipId: string) => void;
     setClipTags: (ideaId: string, clipId: string, tags: string[]) => void;
     createClipGroup: (ideaId: string, name?: string) => string | null;
@@ -399,6 +405,9 @@ export type DataSlice = {
     ideasTagFilter: string[];
     setIdeasTagFilter: (v: string[]) => void;
     ideasSort: IdeaSort;
+    /** What a list of ideas is gathered under: dates, collections, time of day. */
+    ideasGroup: IdeasGroup;
+    setIdeasGroup: (v: IdeasGroup) => void;
     setIdeasSort: (v: IdeaSort) => void;
 
     primaryFilter: "all" | IdeaStatus;
@@ -1024,6 +1033,7 @@ function normalizeClip(clip: ClipVersion): ClipVersion {
         lyricsVersionId: isNonEmptyString(clip.lyricsVersionId) ? clip.lyricsVersionId : undefined,
         overdub: cleanupClipOverdubState(clip.overdub),
         keptPractice: normalizeKeptPractice(clip.keptPractice),
+        unheard: clip.unheard === true ? true : undefined,
     };
 }
 
@@ -1141,6 +1151,7 @@ function normalizeIdea(rawIdea: SongIdea): SongIdea {
             importedAt: normalizeOptionalTimestamp(idea.importedAt),
             sourceCreatedAt: normalizeOptionalTimestamp(idea.sourceCreatedAt),
             isBookmarked: Boolean(idea.isBookmarked ?? legacyFavorite),
+            placedAt: normalizeOptionalTimestamp(idea.placedAt),
         };
         return normalizedIdea.lastActivityAt === derivedLastActivityAt
             ? normalizedIdea
@@ -1160,6 +1171,7 @@ function normalizeIdea(rawIdea: SongIdea): SongIdea {
         importedAt: normalizeOptionalTimestamp(idea.importedAt),
         sourceCreatedAt: normalizeOptionalTimestamp(idea.sourceCreatedAt),
         isBookmarked: Boolean(idea.isBookmarked ?? legacyFavorite),
+        placedAt: normalizeOptionalTimestamp(idea.placedAt),
     };
     const normalizedGroups = normalizeClipGroups(idea.clipGroups);
     const normalizedAssignments = normalizeClipGroupAssignments(
@@ -2321,6 +2333,25 @@ export const createDataSlice: StateCreator<
         return keptItem ? [keptItem.id] : [];
     },
 
+    markClipHeard: (ideaId, clipId) => {
+        set((state) => updateIdeaInState(state, ideaId, (idea) => withClipHeard(idea, clipId), { allowReadOnly: true }));
+    },
+
+    markIdeasPlaced: (ideaIds, at = Date.now()) => {
+        const ids = new Set(ideaIds);
+        set((state) => {
+            const workspaces = state.workspaces.map((workspace) =>
+                isReadOnlyWorkspace(workspace) || !workspace.ideas.some((idea) => ids.has(idea.id))
+                    ? workspace
+                    : {
+                          ...workspace,
+                          ideas: workspace.ideas.map((idea) => (ids.has(idea.id) ? { ...idea, placedAt: at } : idea)),
+                      }
+            );
+            return workspaces.every((workspace, index) => workspace === state.workspaces[index]) ? state : { workspaces };
+        });
+    },
+
     toggleIdeaBookmark: (ideaId) => {
         set((state) =>
             updateIdeaInState(state, ideaId, (idea) =>
@@ -3093,6 +3124,8 @@ export const createDataSlice: StateCreator<
     ideasTagFilter: [],
     setIdeasTagFilter: (v) => set({ ideasTagFilter: v }),
     ideasSort: "newest",
+    ideasGroup: "date",
+    setIdeasGroup: (v) => set({ ideasGroup: v }),
     setIdeasSort: (v) => set({ ideasSort: v }),
 
     primaryFilter: "all",

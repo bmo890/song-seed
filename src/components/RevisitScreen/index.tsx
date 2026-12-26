@@ -10,6 +10,8 @@ import { useBrowseRootBackHandler } from "../../hooks/useBrowseRootBackHandler";
 import { useRevisitScreenModel } from "./hooks/useRevisitScreenModel";
 import { revisitStyles } from "./styles";
 import { RevisitAroundSnapshotView } from "./components/RevisitAroundSnapshotView";
+import { RevisitUnheardView } from "./components/RevisitUnheardView";
+import type { RevisitCandidate } from "../../domain/revisit";
 import { RevisitSectionBlock } from "./components/RevisitSectionBlock";
 import { RevisitCustomizeSheet } from "./components/RevisitCustomizeSheet";
 import { colors } from "../../design/tokens";
@@ -18,6 +20,7 @@ import { useLocale } from "../../i18n";
 
 // Maps a section to its "What to surface" tag so the Customize toggles hide it.
 const SECTION_TAG: Record<string, string> = {
+  unheard: "unheard",
   pickup: "unfinished",
   forgotten: "seed",
   vault: "vault",
@@ -31,7 +34,7 @@ export function RevisitScreen() {
   const [customizeOpen, setCustomizeOpen] = useState(false);
 
   useBrowseRootBackHandler({
-    onBack: screen.isAroundSnapshotOpen ? screen.closeAroundSnapshot : undefined,
+    onBack: screen.openList ? screen.closeList : undefined,
   });
 
   const dateLabel = new Date(screen.now).toLocaleDateString(formatLocale, {
@@ -47,15 +50,29 @@ export function RevisitScreen() {
     0
   );
 
+  const cardProps = (candidate: RevisitCandidate) => ({
+    status: screen.getCandidateStatus(candidate),
+    isActive: screen.isCandidateActive(candidate),
+    isPlaying: screen.isCandidatePlaying(candidate),
+    onOpen: () => screen.onOpenCandidate(candidate),
+    onTogglePlay: () => screen.onTogglePlayCandidate(candidate),
+    onStopPlay: screen.onStopPlayCandidate,
+    onSeekStart: screen.onSeekInlineStart,
+    onSeek: screen.onSeekInline,
+    onSeekCancel: screen.onSeekInlineCancel,
+    onOpenMenu: () => screen.onOpenCandidateMenu(candidate),
+    onViewInCollection: () => screen.onViewCandidateInCollection(candidate),
+  });
+
   return (
     <SafeAreaView style={revisitStyles.screen}>
       <ScreenHeader
-        title={t(screen.isAroundSnapshotOpen ? "revisit.aroundTitle" : "revisit.title")}
-        variant={screen.isAroundSnapshotOpen ? "tool" : "place"}
-        leftIcon={screen.isAroundSnapshotOpen ? "back" : "hamburger"}
-        onLeftPress={screen.isAroundSnapshotOpen ? screen.closeAroundSnapshot : undefined}
+        title={screen.openList === "around" ? t("revisit.aroundTitle") : screen.openList === "unheard" ? t("revisit.unheard") : t("revisit.title")}
+        variant={screen.openList ? "tool" : "place"}
+        leftIcon={screen.openList ? "back" : "hamburger"}
+        onLeftPress={screen.openList ? screen.closeList : undefined}
         rightElement={
-          screen.isAroundSnapshotOpen ? undefined : (
+          screen.openList ? undefined : (
             <Press
               haptic="none"
               feel="glyph"
@@ -70,8 +87,11 @@ export function RevisitScreen() {
         }
       />
 
+      {screen.openList === "unheard" ? (
+        <RevisitUnheardView items={screen.revisitModel.unheardItems} cardProps={cardProps} />
+      ) : (
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={revisitStyles.scrollContent}>
-        {screen.isAroundSnapshotOpen ? (
+        {screen.openList === "around" ? (
           <RevisitAroundSnapshotView
             snapshot={screen.revisitModel.aroundSnapshot}
             getCandidateStatus={screen.getCandidateStatus}
@@ -121,7 +141,11 @@ export function RevisitScreen() {
                     onOpen={screen.onOpenCandidate}
                     onOpenMenu={screen.onOpenCandidateMenu}
                     onViewInCollection={screen.onViewCandidateInCollection}
-                    onOpenSection={section.key === "around" ? screen.openAroundSnapshot : undefined}
+                    onOpenSection={
+                      section.key === "around" || section.key === "unheard"
+                        ? () => screen.showList(section.key as "around" | "unheard")
+                        : undefined
+                    }
                   />
                 </React.Fragment>
               ))
@@ -129,6 +153,7 @@ export function RevisitScreen() {
           </>
         )}
       </ScrollView>
+      )}
 
       <RevisitCustomizeSheet
         visible={customizeOpen}

@@ -6,6 +6,7 @@ import {
   openParentCollection,
   openWorkspaceBrowseRoot,
   returnHome,
+  openAllIdeas,
   visitCollection,
 } from "../navigation";
 import { decodeOriginRoute, encodeOriginRoute, resolveOriginLabel } from "../domain/originLabel";
@@ -45,7 +46,7 @@ function createStackHarness(routeNames: string[], initialRoutes: Array<{ name: s
   };
 }
 
-const ROOT = ["Home", "IdeaDetail", "CollectionVisit", "Activity", "Recording", "Editor"];
+const ROOT = ["Home", "IdeaDetail", "CollectionVisit", "AllIdeas", "Activity", "Recording", "Editor"];
 const WORKSPACE_STACK = ["Browse", "CollectionDetail"];
 
 describe("visitCollection", () => {
@@ -67,6 +68,16 @@ describe("visitCollection", () => {
     const h = createStackHarness(ROOT, [{ name: "Home" }, { name: "CollectionVisit", params: { collectionId: "c1" } }]);
     openCollectionInBrowse(h.navigation, { collectionId: "c2" });
     expect(h.names()).toEqual(["Home", "CollectionVisit", "CollectionVisit"]);
+  });
+});
+
+describe("openAllIdeas", () => {
+  it("pushes over the hub once, and never stacks the same workspace twice", () => {
+    const h = createStackHarness(ROOT, [{ name: "Home" }]);
+    openAllIdeas(h.navigation, "w1");
+    openAllIdeas(h.navigation, "w1");
+    expect(h.names()).toEqual(["Home", "AllIdeas"]);
+    expect(h.top().params).toEqual({ workspaceId: "w1" });
   });
 });
 

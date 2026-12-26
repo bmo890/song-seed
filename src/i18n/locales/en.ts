@@ -426,8 +426,28 @@ export const en = {
     copyHereBody: "The originals stay where they are.",
     moveHereBody: "They leave the collection they are in now.",
   },
+  allIdeas: {
+    title: "All ideas",
+    viewAll_one: "View all {{count}} idea",
+    viewAll_other: "View all {{count}} ideas",
+  },
+  ideaGroups: {
+    label: "Group by",
+    date: "Date",
+    collection: "Collection",
+    timeOfDay: "Time of day",
+    lateNight: "Late night",
+    morning: "Morning",
+    afternoon: "Afternoon",
+    evening: "Evening",
+  },
   revisit: {
+    unheard: "Unheard",
+    unheardDesc: "Recorded, never played back",
+    seeAll: "See all {{count}}",
     reason: {
+      recordedToday: "Recorded today",
+      heard: "Heard",
       sessions: "{{count}} sessions",
       variations: "{{count}} variations",
       lyrics: "Lyrics started",

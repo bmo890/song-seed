@@ -1,5 +1,5 @@
 import { usePickingSongLabel } from "../../common/pickingSongLabel";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import ReAnimated, {
   Extrapolation,
@@ -32,6 +32,8 @@ import { useBrowseRootBackHandler } from "../../../hooks/useBrowseRootBackHandle
 import { useWorkspaceCollectionsModel } from "../hooks/useWorkspaceCollectionsModel";
 import { useWorkspaceCollectionSelection } from "../hooks/useWorkspaceCollectionSelection";
 import { useWorkspaceCollectionImportFlow } from "../hooks/useWorkspaceCollectionImportFlow";
+import { InkLink } from "../../common/InkLink";
+import { openAllIdeas } from "../../../navigation";
 import { WorkspaceCollectionList } from "./WorkspaceCollectionList";
 import { WorkspaceAvatar } from "../../common/WorkspaceAvatar";
 import { styles } from "../../../styles";
@@ -64,6 +66,10 @@ function WorkspaceBrowseInner() {
   // A parcel (until Keep) or an archive: browse it, never add or rearrange
   // collections in it (decision B).
   const hubReadOnly = useIsReadOnlyWorkspace(collectionsModel.activeWorkspace?.id);
+  const ideaCount = useMemo(
+    () => collectionsModel.activeWorkspace?.ideas.filter((idea) => !idea.isDraft && idea.clips.length + (idea.kind === "project" ? 1 : 0) > 0).length ?? 0,
+    [collectionsModel.activeWorkspace?.ideas]
+  );
   const pickFromWorkspace = (workspaceId: string) => {
     // A received package is browsed by route param only — it never becomes
     // the active workspace (that would point the recorder at it).
@@ -93,6 +99,12 @@ function WorkspaceBrowseInner() {
     deleteCollection: collectionsModel.deleteCollection,
   });
 
+  const showAllIdeasLink =
+    ideaCount > 0 &&
+    (collectionsModel.activeWorkspace?.collections.length ?? 0) > 1 &&
+    !pickerActive &&
+    !selectionModel.selectionMode &&
+    collectionsModel.searchQuery.trim().length === 0;
   const [headerHeight, setHeaderHeight] = useState(DEFAULT_HEADER_HEIGHT);
   const scrollY = useSharedValue(0);
   const collapsibleHeaderHeight = useSharedValue(0);
@@ -271,6 +283,18 @@ function WorkspaceBrowseInner() {
               selectionModel.setSelectedCollectionIds([collectionId]);
             }}
           />
+          {/* Every idea, whichever collection it is in. One collection already
+              shows everything, and a task (picking, selecting, searching) keeps
+              the page to itself. */}
+          {showAllIdeasLink ? (
+            <View style={browseStyles.allIdeas}>
+              <InkLink
+                testID="workspace-all-ideas"
+                label={t("allIdeas.viewAll", { count: ideaCount })}
+                onPress={() => openAllIdeas(navigation, collectionsModel.activeWorkspace!.id)}
+              />
+            </View>
+          ) : null}
         </ReAnimated.ScrollView>
 
         {/* Absolutely-positioned collapsing header overlay */}
@@ -592,6 +616,10 @@ const browseStyles = StyleSheet.create({
   },
 
   // ── Section row ───────────────────────────────────────────────────────────
+  allIdeas: {
+    alignItems: "flex-start",
+    marginTop: spacing.lg,
+  },
   sectionRow: {
     marginTop: 16,
     marginBottom: 16,

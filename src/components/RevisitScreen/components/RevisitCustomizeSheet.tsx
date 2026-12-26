@@ -23,6 +23,12 @@ const TAG_OPTIONS: {
   icon: React.ComponentProps<typeof Ionicons>["name"];
 }[] = [
   {
+    tag: "unheard",
+    labelKey: "revisit.unheard",
+    descKey: "revisit.unheardDesc",
+    icon: "ear-outline",
+  },
+  {
     tag: "unfinished",
     labelKey: "revisit.unfinished",
     descKey: "revisit.unfinishedDesc",

@@ -257,7 +257,7 @@ export function CollectionListSection({
     for (const entry of screen.listEntries) {
       const label = entry.type === "collapsedDay" ? entry.label : entry.dayLabel;
       let scrub: string | null = null;
-      if (screen.showDateDividers) scrub = label;
+      if (screen.showDividers) scrub = label;
       else if (metric === "title" && entry.type === "idea") {
         const first = (titleById.get(entry.ideaId) ?? "").trim().slice(0, 1);
         scrub = first ? first.toLocaleUpperCase() : null;
@@ -267,7 +267,7 @@ export function CollectionListSection({
     entryLabelsRef.current = next;
     scrubLabelsRef.current = screen.listEntries.map((entry) => next.get(entry.key)?.scrub ?? null);
     screen.scrubRowLabels.value = scrubLabelsRef.current;
-  }, [screen.listEntries, screen.ideas, screen.activeSortMetric, screen.showDateDividers, ideasSort, screen.scrubRowLabels]);
+  }, [screen.listEntries, screen.ideas, screen.activeSortMetric, screen.showDividers, ideasSort, screen.scrubRowLabels]);
 
   const onFirstViewableEntry = useCallback((entry: IdeaListEntry | null) => {
     const labels = entry ? entryLabelsRef.current.get(entry.key) : undefined;
@@ -330,6 +330,7 @@ export function CollectionListSection({
       topContent,
       listDensity: screen.listDensity,
       showDateDividers: screen.showDateDividers,
+      showDividers: screen.showDividers,
       listFooterSpacerHeight: screen.listFooterSpacerHeight,
       searchNeedle: screen.searchNeedle,
       ideasSort,
@@ -361,6 +362,7 @@ export function CollectionListSection({
       topContent,
       screen.listDensity,
       screen.showDateDividers,
+      screen.showDividers,
       screen.listFooterSpacerHeight,
       screen.searchNeedle,
       ideasSort,

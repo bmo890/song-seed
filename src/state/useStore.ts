@@ -19,6 +19,7 @@ import {
 } from "./dataSlice";
 import type { ActivityEvent } from "../types";
 import { isIdeaSort } from "../domain/ideaSort";
+import { isIdeasGroup } from "../domain/ideaGrouping";
 import { firstWritableWorkspaceId, isReadOnlyWorkspace } from "../domain/workspaceVisibility";
 import {
     DEFAULT_BACKUP_REMINDER_FREQUENCY,
@@ -309,6 +310,7 @@ export function sanitizePersistedState(state?: Partial<PersistedAppStore>): Pers
             ? state.ideasTagFilter.filter((tag: unknown): tag is string => typeof tag === "string")
             : [],
         ideasSort: isIdeaSort(state?.ideasSort) ? state.ideasSort : "newest",
+        ideasGroup: isIdeasGroup(state?.ideasGroup) ? state.ideasGroup : "date",
         primaryFilter: state?.primaryFilter ?? "all",
         primarySort: isIdeaSort(state?.primarySort) ? state.primarySort : "newest",
     };

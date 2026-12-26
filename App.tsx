@@ -122,6 +122,7 @@ import { enqueueMissingMetadataBackfill } from "./src/services/backgroundWavefor
 import { recoverPendingRecordingSession } from "./src/services/recordingRecovery";
 import { useLaunchSequence } from "./src/hooks/useLaunchSequence";
 import { cleanupStaleDisasterRecoveryBackupFiles } from "./src/services/disasterRecoveryBackup";
+import { startHeardTracker } from "./src/services/heardTracker";
 import { useAutomaticBackupScheduler } from "./src/hooks/useAutomaticBackupScheduler";
 import { cleanupInterruptedDisasterRecoveryRestores } from "./src/services/disasterRecoveryTemp";
 
@@ -290,6 +291,7 @@ const ROOT_STACK_ROUTE_NAMES: Array<keyof RootStackParamList> = [
   "Activity",
   "IdeaDetail",
   "CollectionVisit",
+  "AllIdeas",
   "Recording",
   "BluetoothCalibration",
   "RecentlyDeleted",
@@ -418,6 +420,8 @@ function isValidRestorableRootRoute(route: any) {
       return typeof route.params?.ideaId === "string" && route.params.ideaId.length > 0;
     case "CollectionVisit":
       return typeof route.params?.collectionId === "string" && route.params.collectionId.length > 0;
+    case "AllIdeas":
+      return typeof route.params?.workspaceId === "string" && route.params.workspaceId.length > 0;
     case "Editor":
       return (
         typeof route.params?.ideaId === "string" &&
@@ -634,7 +638,8 @@ function SideNavHost({
       ? "home"
       : deepestRouteName === "Browse" ||
           deepestRouteName === "CollectionDetail" ||
-          deepestRouteName === "CollectionVisit"
+          deepestRouteName === "CollectionVisit" ||
+          deepestRouteName === "AllIdeas"
         ? "browse"
       : deepestRouteName === "SearchHome"
         ? "search"
@@ -1274,6 +1279,8 @@ function AppContent() {
           {/* A collection opened as a visit from Activity/Search/Shelf/Revisit — same
               screen as CollectionDetail, pushed here so back returns to the origin. */}
           <Stack.Screen name="CollectionVisit" component={IdeaListScreen} />
+          {/* Every idea in one workspace, whichever collection it lives in. */}
+          <Stack.Screen name="AllIdeas" component={IdeaListScreen} />
           <Stack.Screen name="Recording" component={RecordingScreen} />
           <Stack.Screen name="BluetoothCalibration" component={BluetoothCalibrationScreen} />
           <Stack.Screen name="RecentlyDeleted" component={RecentlyDeletedScreen} />
@@ -1389,6 +1396,8 @@ export default function App() {
   }, []);
   const { t } = useTranslation();
   const [hasHydrated, setHasHydrated] = useState(() => useStore.persist.hasHydrated());
+  // A clip played for a few seconds is no longer unheard (Revisit).
+  useEffect(() => startHeardTracker(), []);
   // Automatic backup (decision C): runs when due while the app is open and idle.
   useAutomaticBackupScheduler(hasHydrated);
   // Hydration can FAIL (disk unreadable — transient during dev reloads, rare in

@@ -72,6 +72,7 @@ export function buildPersistedAppStoreSnapshot(state: AppStore): PersistedAppSto
         ideasFilter: state.ideasFilter,
         ideasTagFilter: state.ideasTagFilter,
         ideasSort: state.ideasSort,
+        ideasGroup: state.ideasGroup,
         primaryFilter: state.primaryFilter,
         primarySort: state.primarySort,
     };

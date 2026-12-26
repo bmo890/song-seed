@@ -37,7 +37,6 @@ export function CollectionHeaderSection() {
   const { t } = useTranslation();
   const { screen } = useCollectionScreen();
 
-  const collection = screen.currentCollection;
   const workspace = screen.activeWorkspace;
 
   // Compact identity fades in across the last stretch of the identity block's
@@ -92,7 +91,7 @@ export function CollectionHeaderSection() {
         />
       ) : null}
       <Text style={collStyles.navCompactTitle} numberOfLines={1}>
-        {collection?.title ?? ""}
+        {screen.pageTitle}
       </Text>
     </ReAnimated.View>
   );
@@ -236,6 +235,14 @@ export function CollectionCollapsibleIdentity() {
     );
   }, [workspace, collection]);
   const [keepOpen, setKeepOpen] = useState(false);
+  if (screen.isAllIdeas) {
+    return (
+      <View style={collStyles.identityBlock} pointerEvents="none">
+        <Text style={collStyles.collectionTitle} numberOfLines={2}>{screen.pageTitle}</Text>
+        <Text style={collStyles.meta}>{screen.ideasHeaderMeta}</Text>
+      </View>
+    );
+  }
   if (!collection) return null;
 
   const ideaMeta = screen.ideasHeaderMeta;
@@ -311,9 +318,9 @@ export function CollectionSearchSection() {
     <IdeaListHeaderSection
       hasActivityRangeFilter={screen.hasActivityRangeFilter}
       activityLabel={screen.activityLabel}
-      collectionId={screen.collectionId!}
-      // Nothing is pasted into a parcel or an archive: no Paste banner there.
-      clipClipboard={screen.isReadOnly ? null : screen.clipClipboard}
+      collectionId={screen.collectionId ?? ""}
+      // Nothing is pasted into a parcel, an archive or All ideas: no Paste banner there.
+      clipClipboard={screen.isReadOnly || screen.isAllIdeas ? null : screen.clipClipboard}
       duplicateWarningText={screen.duplicateWarningText}
       onClearActivityRange={() => {
         (screen.navigation as any).setParams({

@@ -30,6 +30,7 @@ type IdeaListContentProps = {
   topContent?: ReactNode;
   listDensity: "comfortable" | "compact";
   showDateDividers: boolean;
+  showDividers: boolean;
   listFooterSpacerHeight: number;
   searchNeedle: string;
   ideasSort: IdeaSort;
@@ -73,6 +74,7 @@ function IdeaListContentInner(
     topContent,
     listDensity,
     showDateDividers,
+    showDividers,
     listFooterSpacerHeight,
     searchNeedle,
     ideasSort,
@@ -161,11 +163,11 @@ function IdeaListContentInner(
     () => [
       styles.listContent,
       listDensity === "compact" ? styles.listContentCompact : null,
-      showDateDividers ? styles.listContentTimeline : null,
+      showDividers ? styles.listContentTimeline : null,
       { paddingHorizontal: 14, paddingBottom: 12 },
       contentPaddingTop ? { paddingTop: contentPaddingTop } : null,
     ],
-    [listDensity, showDateDividers, contentPaddingTop]
+    [listDensity, showDividers, contentPaddingTop]
   );
   const listFooter = useMemo(() => <View style={{ height: listFooterSpacerHeight }} />, [listFooterSpacerHeight]);
   // The header cell's height feeds the geometry (it is a cell even when empty).
@@ -215,6 +217,7 @@ function IdeaListContentInner(
             activeTimelineMetric={activeTimelineMetric}
             dayStartTs={entry.dayStartTs ?? null}
             dayDividerLabel={entry.dayDividerLabel}
+            collectionTitle={entry.collectionTitle ?? null}
             searchNeedle={searchNeedle}
             listDensity={listDensity}
             showDateDividers={showDateDividers}

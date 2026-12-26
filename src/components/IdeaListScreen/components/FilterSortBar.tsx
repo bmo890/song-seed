@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { StyleSheet } from "react-native";
 import { useStore } from "../../../state/useStore";
 import { getIdeaSortState, getIdeaSortValue, getSortOrderOptions, IdeaSortMetric } from "../../../domain/ideaSort";
+import type { IdeasGroup } from "../../../domain/ideaGrouping";
 import { getHierarchyIconName } from "../../../domain/hierarchy";
 import { FilterSortControls } from "../../common/FilterSortControls";
 import { SegmentedControl } from "../../common/SegmentedControl";
@@ -40,6 +41,8 @@ type FilterSortBarProps = {
   onMenuOpen?: () => void;
   /** The active-filter line; its Show all stands in for the small × clear. */
   footer?: ReactNode;
+  /** The list spans collections (All ideas), so it can be gathered by them. */
+  groupsByCollection?: boolean;
 };
 
 function getFilterIcon(filter: "all" | "clips" | "projects" | "bookmarked") {
@@ -86,6 +89,7 @@ export function FilterSortBar({
   closeSignal,
   onMenuOpen,
   footer,
+  groupsByCollection = false,
 }: FilterSortBarProps) {
   const { t } = useTranslation();
   const ideasFilter = useStore((s) => s.ideasFilter);
@@ -136,7 +140,15 @@ export function FilterSortBar({
     selectedProjectStages.length > 0 ||
     lyricsFilterMode !== "all" ||
     ideasTagFilter.length > 0;
-  const hasCustomSort = ideasSort !== "newest";
+  const storeGroup = useStore((s) => s.ideasGroup);
+  const setIdeasGroup = useStore((s) => s.setIdeasGroup);
+  const ideasGroup: IdeasGroup = storeGroup === "collection" && !groupsByCollection ? "date" : storeGroup;
+  const groupOptions: Array<{ key: IdeasGroup; label: string }> = [
+    { key: "date", label: t("ideaGroups.date") },
+    ...(groupsByCollection ? [{ key: "collection" as const, label: t("ideaGroups.collection") }] : []),
+    { key: "timeOfDay", label: t("ideaGroups.timeOfDay") },
+  ];
+  const hasCustomSort = ideasSort !== "newest" || ideasGroup !== "date";
   const clearFilters = () => {
     setIdeasFilter("all");
     onClearProjectStages();
@@ -260,6 +272,16 @@ export function FilterSortBar({
                 onChange={(direction) => setIdeasSort(getIdeaSortValue(activeSortMetric, direction))}
               />
             </PopoverMenuSection>
+            {/* No rule: the order tabs already end on their own hairline. */}
+            <PopoverMenuLabel>{t("ideaGroups.label")}</PopoverMenuLabel>
+            {groupOptions.map((option) => (
+              <PopoverRadioRow
+                key={option.key}
+                label={option.label}
+                selected={option.key === ideasGroup}
+                onPress={() => setIdeasGroup(option.key)}
+              />
+            ))}
           </>
         ),
       }}

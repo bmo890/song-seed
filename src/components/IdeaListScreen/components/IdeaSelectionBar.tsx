@@ -12,7 +12,6 @@ import { DockAddBadgeIcon } from "../../common/dockIcons";
 import { getHierarchyIconName } from "../../../domain/hierarchy";
 import { buildPlayableQueueFromIdeas, getPlayableClipForIdea } from "../../../domain/clipPresentation";
 import { haptic } from "../../../design/haptics";
-import { useShelfStore } from "../../../state/useShelfStore";
 import { openShelf } from "../../../navigation";
 import { toast } from "../../common/toastStore";
 import { BottomSheet } from "../../common/BottomSheet";
@@ -41,7 +40,8 @@ type IdeaSelectionBarProps = {
   disabledIdeaIds?: string[];
   onPlaySelected: () => void;
   onAddToQueue: () => void;
-  onToggleHideSelected: () => void;
+  /** Absent where nothing hides (All ideas). */
+  onToggleHideSelected?: () => void;
   hideActionLabel: string;
   hideActionDisabled?: boolean;
   onDeleteSelected: () => void;
@@ -308,9 +308,7 @@ export function IdeaSelectionBar({
   // library; already-shelved items just get a fresh 7-day stay.
   function handleSetAsideSelection() {
     if (interactiveSelectedIdeas.length === 0) return;
-    useShelfStore
-      .getState()
-      .setAside(interactiveSelectedIdeas.map((idea) => ({ kind: "idea" as const, id: idea.id })));
+    appActions.shelveIdeas(interactiveSelectedIdeas.map((idea) => idea.id));
     toast(
       interactiveSelectedIdeas.length > 1
         ? t("selection.shelfCount", { count: interactiveSelectedIdeas.length })
@@ -344,7 +342,7 @@ export function IdeaSelectionBar({
   // collection page is a picker with its own footer (PickerFooter, 2026-09-11)
   // and this dock never mounts.
   const dockActions: SelectionAction[] = useMemo(() => {
-    if (selectedHiddenOnly) {
+    if (selectedHiddenOnly && onToggleHideSelected) {
       return [
         {
           key: "unhide",
@@ -373,13 +371,17 @@ export function IdeaSelectionBar({
     return [
       ...(canMakeSong ? [makeSongAction] : []),
       playOrQueueAction,
-      {
-        key: "hide",
-        label: hideActionLabel,
-        icon: selectedHiddenOnly ? "eye-outline" : "eye-off-outline",
-        onPress: onToggleHideSelected,
-        disabled: hideActionDisabled,
-      },
+      ...(onToggleHideSelected
+        ? [
+            {
+              key: "hide",
+              label: hideActionLabel,
+              icon: selectedHiddenOnly ? ("eye-outline" as const) : ("eye-off-outline" as const),
+              onPress: onToggleHideSelected,
+              disabled: hideActionDisabled,
+            },
+          ]
+        : []),
       {
         key: "delete",
         label: t("common.delete"),

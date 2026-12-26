@@ -32,6 +32,8 @@ type IdeaListFilterSectionProps = {
   /** Mutual-exclusivity with the collection overflow menu. */
   filterSortCloseSignal?: number;
   onFilterSortMenuOpen?: () => void;
+  /** The list spans collections (All ideas), so it can be gathered by them. */
+  groupsByCollection?: boolean;
 };
 
 export function IdeaListFilterSection({
@@ -50,6 +52,7 @@ export function IdeaListFilterSection({
   selectionControls,
   filterSortCloseSignal,
   onFilterSortMenuOpen,
+  groupsByCollection,
 }: IdeaListFilterSectionProps) {
   const { t } = useTranslation();
   // Keystrokes stay in this field. Each one used to go through the screen model
@@ -94,6 +97,7 @@ export function IdeaListFilterSection({
       lyricsFilterMode={lyricsFilterMode}
       onLyricsFilterModeChange={onLyricsFilterModeChange}
       tagsInUse={tagsInUse}
+      groupsByCollection={groupsByCollection}
       footer={filterSummary ? <ActiveFilterLine summary={filterSummary} onClear={onClearFilters} /> : null}
       closeSignal={filterSortCloseSignal}
       onMenuOpen={onFilterSortMenuOpen}

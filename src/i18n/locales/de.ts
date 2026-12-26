@@ -455,8 +455,28 @@ export const de = {
     copyHereBody: "Die Originale bleiben, wo sie sind.",
     moveHereBody: "Sie verlassen ihre bisherige Sammlung.",
   },
+  allIdeas: {
+    title: "Alle Ideen",
+    viewAll_one: "{{count}} Idee ansehen",
+    viewAll_other: "Alle {{count}} Ideen ansehen",
+  },
+  ideaGroups: {
+    label: "Gruppieren nach",
+    date: "Datum",
+    collection: "Sammlung",
+    timeOfDay: "Tageszeit",
+    lateNight: "Nacht",
+    morning: "Morgen",
+    afternoon: "Nachmittag",
+    evening: "Abend",
+  },
   revisit: {
+    unheard: "Ungehört",
+    unheardDesc: "Aufgenommen, nie angehört",
+    seeAll: "Alle {{count}} ansehen",
     reason: {
+      recordedToday: "Heute aufgenommen",
+      heard: "Gehört",
       sessions: "{{count}} Sitzungen",
       variations: "{{count}} Varianten",
       lyrics: "Text begonnen",

@@ -21,7 +21,7 @@ import {
   getActivityCellBackground,
   type ActivityItemResult,
 } from "../helpers";
-import { useShelfStore } from "../../../state/useShelfStore";
+import { appActions } from "../../../state/actions";
 import { toast } from "../../common/toastStore";
 import { haptic } from "../../../design/haptics";
 import { getDateBucketLabel } from "../../../domain/dateBuckets";
@@ -505,7 +505,7 @@ export function useActivityScreenModel() {
           icon: "file-tray-outline",
           hint: t("activity.setAsideHint"),
           onPress: () => {
-            useShelfStore.getState().setAside([{ kind: "idea", id: item.ideaId }]);
+            appActions.shelveIdeas([item.ideaId]);
             haptic.success();
             toast(t("activity.onShelf"), "file-tray-outline", {
               action: { label: t("activity.viewShelf"), onPress: () => openShelf(navigation) },

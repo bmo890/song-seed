@@ -65,6 +65,7 @@ export type PersistedAppStore = Pick<
     | "ideasFilter"
     | "ideasTagFilter"
     | "ideasSort"
+    | "ideasGroup"
     | "primaryFilter"
     | "primarySort"
 >;

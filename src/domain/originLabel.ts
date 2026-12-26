@@ -87,6 +87,8 @@ export function resolveOriginLabel(
     case "CollectionDetail":
     case "CollectionVisit":
       return findCollectionTitle();
+    case "AllIdeas":
+      return t("allIdeas.title");
     case "SearchHome":
       return t("search.title");
     case "RevisitHome":

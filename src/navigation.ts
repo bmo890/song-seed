@@ -89,6 +89,9 @@ export type RootStackParamList = {
    *  origin; the page is labelled with it. Same screen component as
    *  `CollectionDetail`. */
   CollectionVisit: CollectionDetailRouteParams;
+  /** Every idea in one workspace, whichever collection it lives in (the hub's
+   *  "View all" link). Same screen component as `CollectionDetail`. */
+  AllIdeas: { workspaceId: string };
   Activity: { workspaceId?: string; collectionId?: string } | undefined;
   Recording: undefined;
   BluetoothCalibration: undefined;
@@ -276,6 +279,15 @@ export function visitCollection(navigation: any, params: CollectionDetailRoutePa
     return;
   }
   root.dispatch(StackActions.push("CollectionVisit", params));
+}
+
+/** Every idea in the workspace, pushed over its hub (or wherever it was asked for). */
+export function openAllIdeas(navigation: any, workspaceId: string) {
+  const root = getRootNavigation(navigation);
+  if (!root?.dispatch) return;
+  const current = currentRootRoute(root);
+  if (current?.name === "AllIdeas" && current.params?.workspaceId === workspaceId) return;
+  root.dispatch(StackActions.push("AllIdeas", { workspaceId }));
 }
 
 /**

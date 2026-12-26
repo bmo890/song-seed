@@ -563,6 +563,10 @@ export type ClipVersion = {
   manualSortOrder?: number;
   overdub?: ClipOverdubState;
   keptPractice?: ClipKeptPractice;
+  /** Recorded here and never played back yet (Revisit's Unheard). Set when a take is
+   *  saved, dropped once it has been listened to (services/heardTracker) or placed by
+   *  hand. Absent on imports and on everything recorded before the app counted. */
+  unheard?: true;
 };
 
 export type CustomTagDefinition = {
@@ -617,6 +621,9 @@ export type SongIdea = {
    *  so Discard restores the clip exactly. Cleared on save. */
   draftClipPrimaryId?: string;
   isBookmarked?: boolean;
+  /** When the musician last placed this idea by hand: moved, filed, kept or shelved.
+   *  Absent = it is still where it landed (what the Sorting Table walks). */
+  placedAt?: number;
 };
 
 export type PlaybackQueueItem = {

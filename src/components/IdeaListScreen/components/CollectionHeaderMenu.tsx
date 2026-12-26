@@ -73,7 +73,7 @@ export function CollectionHeaderMenu() {
             void playAllIdeas();
           }}
         />
-        {!screen.isReadOnly ? (
+        {!screen.isReadOnly && !screen.isAllIdeas ? (
           <>
             {/* Creation rows — moved here from the "+" FAB (single-FAB rule):
                 the record FAB stays THE action. */}
@@ -127,16 +127,18 @@ export function CollectionHeaderMenu() {
         />
         {/* Share this place — as a SongNook file or a Send link. One row; the
             sheet it opens holds the two exits (CollectionModals). */}
-        <PopoverMenuRow
-          testID="collection-menu-share"
-          icon="share-outline"
-          label={t("collection.share")}
-          disabled={management.isSharingCollection}
-          onPress={() => {
-            screen.setHeaderMenuOpen(false);
-            management.setShareSheetOpen(true);
-          }}
-        />
+        {!screen.isAllIdeas ? (
+          <PopoverMenuRow
+            testID="collection-menu-share"
+            icon="share-outline"
+            label={t("collection.share")}
+            disabled={management.isSharingCollection}
+            onPress={() => {
+              screen.setHeaderMenuOpen(false);
+              management.setShareSheetOpen(true);
+            }}
+          />
+        ) : null}
         {screen.isReceivedWorkspace ? (
           <>
             <PopoverMenuRule />
@@ -163,7 +165,7 @@ export function CollectionHeaderMenu() {
             />
           </>
         ) : null}
-        {__DEV__ ? (
+        {__DEV__ && !screen.isAllIdeas ? (
           <>
             <PopoverMenuRule />
             <PopoverMenuRow

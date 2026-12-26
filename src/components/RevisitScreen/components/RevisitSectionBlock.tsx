@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 // only "Around this time" keeps a subtitle: its name alone could mean the hour
 // (subtitle audit, 2026-10-15).
 const SECTION_COPY: Record<string, { title: string; subtitle?: string }> = {
+  unheard: { title: "revisit.unheard" },
   pickup: { title: "revisit.unfinished" },
   forgotten: { title: "revisit.rawIdeas" },
   vault: { title: "revisit.deepCuts" },
@@ -26,6 +27,7 @@ const MAX_ITEMS_PER_SECTION = 2;
 // A quiet leading glyph per section, mirrored on the Customize "What to surface"
 // toggles so the two pages read as the same taxonomy.
 export const SECTION_ICONS: Record<RevisitSectionKey, React.ComponentProps<typeof Ionicons>["name"]> = {
+  unheard: "ear-outline",
   pickup: "hourglass-outline",
   forgotten: "leaf-outline",
   vault: "albums-outline",
@@ -84,7 +86,7 @@ export function RevisitSectionBlock({
             onPress={onOpenSection}
             hitSlop={6}
           >
-            <Text style={revisitStyles.sectionGoText}>{t("revisit.seeSnapshot")} ›</Text>
+            <Text style={revisitStyles.sectionGoText}>{section.actionLabel} ›</Text>
           </Press>
         ) : null}
       </View>

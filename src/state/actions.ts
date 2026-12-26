@@ -17,6 +17,7 @@ import {
     ReceivedMeta,
 } from "../types";
 import { useStore } from "./useStore";
+import { useShelfStore } from "./useShelfStore";
 import { createEmptyProjectLyrics, createEmptyWorkspaceIdeasListState, ideaWorkspaceId, normalizeWorkspaces } from "./dataSlice";
 import { createLyricsVersion, lyricsTextToDocument } from "../domain/lyrics";
 import { cloneChordSheet } from "../domain/chordSheet";
@@ -588,6 +589,8 @@ function cloneClipForCopy(
         createdAt,
         isPrimary,
         parentClipId: nextParentId,
+        // Only the original waits to be heard.
+        unheard: undefined,
     };
 }
 
@@ -1184,6 +1187,13 @@ export const appActions = {
         return true;
     },
 
+    /** On the Shelf, and placed: the musician chose where it waits. */
+    shelveIdeas: (ideaIds: string[]) => {
+        if (ideaIds.length === 0) return;
+        useShelfStore.getState().setAside(ideaIds.map((id) => ({ kind: "idea" as const, id })));
+        useStore.getState().markIdeasPlaced(ideaIds);
+    },
+
     /** Relocates a single, just-created idea to a different collection, possibly in a
      * different workspace. Used by the recording save flow's destination picker — scoped to
      * one freshly recorded idea, so unlike clipboard move/copy this never needs ID remapping
@@ -1199,7 +1209,7 @@ export const appActions = {
         if (sourceWorkspaceId === targetWorkspaceId) {
             useStore.getState().updateIdeas((ideas) =>
                 ideas.map((idea) =>
-                    idea.id === ideaId ? { ...idea, collectionId: targetCollectionId } : idea
+                    idea.id === ideaId ? { ...idea, collectionId: targetCollectionId, placedAt: Date.now() } : idea
                 ),
                 { workspaceId: ideaWorkspaceId(useStore.getState().workspaces, ideaId) }
             );
@@ -1211,7 +1221,7 @@ export const appActions = {
             const movingIdea = sourceWorkspace?.ideas.find((idea) => idea.id === ideaId);
             if (!movingIdea) return store;
 
-            const relocatedIdea = { ...movingIdea, collectionId: targetCollectionId };
+            const relocatedIdea = { ...movingIdea, collectionId: targetCollectionId, placedAt: Date.now() };
             const workspaces = store.workspaces.map((workspace) => {
                 if (workspace.id === sourceWorkspaceId) {
                     return { ...workspace, ideas: workspace.ideas.filter((idea) => idea.id !== ideaId) };
@@ -3285,7 +3295,8 @@ export const appActions = {
             if (sourceIdeas.length === 0) return [];
 
             if (clipboard.mode === "copy") {
-                const copiedIdeas = sourceIdeas.map((idea) => cloneIdeaForCopy(idea, collectionId));
+                const placedAt = Date.now();
+                const copiedIdeas = sourceIdeas.map((idea) => ({ ...cloneIdeaForCopy(idea, collectionId), placedAt }));
                 useStore.setState((store) => ({
                     workspaces: store.workspaces.map((workspace) => {
                         if (workspace.id !== targetWorkspace.id) return workspace;
@@ -3300,9 +3311,11 @@ export const appActions = {
                 return copiedIdeas.map((idea) => idea.id);
             }
 
+            const placedAt = Date.now();
             const movedIdeas = sourceIdeas.map((idea) => ({
                 ...idea,
                 collectionId,
+                placedAt,
             }));
             const movingIds = new Set(sourceIdeas.map((idea) => idea.id));
             const ideaRelocations = movedIdeas.map((idea) =>
@@ -3366,7 +3379,7 @@ export const appActions = {
 
         if (clipboard.mode === "copy") {
             const copiedIdeas = clipsToPaste.map((source) =>
-                createStandaloneClipIdeaFromCopy(source, collectionId)
+                ({ ...createStandaloneClipIdeaFromCopy(source, collectionId), placedAt: Date.now() })
             );
             useStore.setState((store) => ({
                 workspaces: store.workspaces.map((workspace) => {
@@ -3383,7 +3396,7 @@ export const appActions = {
         }
 
         const movedIdeas = clipsToPaste.map((source) =>
-            createStandaloneClipIdeaFromMove(source, collectionId)
+            ({ ...createStandaloneClipIdeaFromMove(source, collectionId), placedAt: Date.now() })
         );
         const removedClipIds = clipsToPaste.map((source) => source.clip.id);
         const clipRelocations = movedIdeas.map((idea, index) =>

@@ -26,6 +26,8 @@ type IdeaListSelectionZoneProps = {
   onQuickRecord: () => void;
   /** A received package has no record key — nothing is created inside it. */
   hideRecord?: boolean;
+  /** Off where the page shows everything (All ideas). */
+  canHide?: boolean;
   onFloatingDockLayout: (height: number) => void;
   onSelectionDockLayout: (height: number) => void;
 };
@@ -48,6 +50,7 @@ export function IdeaListSelectionZone({
   onEditSelected,
   onQuickRecord,
   hideRecord = false,
+  canHide = true,
   onFloatingDockLayout,
   onSelectionDockLayout,
 }: IdeaListSelectionZoneProps) {
@@ -63,7 +66,7 @@ export function IdeaListSelectionZone({
           disabledIdeaIds={selectedHiddenIdeaIds}
           onPlaySelected={onPlaySelected}
           onAddToQueue={onAddToQueue}
-          onToggleHideSelected={onToggleHideSelected}
+          onToggleHideSelected={canHide ? onToggleHideSelected : undefined}
           hideActionLabel={t(selectedHiddenOnly ? "common.unhide" : "common.hide")}
           hideActionDisabled={
             selectedHiddenOnly

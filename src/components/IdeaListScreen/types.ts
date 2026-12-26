@@ -33,6 +33,8 @@ export type IdeaListEntry =
       dayLabel: string;
       dayDividerLabel?: string | null;
       dayStartTs?: number | null;
+      /** The collection it lives in, on a page that shows several (All ideas). */
+      collectionTitle?: string | null;
     }
   | {
       /** A folded day group. Renders a labelled marker in place of its items;
@@ -63,6 +65,8 @@ export type CollectionListModel = {
   topContent?: ReactNode;
   listDensity: "comfortable" | "compact";
   showDateDividers: boolean;
+  /** Dividers of any grouping are on (dates, time of day, collections). */
+  showDividers: boolean;
   listFooterSpacerHeight: number;
   searchNeedle: string;
   ideasSort: IdeaSort;
