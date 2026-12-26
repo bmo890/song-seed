@@ -26,6 +26,7 @@ import {
  *  keeps the runtime table honest too (and documents the keys in one place). */
 const EVERY_KEY: ProFeature[] = [
     "workspaces",
+    "sort-by-ear",
     "overdub-layers",
     "stereo-recording",
     "full-editor",

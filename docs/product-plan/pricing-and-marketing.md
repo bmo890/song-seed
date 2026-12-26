@@ -89,7 +89,8 @@ The split lives in code: `src/domain/proCatalog.ts` (numbers and switches) and
   loop and pins are free, and a step back toward the original speed, key or capo always
   is); the editor's Speed & pitch tab (trimming and cutting into any number of parts are
   free); transpose, capo, making chart books and setlists (writing charts is free; a book
-  that exists always opens in the stage reader); chart PDF; Export for DAW; the whole
+  that exists always opens in the stage reader); chart PDF; Export for DAW; Sort by ear
+  (2026-12-26; moving, naming and tagging by hand stay free); the whole
   Word Finder; a word game beyond 1 try of each game (a spark left with nothing written
   gives its try back); Send beyond 1 link per 30 days. Tempo detection (hidden) and
   archive offload (unreachable) are gated in code but named on no list of Pro tools.
@@ -409,4 +410,10 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
   against this. Store copy goes short and outcome-led ("let them discover the features
   inside the app"), no feature lists; the line under the name is "A quiet corner for your
   songs" on both stores. Free stereo is said in the description ("now in stereo").
-
+- 2026-12-26 — **Sort by ear is Pro** (founder approved the "Finding your ideas" picks: "yes
+  go with your picks and start building"). It plays each idea still where it landed and you
+  file it by tapping or dragging. Everything it does can be done free by hand, one idea at a
+  time: moving, naming, tagging, shelving and deleting never gate. It is named in the Pro
+  page's closing line ("Also with Pro: Sort by ear and Export for DAW."), five languages.
+  Free with the same batch: All ideas, Group by, Unheard in Revisit. The Table (a canvas of
+  loose piles) will be Pro too, and waits until the rest of the batch is done.

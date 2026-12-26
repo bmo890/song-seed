@@ -114,6 +114,11 @@ The hard rules below are non-negotiable.
   One order everywhere: act on it → organise → go somewhere → share →
   destroy. No ellipsis on menu rows.
 
+- Sort by ear (2026-12-26, Pro): the idea that is up plays, and tapping a pile does
+  everything dragging does; Shelf and Let go are never drag targets. Undo instead of a
+  question; a toast there sits above the piles. "Unsorted" is not a place: an idea is
+  "still where it landed" until someone places it (`placedAt`).
+
 ## Feel
 
 - Haptics only via `src/design/haptics.ts` verbs (tap/light/grab/success/warning/

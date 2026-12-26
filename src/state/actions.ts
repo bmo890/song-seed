@@ -1194,9 +1194,9 @@ export const appActions = {
         useStore.getState().markIdeasPlaced(ideaIds);
     },
 
-    /** Relocates a single, just-created idea to a different collection, possibly in a
-     * different workspace. Used by the recording save flow's destination picker — scoped to
-     * one freshly recorded idea, so unlike clipboard move/copy this never needs ID remapping
+    /** Relocates a single idea to a different collection, possibly in a
+     * different workspace. Used by the recording save flow's destination picker and Sort by
+     * ear. It moves one idea, so unlike clipboard move/copy this never needs ID remapping
      * or descendant-collection handling. */
     relocateIdeaToCollection: (
         ideaId: string,
@@ -1213,26 +1213,57 @@ export const appActions = {
                 ),
                 { workspaceId: ideaWorkspaceId(useStore.getState().workspaces, ideaId) }
             );
-            return;
+        } else {
+            useStore.setState((store) => {
+                const sourceWorkspace = store.workspaces.find((workspace) => workspace.id === sourceWorkspaceId);
+                const movingIdea = sourceWorkspace?.ideas.find((idea) => idea.id === ideaId);
+                if (!movingIdea) return store;
+
+                const relocatedIdea = { ...movingIdea, collectionId: targetCollectionId, placedAt: Date.now() };
+                const workspaces = store.workspaces.map((workspace) => {
+                    if (workspace.id === sourceWorkspaceId) {
+                        return { ...workspace, ideas: workspace.ideas.filter((idea) => idea.id !== ideaId) };
+                    }
+                    if (workspace.id === targetWorkspaceId) {
+                        return { ...workspace, ideas: [relocatedIdea, ...workspace.ideas] };
+                    }
+                    return workspace;
+                });
+                return { workspaces, ...rehomeCompilations(workspaces, store.songbooks, store.setlists) };
+            });
         }
 
-        useStore.setState((store) => {
-            const sourceWorkspace = store.workspaces.find((workspace) => workspace.id === sourceWorkspaceId);
-            const movingIdea = sourceWorkspace?.ideas.find((idea) => idea.id === ideaId);
-            if (!movingIdea) return store;
+        // Its history and its playlist places name the collection it lives in now.
+        const moved = locateIdea(useStore.getState().workspaces, ideaId)?.idea;
+        if (!moved || moved.collectionId !== targetCollectionId) return;
+        const relocation = [buildIdeaRelocation(moved, targetWorkspaceId)];
+        useStore.setState((store) => ({
+            activityEvents: relocateActivityEvents(store.activityEvents, { ideas: relocation }),
+            playlists: relocatePlaylists(store.playlists, { ideas: relocation }),
+        }));
+    },
 
-            const relocatedIdea = { ...movingIdea, collectionId: targetCollectionId, placedAt: Date.now() };
-            const workspaces = store.workspaces.map((workspace) => {
-                if (workspace.id === sourceWorkspaceId) {
-                    return { ...workspace, ideas: workspace.ideas.filter((idea) => idea.id !== ideaId) };
-                }
-                if (workspace.id === targetWorkspaceId) {
-                    return { ...workspace, ideas: [relocatedIdea, ...workspace.ideas] };
-                }
-                return workspace;
-            });
-            return { workspaces, ...rehomeCompilations(workspaces, store.songbooks, store.setlists) };
+    /** Move one loose clip into a sketch as its newest take: the paste-move, without
+     *  touching what the person has on the clipboard. */
+    moveClipIdeaIntoSketch: async (ideaId: string, sketchId: string): Promise<boolean> => {
+        const state = useStore.getState();
+        const found = locateIdea(state.workspaces, ideaId);
+        if (found?.idea.kind !== "clip") return false;
+        const { workspace: source, idea } = found;
+        const held = state.clipClipboard;
+        state.setClipClipboard({
+            sourceWorkspaceId: source.id,
+            sourceCollectionId: idea.collectionId,
+            clipIds: [ideaId],
+            mode: "move",
+            itemType: "clip",
+            from: "list",
         });
+        try {
+            return (await appActions.pasteClipboardToProject(sketchId)).length > 0;
+        } finally {
+            useStore.getState().setClipClipboard(held);
+        }
     },
 
     importClipToCollection: (

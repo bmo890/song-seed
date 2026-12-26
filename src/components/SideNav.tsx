@@ -1,5 +1,5 @@
 import { useMemo, type ComponentProps } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "./common/Press";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -418,7 +418,9 @@ const sideNavStyles = StyleSheet.create({
     backgroundColor: "#fbf9f5",
     borderTopEndRadius: radii.drawer,
     borderBottomEndRadius: radii.drawer,
-    ...shadows.drawer,
+    // iOS slides the menu in beside a dimmed page, so it needs no lift; closed, its
+    // shadow spilled a grey band down the edge of every page (2026-12-26).
+    ...(Platform.OS === "ios" ? null : shadows.drawer),
   },
 
   // Header

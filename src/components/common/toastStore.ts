@@ -22,6 +22,8 @@ export type ToastConfig = {
   durationMs?: number;
   /** Optional tap-through ("View shelf") — pressing it also dismisses the toast. */
   action?: ToastAction;
+  /** Room to leave under the toast, above the safe area. Default: the media dock's. */
+  clearance?: number;
 };
 
 type ActiveToast = ToastConfig & { id: number };
@@ -31,11 +33,17 @@ type Listener = (toast: ActiveToast | null) => void;
 let _toast: ActiveToast | null = null;
 let _listener: Listener | null = null;
 let _nextId = 1;
+let _pageClearance: number | undefined;
 
 export const toastStore = {
   show(config: ToastConfig) {
-    _toast = { ...config, id: _nextId++ };
+    _toast = { clearance: _pageClearance, ...config, id: _nextId++ };
     _listener?.(_toast);
+  },
+  /** A page whose own controls sit where toasts land asks for more room while it is
+   *  up (Sort by ear's piles), and gives it back with undefined when it leaves. */
+  setPageClearance(clearance: number | undefined) {
+    _pageClearance = clearance;
   },
   dismiss() {
     _toast = null;

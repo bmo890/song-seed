@@ -31,6 +31,9 @@ type ClipTagPickerProps = {
   idea: SongIdea;
   globalCustomTags: CustomTagDefinition[];
   onClose: () => void;
+  /** Tagging from outside the sketch, as a collection does: a tag made here is
+   *  shared by every idea, and a take's bookmark stays inside its sketch. */
+  fromOutside?: boolean;
 };
 
 /** A clip to tag, with the idea it belongs to. */
@@ -272,6 +275,7 @@ export function ClipTagPicker({
   idea,
   globalCustomTags,
   onClose,
+  fromOutside = false,
 }: ClipTagPickerProps) {
   const { t } = useTranslation();
   return (
@@ -284,7 +288,14 @@ export function ClipTagPicker({
             {clips.length === 1 ? clips[0]!.title : t("brand.takeCount", { count: clips.length })}
           </Text>
         </View>
-        <ClipTagEditorFields clips={clips} idea={idea} globalCustomTags={globalCustomTags} showBookmark />
+        {fromOutside ? (
+          <ClipTagEditorFields
+            targets={clips.map((clip) => ({ ideaId: idea.id, clip }))}
+            globalCustomTags={globalCustomTags}
+          />
+        ) : (
+          <ClipTagEditorFields clips={clips} idea={idea} globalCustomTags={globalCustomTags} showBookmark />
+        )}
       </View>
     </BottomSheet>
   );

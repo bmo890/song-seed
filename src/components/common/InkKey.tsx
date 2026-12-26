@@ -19,11 +19,13 @@ import { ProMarkText } from "./ProMark";
  * panel reads as open at a glance rather than by colour alone (founder,
  * 2026-10-21).
  */
-export type InkKeyTone = "idle" | "active" | "off";
+/** "danger" is for a key that lets something go (Sort by ear's Let go). */
+export type InkKeyTone = "idle" | "active" | "off" | "danger";
 
 export function inkKeyColor(tone: InkKeyTone): string {
   if (tone === "active") return colors.primaryDeep;
   if (tone === "off") return colors.textMuted;
+  if (tone === "danger") return colors.danger;
   return colors.textStrong;
 }
 

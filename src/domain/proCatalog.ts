@@ -25,6 +25,7 @@
 /** Every gate key in the app. Add a key here AND a row in PRO_CATALOG (tsc enforces it). */
 export type ProFeature =
     | "workspaces"
+    | "sort-by-ear"
     | "overdub-layers"
     | "stereo-recording"
     | "full-editor"
@@ -55,6 +56,11 @@ export const PRO_CATALOG: Record<ProFeature, ProCatalogRow> = {
         pro: true,
         freeLimit: 2, // Founder, 2026-11-14: solo work plus one band (was 3, "My Songs" plus two).
         what: "Creating a workspace beyond the free ones. Opening, renaming, archiving any workspace stays free.",
+    },
+
+    "sort-by-ear": {
+        pro: true, // Founder, 2026-12-26: a tidying tool; moving ideas by hand stays free.
+        what: "Starting a Sort by ear session. Moving, naming, tagging, shelving and deleting ideas from the list stays free, and what a session did stays done.",
     },
 
     // ── Recording and the player ─────────────────────────────────────────────────────
@@ -189,4 +195,4 @@ export const PAYWALL_ROWS: ReadonlyArray<{ icon: string; features: ProFeature[] 
 ];
 
 /** The page's one quiet closing line (`pro.also`): Pro doors that are not a line of their own. */
-export const PAYWALL_ALSO: ReadonlyArray<ProFeature> = ["daw-export"];
+export const PAYWALL_ALSO: ReadonlyArray<ProFeature> = ["sort-by-ear", "daw-export"];

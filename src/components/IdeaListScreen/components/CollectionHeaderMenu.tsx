@@ -16,7 +16,12 @@ import { useTranslation } from "react-i18next";
 import { setDevFreeMonthStart, syncFreeMonth } from "../../../services/freeMonthClock";
 import { getDevProOverride, setDevProOverride } from "../../../domain/entitlements";
 import { setDevProUse } from "../../../services/proUse";
-import { openProUpsell } from "../../common/proUpsell";
+import { ensurePro, openProUpsell } from "../../common/proUpsell";
+import { useProLocked } from "../../common/ProMark";
+import { ideasToSort } from "../../../domain/sortByEar";
+import { openSortByEar } from "../../../navigation";
+import { useShelfStore } from "../../../state/useShelfStore";
+import { useNavigation } from "@react-navigation/native";
 import { stageStoreLibrary } from "../../../dev/storeLibrary";
 
 // Nav-row height below the safe-area inset — drops the menu just under the ⋯.
@@ -25,9 +30,19 @@ const HEADER_ROW_HEIGHT = 46;
 export function CollectionHeaderMenu() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
   const { screen, inlinePlayer, importFlow, management } = useCollectionScreen();
+  const sortIsPro = useProLocked("sort-by-ear");
 
   if (!screen.headerMenuOpen) return null;
+
+  const toSort = screen.isReadOnly
+    ? 0
+    : ideasToSort(
+        screen.activeWorkspace,
+        screen.collectionId ?? null,
+        new Set(useShelfStore.getState().entries.map((entry) => entry.id))
+      ).length;
 
   // In rendered order (entries), resolved to ideas through the model's list.
   const ideaById = new Map(screen.listIdeas.map((idea) => [idea.id, idea]));
@@ -73,6 +88,25 @@ export function CollectionHeaderMenu() {
             void playAllIdeas();
           }}
         />
+        {!screen.isReadOnly ? (
+          <PopoverMenuRow
+            testID="collection-menu-sort-by-ear"
+            icon="ear-outline"
+            label={t("sortByEar.title")}
+            detail={toSort > 0 ? t("sortByEar.waiting", { count: toSort }) : t("sortByEar.nothingWaiting")}
+            pro={sortIsPro}
+            disabled={toSort === 0}
+            haptic="navigate"
+            onPress={() => {
+              screen.setHeaderMenuOpen(false);
+              if (!screen.activeWorkspace || !ensurePro("sort-by-ear")) return;
+              openSortByEar(navigation, {
+                workspaceId: screen.activeWorkspace.id,
+                collectionId: screen.collectionId ?? undefined,
+              });
+            }}
+          />
+        ) : null}
         {!screen.isReadOnly && !screen.isAllIdeas ? (
           <>
             {/* Creation rows — moved here from the "+" FAB (single-FAB rule):

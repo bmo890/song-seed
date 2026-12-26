@@ -19,27 +19,31 @@ type LiveTimeReadoutProps = {
   /** React-side duration, used only to reserve the readout's width. */
   durationMs: number;
   style?: StyleProp<TextStyle>;
+  /** "elapsed" prints only where the playhead is, for a line that already names the length. */
+  show?: "both" | "elapsed";
 };
 
 /** "0:12 / 3:40" that follows the reel on the UI thread. A non-editable text
  *  input whose `text` is set by an animated prop: the string updates once per
  *  second tick with no React render, which is what keeps the reel's overlays
  *  glued to its canvas (docs/product-plan/reel-smoothness-findings.md). */
-export function LiveTimeReadout({ sharedProgress, sharedDurationMs, durationMs, style }: LiveTimeReadoutProps) {
+export function LiveTimeReadout({ sharedProgress, sharedDurationMs, durationMs, style, show = "both" }: LiveTimeReadoutProps) {
+  const both = show === "both";
   const label = useDerivedValue(() => {
     const duration = sharedDurationMs.value;
     const positionMs = Math.max(0, Math.min(1, sharedProgress.value)) * duration;
-    return `${fmtDuration(positionMs)} / ${fmtDuration(duration)}`;
-  });
+    return both ? `${fmtDuration(positionMs)} / ${fmtDuration(duration)}` : fmtDuration(positionMs);
+  }, [both]);
   const animatedProps = useAnimatedProps<LiveTextInputProps>(() => ({ text: label.value }));
   // Native text set through an animated prop does not re-measure the field, so
   // the width is reserved up front from the longest string this clip can show.
   const total = fmtDuration(durationMs);
-  const widest = `${fmtDuration(0).padStart(total.length, "0")} / ${total}`;
+  const widest = both ? `${fmtDuration(0).padStart(total.length, "0")} / ${total}` : total;
   // The animated prop only lands on a CHANGE, so a (re)mount must start from
   // where the playhead already is — the JS-side copy of the shared values is
   // exact enough for that first frame.
-  const initial = `${fmtDuration(sharedProgress.value * sharedDurationMs.value)} / ${fmtDuration(sharedDurationMs.value || durationMs)}`;
+  const startsAt = fmtDuration(sharedProgress.value * sharedDurationMs.value);
+  const initial = both ? `${startsAt} / ${fmtDuration(sharedDurationMs.value || durationMs)}` : startsAt;
 
   return (
     <AnimatedTextInput

@@ -65,6 +65,7 @@ import { ChordSheetScreen } from "./src/components/ChordSheetScreen";
 import { SongbookReaderScreen } from "./src/components/SongbookReaderScreen";
 import { SetlistSongScreen } from "./src/components/SetlistSongScreen";
 import { RecentlyDeletedScreen } from "./src/components/RecentlyDeletedScreen";
+import { SortByEarScreen } from "./src/components/SortByEarScreen";
 import { ReceivedScreen } from "./src/components/ReceivedScreen";
 import { TransferReceiveScreen } from "./src/components/TransferReceiveScreen";
 import { ActivityScreen } from "./src/components/ActivityScreen";
@@ -1281,6 +1282,7 @@ function AppContent() {
           <Stack.Screen name="CollectionVisit" component={IdeaListScreen} />
           {/* Every idea in one workspace, whichever collection it lives in. */}
           <Stack.Screen name="AllIdeas" component={IdeaListScreen} />
+          <Stack.Screen name="SortByEar" component={SortByEarScreen} />
           <Stack.Screen name="Recording" component={RecordingScreen} />
           <Stack.Screen name="BluetoothCalibration" component={BluetoothCalibrationScreen} />
           <Stack.Screen name="RecentlyDeleted" component={RecentlyDeletedScreen} />

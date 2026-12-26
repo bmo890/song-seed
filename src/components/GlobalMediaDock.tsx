@@ -377,6 +377,8 @@ export function GlobalMediaDock({
 
   // ─── Playback dock ──────────────────────────────────────────────────────────
   if (!activePlayback) return null;
+  // Sort by ear plays from its own card; a second transport would sit on Shelf and Let go.
+  if (activeRouteName === "SortByEar") return null;
 
   // Skip the subtitle when it just repeats the title (standalone clip ideas
   // share their clip's name — "Take · Take" reads as a glitch).

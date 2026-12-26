@@ -474,6 +474,25 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
 - While picking: no `SelectionTopBar`, no `SelectionDock`, no record FAB, no
   overflow ⋯; search + filter/sort stay live.
 
+### Finding ideas (founder-approved, 2026-12-26)
+- **All ideas** is a list, not a place in the tree: a quiet ink link under a workspace's
+  collections ("View all 357 ideas"), the same screen as a collection, grouped by the sort
+  menu's Group by. Never a second sticky row, never an "Unsorted" folder.
+- **Still where it landed** (`idea.placedAt` empty) is the only "unsorted" there is. Any
+  move, or "Here now" in Sort by ear, settles it. It is counted, never nagged about.
+- **Sort by ear** (Pro; `SortByEarScreen`) is one card and the places to put it:
+  - The card is the sounding idea at reading size; each new card plays itself, and nothing
+    the person does to it (open, tag, name, drag) stops the sound.
+  - Piles are structure: rows on paper. The one under a held card takes the terracotta wash
+    and says what a drop will do. **Tapping a pile does everything dragging does**; Shelf and
+    Let go are taps only, so a loose drag can never delete.
+  - No question before anything that can be undone. Undo is always in the bar; a toast
+    carries its own Undo only when the idea left the page's view (let go, another
+    workspace), and it sits above the piles (`toastStore.setPageClearance`).
+  - Every answer lands in the library at once. Leaving keeps it all; the summary offers the
+    whole session back, and that is the one dialog.
+- `PopoverMenuRow` takes a `detail` line (what the row would act on) and `pro`.
+
 ### Selection controls (locked 2026-07-24)
 
 Two treatments, used everywhere so single vs. multi reads at a glance:

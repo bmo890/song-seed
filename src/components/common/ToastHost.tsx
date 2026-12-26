@@ -106,7 +106,7 @@ export function ToastHost() {
   // "box-none": the pill takes touches (its swipe, its action) while the empty
   // space around it stays tap-through.
   return (
-    <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + DOCK_CLEARANCE }]}>
+    <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + (active.clearance ?? DOCK_CLEARANCE) }]}>
       <Animated.View
         style={[s.dragWrap, { transform: drag.getTranslateTransform() }]}
         {...swipe.panHandlers}

@@ -92,6 +92,9 @@ export type RootStackParamList = {
   /** Every idea in one workspace, whichever collection it lives in (the hub's
    *  "View all" link). Same screen component as `CollectionDetail`. */
   AllIdeas: { workspaceId: string };
+  /** A Sort by ear session over one collection, or the whole workspace. Never
+   *  restored on launch: a session lives while its page does. */
+  SortByEar: { workspaceId: string; collectionId?: string };
   Activity: { workspaceId?: string; collectionId?: string } | undefined;
   Recording: undefined;
   BluetoothCalibration: undefined;
@@ -288,6 +291,14 @@ export function openAllIdeas(navigation: any, workspaceId: string) {
   const current = currentRootRoute(root);
   if (current?.name === "AllIdeas" && current.params?.workspaceId === workspaceId) return;
   root.dispatch(StackActions.push("AllIdeas", { workspaceId }));
+}
+
+/** Start sorting by ear, over the list it was asked for from. */
+export function openSortByEar(navigation: any, params: { workspaceId: string; collectionId?: string }) {
+  const root = getRootNavigation(navigation);
+  if (!root?.dispatch) return;
+  if (currentRootRoute(root)?.name === "SortByEar") return;
+  root.dispatch(StackActions.push("SortByEar", params));
 }
 
 /**

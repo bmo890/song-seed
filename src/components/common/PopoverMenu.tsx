@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Press, type PressHaptic } from "./Press";
 import { dirIcon } from "../../design/directionalIcons";
-import { colors, spacing } from "../../design/tokens";
+import { colors, spacing, text as textTokens } from "../../design/tokens";
+import { ProMarkText } from "./ProMark";
 
 /**
  * A row in a "…" popover (2026-10-15): the same language as the action sheet,
@@ -15,6 +16,8 @@ export function PopoverMenuRow({
   icon,
   renderIcon,
   label,
+  detail,
+  pro = false,
   onPress,
   tone = "default",
   disabled,
@@ -26,6 +29,11 @@ export function PopoverMenuRow({
   /** A composite glyph (the sketch disc with its "+"), drawn in the row's ink. */
   renderIcon?: (color: string) => ReactNode;
   label: string;
+  /** A quiet second line: what the row would act on ("18 still where they landed"). */
+  detail?: string;
+  /** The row opens the Pro page for this person: the Pro mark follows its word
+   *  (the caller asks `useProLocked`, so mark and gate agree). */
+  pro?: boolean;
   onPress: () => void;
   tone?: "default" | "danger";
   disabled?: boolean;
@@ -43,16 +51,32 @@ export function PopoverMenuRow({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={detail ? `${label}, ${detail}` : label}
       testID={testID}
     >
       {renderIcon ? renderIcon(ink) : icon ? <Ionicons name={dirIcon(icon)} size={18} color={ink} /> : null}
-      <Text
-        style={[s.label, tone === "danger" && !disabled ? s.labelDanger : null]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
+      {detail || pro ? (
+        <View style={s.copy}>
+          <View style={s.labelLine}>
+            <Text style={[s.label, s.labelShrinks]} numberOfLines={1}>
+              {label}
+            </Text>
+            {pro ? <ProMarkText /> : null}
+          </View>
+          {detail ? (
+            <Text style={s.detail} numberOfLines={1}>
+              {detail}
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        <Text
+          style={[s.label, tone === "danger" && !disabled ? s.labelDanger : null]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      )}
       {trailing ?? null}
     </Press>
   );
@@ -134,6 +158,23 @@ const s = StyleSheet.create({
     fontFamily: "PlusJakartaSans_500Medium",
     fontSize: 15,
     color: colors.textPrimary,
+  },
+  copy: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+  },
+  labelLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  labelShrinks: {
+    flex: 0,
+    flexShrink: 1,
+  },
+  detail: {
+    ...textTokens.supporting,
+    fontSize: 12,
   },
   labelDanger: {
     color: colors.danger,
