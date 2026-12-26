@@ -170,9 +170,11 @@ function mergeIdeas(current: SongIdea[], restored: SongIdea[], taken: LibraryIds
         if (!restoredIdea) return idea;
         const clips = mergeClips(idea.clips, restoredIdea.clips, taken);
         const lyrics = mergeLyrics(idea, restoredIdea, taken);
-        if (clips === idea.clips && lyrics === idea.lyrics) return idea;
+        // A photo removed since the backup comes back; the one it has now stands.
+        const photo = idea.photo ?? restoredIdea.photo;
+        if (clips === idea.clips && lyrics === idea.lyrics && photo === idea.photo) return idea;
         changed = true;
-        return { ...idea, clips, lyrics };
+        return { ...idea, clips, lyrics, ...(photo ? { photo } : null) };
     });
     const restoredOnly = restored.flatMap((idea) => restorableIdea(idea, taken) ?? []);
     if (restoredOnly.length === 0) return changed ? merged : current;

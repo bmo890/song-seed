@@ -19,6 +19,7 @@ import type {
     BluetoothMonitoringCalibration,
     ClipVersion,
     Collection,
+    IdeaPhoto,
     IdeasListState,
     Note,
     Playlist,
@@ -29,6 +30,7 @@ import type {
     Workspace,
 } from "../types";
 import { SONG_NOOK_AUDIO_DIR } from "./storagePaths";
+import { discardPhotoFiles, makeIdeaPhoto } from "./ideaPhotos";
 import { MANAGED_WAVEFORM_PEAK_COUNT } from "./audioStorage";
 import { buildStaticWaveform, ensureUniqueCountedTitle } from "../utils";
 import {
@@ -218,6 +220,39 @@ async function extractManagedArchiveAudio(
     return destinationUri;
 }
 
+/** A photo past this never came from SongNook, whose own are a few hundred KB. */
+const MAX_ARCHIVED_PHOTO_BYTES = 24 * 1024 * 1024;
+
+/**
+ * An idea's photo from the archive. It is drawn again into our own two files, so what
+ * lands in the library is always a picture we made, whatever the archive held. A photo
+ * that can't be read is left out with a warning; it never stops the import.
+ */
+async function materializeArchivePhoto(
+    parsed: ParsedSongNookArchive,
+    photoPath: string | undefined,
+    ideaId: string,
+    ideaTitle: string,
+    warnings: ArchiveWarning[],
+    written: ImportWriteLog
+): Promise<IdeaPhoto | undefined> {
+    if (!photoPath) return undefined;
+    const entry = parsed.archiveIndex.entries.get(photoPath);
+    const packedUri = `${FileSystem.cacheDirectory ?? ""}incoming-photo-${ideaId}`;
+    try {
+        if (!entry || entry.sizeBytes > MAX_ARCHIVED_PHOTO_BYTES) throw new Error("No usable photo in the archive.");
+        await extractStoredZipEntryToFile(parsed.archiveIndex, entry, packedUri);
+        const photo = await makeIdeaPhoto(packedUri, ideaId);
+        written.push(photo.uri, photo.thumbUri);
+        return photo;
+    } catch {
+        warnings.push({ code: "missingPhoto", params: { name: ideaTitle } });
+        return undefined;
+    } finally {
+        await discardPhotoFiles([packedUri]);
+    }
+}
+
 /** The archive entry an audio path names, if the archive carries it. */
 function archiveAudioEntry(parsed: ParsedSongNookArchive, archivePath: string | undefined): StoredZipEntry | undefined {
     return archivePath ? parsed.archiveIndex.entries.get(archivePath) : undefined;
@@ -246,9 +281,13 @@ function sumReferencedArchiveAudioBytes(parsed: ParsedSongNookArchive): number {
     };
     for (const workspace of parsed.manifest.workspaces) {
         for (const collection of workspace.collections) {
-            for (const song of collection.songs) song.clips.forEach(countClip);
+            for (const song of collection.songs) {
+                song.clips.forEach(countClip);
+                count(song.photoPath);
+            }
             for (const clip of collection.standaloneClips) {
                 countClip(clip);
+                count(clip.idea?.photoPath);
                 (clip.takes ?? []).forEach(countClip);
             }
         }
@@ -702,6 +741,14 @@ async function materializeSongNookArchiveMergeUnguarded(
                     sourceCreatedAt: songManifest.sourceCreatedAt,
                     placedAt: songManifest.placedAt,
                     finishedAt: songManifest.finishedAt,
+                    photo: await materializeArchivePhoto(
+                        parsed,
+                        songManifest.photoPath,
+                        ideaId,
+                        songManifest.title,
+                        warnings,
+                        written
+                    ),
                     createdAt: songManifest.createdAt,
                     lastActivityAt: songManifest.lastActivityAt,
                     isBookmarked: !!songManifest.isBookmarked,
@@ -766,6 +813,14 @@ async function materializeSongNookArchiveMergeUnguarded(
                     importedAt: ideaMeta?.importedAt ?? clipManifest.importedAt,
                     sourceCreatedAt: ideaMeta?.sourceCreatedAt ?? clipManifest.sourceCreatedAt,
                     placedAt: ideaMeta?.placedAt,
+                    photo: await materializeArchivePhoto(
+                        parsed,
+                        ideaMeta?.photoPath,
+                        ideaId,
+                        clipManifest.title,
+                        warnings,
+                        written
+                    ),
                     createdAt: clipManifest.createdAt,
                     lastActivityAt: ideaMeta?.lastActivityAt ?? clipManifest.createdAt,
                     isBookmarked: !!clipManifest.isBookmarked,

@@ -71,6 +71,7 @@ export function RevisitCandidateCard({
       status={status}
       durationMs={durationMs}
       canPlay={durationMs > 0}
+      photoUri={candidate.photoUri}
       isActive={isActive}
       isPlaying={isPlaying}
       footerContent={footerContent}

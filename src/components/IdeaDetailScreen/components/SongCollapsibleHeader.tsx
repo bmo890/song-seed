@@ -2,6 +2,8 @@ import { SegmentedControl } from "../../common/SegmentedControl";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Press } from "../../common/Press";
+import { IdeaPhotoThumb, useShownPhoto } from "../../common/IdeaPhotoThumb";
+import { openIdeaPhoto } from "../../../services/ideaPhotoActions";
 import { useStore } from "../../../state/useStore";
 import { styles } from "../styles";
 import { useSongScreen } from "../provider/SongScreenProvider";
@@ -46,6 +48,7 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
   const { screen } = useSongScreen();
   const selectedIdea = screen.selectedIdea;
   const contents = sketchContents(selectedIdea);
+  const photo = useShownPhoto(selectedIdea?.photo?.thumbUri);
   const firstSketchLineSeen = useStore((s) => s.seenHints.includes(FIRST_SKETCH_HINT));
   if (!selectedIdea) return null;
 
@@ -71,7 +74,8 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
     // the scroll view beneath, while the tabs and the primary line capture taps.
     <View pointerEvents="box-none">
       {showTitle ? (
-        <View style={styles.songDetailTitleBlock} pointerEvents="none">
+        <View style={photo.shown ? photoStyles.row : null} pointerEvents="box-none">
+        <View style={[styles.songDetailTitleBlock, photo.shown ? photoStyles.words : null]} pointerEvents="none">
           {/* The type now rides in the nav row's back label ("‹ IDEAS · SKETCH"), so
               the title stands alone here (2026-09-07). */}
           <UserText style={styles.songDetailPageTitleLarge}>{selectedIdea.title}</UserText>
@@ -102,6 +106,17 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
           ) : null}
           {/* A parcel (until Keep) or an archive: says why nothing here edits. */}
           <ReadOnlyLine reason={screen.readOnlyReason} />
+        </View>
+        {photo.shown ? (
+          <Press
+            onPress={() => openIdeaPhoto(selectedIdea.id)}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={t("ideaPhoto.photo")}
+            testID="sketch-photo"
+          >
+            <IdeaPhotoThumb uri={photo.shown} size={SKETCH_PHOTO_SIZE} onMissing={photo.onMissing} />
+          </Press>
+        ) : null}
         </View>
       ) : null}
 
@@ -149,6 +164,21 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
     </View>
   );
 }
+
+/** The title's line and the meta line under it. */
+const SKETCH_PHOTO_SIZE = 56;
+
+const photoStyles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  words: {
+    flex: 1,
+    minWidth: 0,
+  },
+});
 
 const hintStyles = StyleSheet.create({
   line: {

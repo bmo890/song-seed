@@ -18,6 +18,7 @@ import {
     isNativeZipAvailable,
 } from "../../modules/songnook-file-io";
 import { SONG_NOOK_ROOT, toRelativeManagedPath, waveformSidecarUri } from "./storagePaths";
+import { ideaPhotoUris } from "../domain/ideaPhoto";
 import type { DrSatelliteSnapshot } from "./satelliteSnapshot";
 import {
     ensureBackupDiskSpace,
@@ -83,6 +84,7 @@ export type DrMediaKind =
     | "overdub-stem"
     | "overdub-mix"
     | "workspace-archive"
+    | "idea-photo"
     | "waveform-sidecar";
 
 /** The exact backup's snapshot.json: the persisted library plus the satellite block. */
@@ -204,7 +206,7 @@ function pushManagedRef(
 ) {
     if (!uri) return;
     refs.push({ relativePath: toRelativeManagedPath(uri), absUri: uri, kind, critical, ref });
-    if (kind !== "workspace-archive") {
+    if (kind !== "workspace-archive" && kind !== "idea-photo") {
         // The detail waveform lives right next to its audio and restores to the same
         // token-scoped folder, so `waveformSidecarUri(restoredAudio)` keeps resolving.
         const sidecar = waveformSidecarUri(uri);
@@ -236,6 +238,10 @@ function collectMediaRefs(workspaces: Workspace[]): MediaRef[] {
             );
         }
         for (const idea of workspace.ideas) {
+            // A lost photo never makes a backup of the music "incomplete".
+            for (const uri of ideaPhotoUris(idea)) {
+                pushManagedRef(refs, uri, "idea-photo", false, `idea:${idea.id}/photo`);
+            }
             for (const clip of idea.clips) {
                 const clipRef = `idea:${idea.id}/clip:${clip.id}`;
                 pushManagedRef(refs, clip.audioUri, "clip-audio", true, clipRef);

@@ -23,6 +23,8 @@ export type InlineIdeaCardProps = {
   status: IdeaStatus | null;
   durationMs: number;
   canPlay: boolean;
+  /** The idea's photo, small copy (IdeaCard `photoUri`). */
+  photoUri?: string | null;
   /** This card is the active inline-player target. */
   isActive: boolean;
   isPlaying: boolean;
@@ -56,6 +58,7 @@ export function InlineIdeaCard({
   status,
   durationMs,
   canPlay,
+  photoUri,
   isActive,
   isPlaying,
   footer,
@@ -92,6 +95,7 @@ export function InlineIdeaCard({
     <IdeaCard
       stacked={isProject}
       canPlay={canPlay}
+      photoUri={photoUri}
       isInlinePlaying={isPlaying}
       inlineActive={isActive}
       durationLabel={durationLabel}

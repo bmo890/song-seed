@@ -741,6 +741,15 @@ function attachSourceAudio(
     manifest.sourceAudioPath = sourcePath;
 }
 
+/** Pack the idea's photo (full fidelity) and return where it is in the archive. */
+function attachPhoto(idea: SongIdea, photoStemPath: string, context: ExportBuildContext): string | undefined {
+    if (!idea.photo) return undefined;
+    return addFileEntry(context, `${photoStemPath}.${getArchiveFileExtension(idea.photo.uri)}`, idea.photo.uri, {
+        code: "missingPhoto",
+        params: { name: idea.title },
+    });
+}
+
 /** Attach project-level fields the standard archive drops (full-fidelity export only). */
 function applyFullSongMetadata(manifest: ArchiveSongManifest, idea: SongIdea): void {
     manifest.status = idea.status;
@@ -840,6 +849,7 @@ function buildArchiveSongManifest(
 
     if (options.preserveAllMetadata) {
         applyFullSongMetadata(songManifest, idea);
+        songManifest.photoPath = attachPhoto(idea, `${songFolderPath}/Photo`, context);
     }
 
     if (options.includeNotes && idea.notes.trim().length > 0) {
@@ -931,6 +941,7 @@ function buildArchiveStandaloneClip(
         importedAt: idea.importedAt,
         sourceCreatedAt: idea.sourceCreatedAt,
         placedAt: idea.placedAt,
+        photoPath: attachPhoto(idea, `${clipStemPath} Photo`, context),
         customTags: idea.customTags,
     };
 

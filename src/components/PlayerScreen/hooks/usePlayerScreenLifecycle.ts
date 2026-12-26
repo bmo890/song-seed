@@ -24,6 +24,8 @@ import { getHierarchyIconName } from "../../../domain/hierarchy";
 import { SKETCH_DOOR_HINT } from "../components/PlayerArtifactDoors";
 import type { ClipVersion } from "../../../types";
 import { useTranslation } from "react-i18next";
+import { openIdeaPhoto } from "../../../services/ideaPhotoActions";
+import { findIdeaInLibrary } from "../../../state/librarySelectors";
 import { isSoloMixUri } from "../../../services/soloMix";
 import { UserFacingError, userFacingMessage } from "../../../i18n/userFacingError";
 import { ensurePro } from "../../common/proUpsell";
@@ -515,6 +517,7 @@ export function usePlayerScreenLifecycle({
       });
     };
 
+    const hasPhoto = !!findIdeaInLibrary(useStore.getState().workspaces, playerIdea?.id)?.photo;
     // The menu is clip MANAGEMENT only. Recording verbs live on the recording
     // surfaces (the toolbar's Layer key) — no "Add overdub" here.
     AppAlert.menu(playerClip?.title ?? t("player.options"), [
@@ -588,6 +591,18 @@ export function usePlayerScreenLifecycle({
               // The sketch glyph — the same one the door's eyebrow wears.
               icon: getHierarchyIconName("song"),
               onPress: handleMakeSketch,
+            },
+          ]
+        : []),
+      // A loose clip has no page of its own: its photo is set here. A sketch's is
+      // on the sketch's menu.
+      ...(isStandaloneClip && !readOnly && playerIdea
+        ? [
+            {
+              key: "player.photo",
+              label: t(hasPhoto ? "ideaPhoto.photo" : "ideaPhoto.add"),
+              icon: "image-outline" as const,
+              onPress: () => openIdeaPhoto(playerIdea.id),
             },
           ]
         : []),

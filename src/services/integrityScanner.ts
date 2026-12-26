@@ -4,6 +4,7 @@ import type { Playlist, SongIdea, Workspace } from "../types";
 import { SONG_NOOK_AUDIO_DIR } from "./storagePaths";
 import {
     collectManagedAudioUrisFromWorkspaces,
+    collectManagedIdeaPhotoUris,
     isLibraryAudioFile,
     listFilesRecursively,
 } from "./managedMedia";
@@ -27,6 +28,7 @@ export type IntegrityIssue =
     | { type: "multiple-primary"; ideaId: string; count: number }
     | { type: "dangling-playlist-item"; playlistId: string; itemId: string; reason: string }
     | { type: "missing-file"; ref: string; path: string }
+    | { type: "missing-photo"; path: string }
     | { type: "orphan-file"; path: string };
 
 export type IntegrityReport = {
@@ -143,8 +145,11 @@ async function checkFiles(workspaces: Workspace[], issues: IntegrityIssue[]) {
             }
         })
     );
+    // A lost photo is not a lost recording, and must not read as one.
+    const photos = new Set(workspaces.flatMap((workspace) => workspace.ideas.flatMap(collectManagedIdeaPhotoUris)));
     for (const uri of missingChecks) {
-        if (uri) issues.push({ type: "missing-file", ref: "clip-audio", path: uri });
+        if (!uri) continue;
+        issues.push(photos.has(uri) ? { type: "missing-photo", path: uri } : { type: "missing-file", ref: "clip-audio", path: uri });
     }
 
     // Orphan files: compare canonical full URIs recursively. Restores intentionally place
@@ -204,6 +209,7 @@ const ISSUE_KIND_KEYS: Record<IntegrityIssue["type"], string> = {
     "multiple-primary": "multiplePrimary",
     "dangling-playlist-item": "danglingPlaylistItem",
     "missing-file": "missingFile",
+    "missing-photo": "missingPhoto",
     "orphan-file": "orphanFile",
 };
 

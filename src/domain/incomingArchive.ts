@@ -86,7 +86,7 @@ const SHARE_KINDS: ReadonlySet<string> = new Set<ShareKind>([
 ]);
 
 const WARNING_CODES: ReadonlySet<string> = new Set<ArchiveWarningCode>([
-    "missingClipAudio", "missingSourceAudio", "missingPrimaryTake", "missingOverdubMix", "missingOverdubStem",
+    "missingClipAudio", "missingSourceAudio", "missingPhoto", "missingPrimaryTake", "missingOverdubMix", "missingOverdubStem",
     "missingFile", "missingArchivedAudio", "missingArchivedSourceAudio", "missingArchivedOverdubMix",
     "missingArchivedOverdubStem", "text",
 ]);
@@ -524,6 +524,7 @@ class Checker {
             sourceCreatedAt: this.optionalDate(value.sourceCreatedAt),
             placedAt: this.optionalDate(value.placedAt),
             finishedAt: this.optionalDate(value.finishedAt),
+            photoPath: this.optionalText(value.photoPath, 1024),
             customTags: this.customTags(value.customTags),
             clipGroups,
             clipGroupAssignments,
@@ -561,6 +562,7 @@ class Checker {
                       importedAt: this.optionalDate(idea.importedAt),
                       sourceCreatedAt: this.optionalDate(idea.sourceCreatedAt),
                       placedAt: this.optionalDate(idea.placedAt),
+                      photoPath: this.optionalText(idea.photoPath, 1024),
                       customTags: this.customTags(idea.customTags),
                   }
                 : undefined,

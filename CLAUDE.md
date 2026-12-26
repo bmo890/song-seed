@@ -118,6 +118,8 @@ The hard rules below are non-negotiable.
   everything dragging does; Shelf and Let go are never drag targets. Undo instead of a
   question; a toast there sits above the piles. "Unsorted" is not a place: an idea is
   "still where it landed" until someone places it (`placedAt`).
+- Photo per idea (2026-12-26, free): straight, centred, square, never tilted; on a card it
+  sits in the play column under a see-through disc and never changes the card's height.
 
 ## Feel
 

@@ -2,6 +2,8 @@ import { Asset } from "expo-asset";
 import * as FileSystem from "expo-file-system/legacy";
 import { colors } from "../design/tokens";
 import { useStore } from "../state/useStore";
+import type { IdeaPhoto } from "../types";
+import { writePhotoSquare } from "./ideaPhotos";
 
 // The native lock-screen surfaces (iOS MPNowPlayingInfoCenter, Android media
 // notification) load artwork through a plain URL connection, so the bundled
@@ -123,6 +125,36 @@ function ensureArtwork(color: string): void {
   })();
 }
 
+// ── An idea's own photo ──────────────────────────────────────────────────────
+//
+// An idea with a photo wears it on the card (founder, 2026-12-26): a centred square of
+// the larger copy, kept in the cache folder under the photo's own name. Until it is
+// drawn (the first play) the small copy, already a square, stands in.
+
+const photoSquares = new Map<string, string>();
+
+function photoArtwork(photo: IdeaPhoto): string {
+  const ready = photoSquares.get(photo.uri);
+  if (ready) return ready;
+  const name = photo.uri.split("/").pop();
+  if (name && FileSystem.cacheDirectory && !rendering.has(photo.uri)) {
+    const path = `${FileSystem.cacheDirectory}lock-photo-v1-${name}`;
+    rendering.add(photo.uri);
+    void (async () => {
+      try {
+        const info = await FileSystem.getInfoAsync(path);
+        if (!info.exists) await writePhotoSquare(photo.uri, path, ARTWORK_SIZE);
+        photoSquares.set(photo.uri, path);
+      } catch {
+        // Decorative: the small copy goes on standing in.
+      } finally {
+        rendering.delete(photo.uri);
+      }
+    })();
+  }
+  return photo.thumbUri;
+}
+
 /** Draw (or find) the artwork of every workspace, so the first play already has it. */
 function warmWorkspaceArtwork(): void {
   try {
@@ -136,7 +168,7 @@ function warmWorkspaceArtwork(): void {
 }
 
 /**
- * The artwork for the card: the idea's workspace colour when it has one and its
+ * The artwork for the card: the idea's photo, or its workspace colour when it has one and its
  * file is ready, else the bundled artwork. Best-effort: undefined until the
  * prefetch (kicked off here or earlier) resolves.
  */
@@ -147,6 +179,8 @@ export function getLockScreenArtworkUrl(ideaId?: string | null): string | undefi
       const workspace = useStore
         .getState()
         .workspaces.find((candidate) => candidate.ideas.some((idea) => idea.id === ideaId));
+      const photo = workspace?.ideas.find((idea) => idea.id === ideaId)?.photo;
+      if (photo) return photoArtwork(photo);
       const color = artworkColorForWorkspace(workspace?.color);
       if (color) {
         const rendered = renderedByColor.get(color);

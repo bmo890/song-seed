@@ -5,6 +5,8 @@ import { ViewInCollectionButton } from "../../common/ViewInCollectionButton";
 import { styles } from "../styles";
 import type { ActivityItemResult } from "../helpers";
 import { getDateBucket } from "../../../domain/dateBuckets";
+import { findIdeaInLibrary } from "../../../state/librarySelectors";
+import { useStore } from "../../../state/useStore";
 import { colors } from "../../../design/tokens";
 import { useTranslation } from "react-i18next";
 
@@ -40,6 +42,7 @@ export function ActivityResultCard({
   onOpenMenu,
 }: ActivityResultCardProps) {
   const { t } = useTranslation();
+  const photoUri = useStore((s) => findIdeaInLibrary(s.workspaces, result.ideaId)?.photo?.thumbUri);
   const isSong = result.ideaKind === "song";
   const canPlay = playback.canPlayItem(result);
   const isActive = playback.activeInlineItemId === result.ideaId && canPlay;
@@ -96,6 +99,7 @@ export function ActivityResultCard({
         status={isSong ? result.ideaStatus : null}
         durationMs={durationMs}
         canPlay={canPlay}
+        photoUri={photoUri}
         isActive={isActive}
         isPlaying={playback.isItemPlaying(result)}
         footerContent={footerContent}

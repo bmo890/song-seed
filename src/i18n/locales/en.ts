@@ -486,6 +486,7 @@ export const en = {
     keep: "Keep",
     sessionUndone: "Session undone",
   },
+  ideaPhoto: { add: "Add photo", photo: "Photo", change: "Change", remove: "Remove", added: "Photo added", removed: "Photo removed", missing: "Photo file missing", failed: "Couldn’t add photo", failedBody: "This picture can’t be read. Try another." },
   howYouWrite: {
     title: "How you write",
     from_one: "From {{count}} idea since {{date}}",
@@ -809,7 +810,7 @@ export const en = {
     noteSupporting: "Activity history and preferences count as library data.",
     integrityOk: "No problems across {{ideas}} items and {{clips}} clips.",
     issueCount: "{{count}} × {{issue}}",
-    issueKind: { duplicateId: "duplicate ID", lineageCycle: "lineage cycle", danglingParent: "broken parent link", danglingGroup: "broken group assignment", missingPrimary: "missing primary take", multiplePrimary: "multiple primary takes", danglingPlaylistItem: "broken playlist entry", missingFile: "missing audio file", orphanFile: "orphaned audio file" },
+    issueKind: { duplicateId: "duplicate ID", lineageCycle: "lineage cycle", danglingParent: "broken parent link", danglingGroup: "broken group assignment", missingPrimary: "missing primary take", multiplePrimary: "multiple primary takes", danglingPlaylistItem: "broken playlist entry", missingFile: "missing audio file", missingPhoto: "missing photo file", orphanFile: "orphaned audio file" },
   },
   settingsExport: {
     includeAll: "Everything",
@@ -1711,7 +1712,7 @@ export const en = {
     branchBody: "Copy out keeps the original; Move out takes it away.",
   },
   // The Send sheet: the desktop sender page, folded into the phone.
-  sendSheet: { leftOut_one: "1 take left out: its file is missing", leftOut_other: "{{count}} takes left out: files missing", title: "SongNook Send", titleLabel: "Title", fromLabel: "From", fromPlaceholder: "Name", noteLabel: "A note", notePlaceholder: "ex: Learn song two first…", seal: "Get link", sealing: "Sealing", sealingDots: "Sealing…", sealingHint: "Swipe down to keep working. The link waits at the bottom.", packing: "Packing", packingOf: "Packing {{index}} of {{count}}", uploading: "Uploading", hide: "Hide", tryAgain: "Try again", readyPill: "Link ready · tap to share", failedPill: "Couldn’t send · tap to retry", oneAtATime: "One parcel at a time", bytesOf: "{{sent}} of {{total}}", timeLeft: "{{eta}} left", openSeal: "Open", expiryHint: "Anyone with the link can download for 7 days.", sealedHint: "Only people with the link can open it, not even SongNook.", ready: "Link ready, copied", share: "Share", copied: "Link copied", orderLabel: "In this order", sortAz: "Sort A–Z", moveUp: "Move {{title}} up", moveDown: "Move {{title}} down", fromSketch: "With {{title}}", audioOnly: "Audio only", part: { takes: "Takes", lyrics: "Lyrics", chart: "Chart", notes: "Notes", marks: "Marks", layers: "Layers" } },
+  sendSheet: { leftOut_one: "1 take left out: its file is missing", leftOut_other: "{{count}} takes left out: files missing", title: "SongNook Send", titleLabel: "Title", fromLabel: "From", fromPlaceholder: "Name", noteLabel: "A note", notePlaceholder: "ex: Learn song two first…", seal: "Get link", sealing: "Sealing", sealingDots: "Sealing…", sealingHint: "Swipe down to keep working. The link waits at the bottom.", packing: "Packing", packingOf: "Packing {{index}} of {{count}}", uploading: "Uploading", hide: "Hide", tryAgain: "Try again", readyPill: "Link ready · tap to share", failedPill: "Couldn’t send · tap to retry", oneAtATime: "One parcel at a time", bytesOf: "{{sent}} of {{total}}", timeLeft: "{{eta}} left", openSeal: "Open", expiryHint: "Anyone with the link can download for 7 days.", sealedHint: "Only people with the link can open it, not even SongNook.", ready: "Link ready, copied", share: "Share", copied: "Link copied", orderLabel: "In this order", sortAz: "Sort A–Z", moveUp: "Move {{title}} up", moveDown: "Move {{title}} down", fromSketch: "With {{title}}", audioOnly: "Audio only", part: { takes: "Takes", lyrics: "Lyrics", chart: "Chart", notes: "Notes", photo: "Photo", marks: "Marks", layers: "Layers" } },
   shareLink: {
     tooLargeTitle: "Too large to link", tooLargeBody: "Links carry up to {{limit}}. Share as a file instead.",
     // A file no recipient can open (.wma, MIDI), caught before anything uploads (audit 2026-11-02, 12h H-1).
@@ -1961,6 +1962,7 @@ export const en = {
   archiveWarning: {
     missingClipAudio: "Missing clip audio for {{name}}.",
     missingSourceAudio: "Missing source audio for {{name}}.",
+    missingPhoto: "Missing photo for {{name}}.",
     missingPrimaryTake: "Missing primary take for {{name}}.",
     missingOverdubMix: "Missing layer mix for {{name}}.",
     missingOverdubStem: "Missing layer {{stem}} for {{name}}.",

@@ -39,6 +39,21 @@ describe("undo Make sketch", () => {
         expect(patch.playlists![0]!.items[0]!.ideaId).toBe("b");
     });
 
+    it("a photo the sketch took on goes back with its clip; one added since stays", () => {
+        const photo = (name: string) => ({ uri: `file:///${name}.jpg`, thumbUri: `file:///${name}-small.jpg`, addedAt: 1 });
+        const withPhoto = {
+            ...made,
+            sketch: { ...sketch, photo: photo("a") },
+            gatheredIdeas: [{ ...a, photo: photo("a") }, b],
+        };
+        const grown = { ...withPhoto.sketch, clips: [clip("fresh"), ...sketch.clips] };
+        const undone = undoMadeSketch(afterGather([grown]), withPhoto).workspaces![0]!.ideas;
+        expect(undone.find((item: { id: string }) => item.id === "a")!.photo).toEqual(photo("a"));
+        expect(undone.find((item: { id: string }) => item.id === "sketch")!.photo).toBeUndefined();
+        const changed = undoMadeSketch(afterGather([{ ...grown, photo: photo("new") }]), withPhoto).workspaces![0]!.ideas;
+        expect(changed.find((item: { id: string }) => item.id === "sketch")!.photo).toEqual(photo("new"));
+    });
+
     it("a sketch the person made their own keeps what it gained", () => {
         const recordedInto = { ...sketch, clips: [clip("fresh", { isPrimary: false }), ...sketch.clips] };
         const patch = undoMadeSketch(afterGather([recordedInto]), made);

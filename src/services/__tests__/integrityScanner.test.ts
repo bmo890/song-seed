@@ -174,6 +174,21 @@ describe("scanLibraryIntegrity", () => {
             { type: "orphan-file", path: lost },
         ]);
     });
+
+    it("reports a lost photo as a photo, never as a lost recording", async () => {
+        const audio = "file:///doc/songnook/audio/clip-1.m4a";
+        const uri = "file:///doc/songnook/audio/photos/idea-1-a.jpg";
+        const thumbUri = "file:///doc/songnook/audio/photos/idea-1-a-small.jpg";
+        mockFiles.add(audio);
+        mockFiles.add(thumbUri);
+        const ws = workspace([
+            { ...idea("idea-1", [clip("c1", { isPrimary: true, audioUri: audio })]), photo: { uri, thumbUri, addedAt: 1 } },
+        ]);
+
+        const report = await scanLibraryIntegrity([ws], []);
+
+        expect(report.issues).toEqual([{ type: "missing-photo", path: uri }]);
+    });
 });
 
 describe("summarizeIntegrityReport", () => {

@@ -512,6 +512,7 @@ export const he = {
     keep: "להשאיר",
     sessionUndone: "המיון בוטל",
   },
+  ideaPhoto: { add: "הוספת תמונה", photo: "תמונה", change: "החלפה", remove: "הסרה", added: "התמונה נוספה", removed: "התמונה הוסרה", missing: "קובץ התמונה חסר", failed: "הוספת התמונה נכשלה", failedBody: "אי אפשר לקרוא את התמונה הזאת. כדאי לנסות אחרת." },
   howYouWrite: {
     title: "הכתיבה שלך",
     from_one: "מתוך רעיון אחד מאז {{date}}",
@@ -848,7 +849,7 @@ export const he = {
     noteSupporting: "היסטוריית הפעילות וההעדפות נספרות כנתוני ספרייה.",
     integrityOk: "לא נמצאו בעיות ב־{{ideas}} פריטים ו־{{clips}} קטעים.",
     issueCount: "{{count}} × {{issue}}",
-    issueKind: { duplicateId: "מזהה כפול", lineageCycle: "מעגל בשושלת", danglingParent: "קישור הורה שבור", danglingGroup: "שיוך קבוצה שבור", missingPrimary: "טייק ראשי חסר", multiplePrimary: "יותר מטייק ראשי אחד", danglingPlaylistItem: "פריט פלייליסט שבור", missingFile: "קובץ שמע חסר", orphanFile: "קובץ שמע יתום" },
+    issueKind: { duplicateId: "מזהה כפול", lineageCycle: "מעגל בשושלת", danglingParent: "קישור הורה שבור", danglingGroup: "שיוך קבוצה שבור", missingPrimary: "טייק ראשי חסר", multiplePrimary: "יותר מטייק ראשי אחד", danglingPlaylistItem: "פריט פלייליסט שבור", missingFile: "קובץ שמע חסר", missingPhoto: "קובץ תמונה חסר", orphanFile: "קובץ שמע יתום" },
   },
   settingsExport: {
     includeAll: "הכול",
@@ -1780,7 +1781,7 @@ export const he = {
     branchLabel: "טייק עצמאי",
     branchBody: "העתקה משאירה את המקור; העברה מוציאה אותו.",
   },
-  sendSheet: { leftOut_one: "טייק אחד לא נכלל: הקובץ שלו חסר", leftOut_two: "שני טייקים לא נכללו: הקבצים חסרים", leftOut_other: "{{count}} טייקים לא נכללו: הקבצים חסרים", title: "SongNook Send", titleLabel: "כותרת", fromLabel: "מאת", fromPlaceholder: "שם", noteLabel: "הערה", notePlaceholder: "לדוגמה: קודם ללמוד את השיר השני…", seal: "קבלת קישור", sealing: "חותמים", sealingDots: "חותמים…", sealingHint: "אפשר להחליק מטה ולהמשיך. הקישור ימתין למטה.", packing: "אורזים", packingOf: "אורזים {{index}} מתוך {{count}}", uploading: "מעלים", hide: "הסתרה", tryAgain: "ניסיון חוזר", readyPill: "הקישור מוכן · הקישו לשיתוף", failedPill: "השליחה נכשלה · הקישו לנסות שוב", oneAtATime: "חבילה אחת בכל פעם", bytesOf: "{{sent}} מתוך {{total}}", timeLeft: "נותרו {{eta}}", openSeal: "פתיחה", expiryHint: "כל מי שיש לו את הקישור יוכל להוריד במשך 7 ימים.", sealedHint: "רק מי שיש לו את הקישור יכול לפתוח, אפילו לא SongNook.", ready: "הקישור מוכן והועתק", share: "שיתוף", copied: "הקישור הועתק", orderLabel: "בסדר הזה", sortAz: "מיון א–ת", moveUp: "הזזת {{title}} למעלה", moveDown: "הזזת {{title}} למטה", fromSketch: "עם {{title}}", audioOnly: "שמע בלבד", part: { takes: "טייקים", lyrics: "מילים", chart: "אקורדים", notes: "הערות", marks: "סימונים", layers: "שכבות" } },
+  sendSheet: { leftOut_one: "טייק אחד לא נכלל: הקובץ שלו חסר", leftOut_two: "שני טייקים לא נכללו: הקבצים חסרים", leftOut_other: "{{count}} טייקים לא נכללו: הקבצים חסרים", title: "SongNook Send", titleLabel: "כותרת", fromLabel: "מאת", fromPlaceholder: "שם", noteLabel: "הערה", notePlaceholder: "לדוגמה: קודם ללמוד את השיר השני…", seal: "קבלת קישור", sealing: "חותמים", sealingDots: "חותמים…", sealingHint: "אפשר להחליק מטה ולהמשיך. הקישור ימתין למטה.", packing: "אורזים", packingOf: "אורזים {{index}} מתוך {{count}}", uploading: "מעלים", hide: "הסתרה", tryAgain: "ניסיון חוזר", readyPill: "הקישור מוכן · הקישו לשיתוף", failedPill: "השליחה נכשלה · הקישו לנסות שוב", oneAtATime: "חבילה אחת בכל פעם", bytesOf: "{{sent}} מתוך {{total}}", timeLeft: "נותרו {{eta}}", openSeal: "פתיחה", expiryHint: "כל מי שיש לו את הקישור יוכל להוריד במשך 7 ימים.", sealedHint: "רק מי שיש לו את הקישור יכול לפתוח, אפילו לא SongNook.", ready: "הקישור מוכן והועתק", share: "שיתוף", copied: "הקישור הועתק", orderLabel: "בסדר הזה", sortAz: "מיון א–ת", moveUp: "הזזת {{title}} למעלה", moveDown: "הזזת {{title}} למטה", fromSketch: "עם {{title}}", audioOnly: "שמע בלבד", part: { takes: "טייקים", lyrics: "מילים", chart: "אקורדים", notes: "הערות", photo: "תמונה", marks: "סימונים", layers: "שכבות" } },
   shareLink: {
     unsendableTitle_one: "אי אפשר לשלוח את הקובץ", unsendableTitle_two: "אי אפשר לשלוח את הקבצים", unsendableTitle_other: "אי אפשר לשלוח את הקבצים",
     unsendableBody: "אי אפשר לשלוח את {{names}} בקישור. שתפו כקובץ במקום.",
@@ -2032,6 +2033,7 @@ export const he = {
   archiveWarning: {
     missingClipAudio: "חסר שמע עבור {{name}}.",
     missingSourceAudio: "חסר שמע המקור של {{name}}.",
+    missingPhoto: "חסרה התמונה של {{name}}.",
     missingPrimaryTake: "חסר הטייק הראשי של {{name}}.",
     missingOverdubMix: "חסר מיקס השכבות של {{name}}.",
     missingOverdubStem: "חסרה השכבה {{stem}} של {{name}}.",

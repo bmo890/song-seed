@@ -1,6 +1,6 @@
 import type { PersistedAppStore } from "../state/storeTypes";
 import { DrRestoreError } from "./disasterRecoveryErrors";
-import type { ClipOverdubState, ClipVersion, Workspace } from "../types";
+import type { ClipOverdubState, ClipVersion, IdeaPhoto, Workspace } from "../types";
 import type {
     DrBackupFileRecord,
     DrBackupManifest,
@@ -89,6 +89,7 @@ const MEDIA_KINDS = new Set<DrMediaKind>([
     "overdub-stem",
     "overdub-mix",
     "workspace-archive",
+    "idea-photo",
     "waveform-sidecar",
 ]);
 
@@ -310,6 +311,16 @@ function rewriteClip(
     };
 }
 
+/** The photo at its restored place; a photo the backup lacks is simply not there. */
+function rewritePhoto(
+    photo: IdeaPhoto | undefined,
+    optionalDestination: (uri: string | undefined) => string | undefined
+): IdeaPhoto | undefined {
+    const uri = optionalDestination(photo?.uri);
+    if (!photo || !uri) return undefined;
+    return { ...photo, uri, thumbUri: optionalDestination(photo.thumbUri) ?? uri };
+}
+
 export function prepareDisasterRecoverySnapshot(
     value: unknown,
     manifest: DrBackupManifest,
@@ -423,7 +434,7 @@ export function prepareDisasterRecoverySnapshot(
                         index === 0 ? { ...clip, isPrimary: true } : clip
                     );
                 }
-                return { ...idea, clips };
+                return { ...idea, clips, photo: rewritePhoto(idea.photo, optionalDestination) };
             }),
         });
     }

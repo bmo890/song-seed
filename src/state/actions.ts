@@ -2,6 +2,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import { recoverStrandedDraftIdeas, revertDraftToClipIdea } from "../domain/draftRecovery";
 import {
     IdeaStatus,
+    IdeaPhoto,
     SongIdea,
     ClipVersion,
     Workspace,
@@ -43,6 +44,7 @@ import type { DeletedItem, Note } from "../types";
 import {
     collectManagedClipAudioUris,
     collectManagedIdeaAudioUris,
+    collectManagedIdeaPhotoUris,
     deleteManagedArchiveUri,
     deleteManagedAudioUris,
     filterUnreferencedManagedAudioUris,
@@ -72,6 +74,7 @@ import {
 import { authorizeIntentionalEmptyStateWrite } from "../services/stateIntegrity";
 import { i18n } from "../i18n";
 import { rehomeCompilations, relocateActivityEvents, relocatePlaylists } from "./relocationMetadata";
+import { photoAfterGathering } from "../domain/ideaPhoto";
 import { locateCollection, locateIdea } from "../domain/itemLocator";
 import { finishedAtFor } from "../domain/howYouWrite";
 import { writableWorkspaces } from "../domain/workspaceVisibility";
@@ -678,6 +681,7 @@ function createStandaloneClipIdeaFromMove(source: ClipTransferSource, collection
         completionPct: 0,
         kind: "clip",
         collectionId,
+        photo: standaloneIdea?.photo,
         createdAt: standaloneIdea?.createdAt ?? clip.createdAt,
         importedAt: standaloneIdea?.importedAt ?? clip.importedAt,
         sourceCreatedAt: standaloneIdea?.sourceCreatedAt ?? clip.sourceCreatedAt,
@@ -699,6 +703,7 @@ function createStandaloneClipIdeaFromCopy(source: ClipTransferSource, collection
         completionPct: 0,
         kind: "clip",
         collectionId,
+        photo: standaloneIdea?.photo,
         createdAt: now,
         importedAt: standaloneIdea?.importedAt ?? clip.importedAt,
         sourceCreatedAt: standaloneIdea?.sourceCreatedAt ?? clip.sourceCreatedAt,
@@ -2810,6 +2815,25 @@ export const appActions = {
      * is removed. Nothing is deleted from disk. Founder, 2026-10-12: deleting
      * a sketch should offer this beside "delete everything".
      */
+    /**
+     * Give an idea its photo, change it, or (undefined) take it off. A photo is not work
+     * on the music: the idea keeps its date. The files it leaves go to the trash once
+     * the change is durable. False when the idea is gone or read-only; the caller then
+     * throws the new files away.
+     */
+    setIdeaPhoto: (ideaId: string, photo: IdeaPhoto | undefined): boolean => {
+        const state = useStore.getState();
+        const found = locateIdea(state.workspaces, ideaId);
+        if (!found) return false;
+        const dropped = collectManagedIdeaPhotoUris(found.idea);
+        const written = state.updateIdeas(
+            (prev) => prev.map((idea) => (idea.id === ideaId ? { ...idea, photo } : idea)),
+            { preserveActivity: true, workspaceId: found.workspace.id }
+        );
+        if (written) trashFilesNoLongerUsed(dropped, "photo changed");
+        return written;
+    },
+
     dissolveSketch: (ideaId: string): string[] => {
         const state = useStore.getState();
         const workspace = state.workspaces.find((w) => w.ideas.some((i) => i.id === ideaId));
@@ -2822,6 +2846,9 @@ export const appActions = {
         const released = sketch.clips.map((clip) =>
             createStandaloneClipIdeaFromMove({ clip, sourceIdea: sketch }, sketch.collectionId)
         );
+        // A saved sketch's photo waits in Recently deleted with its frame; a draft leaves
+        // no record, so its photo stays with the first clip.
+        if (sketch.isDraft && sketch.photo && released[0]) released[0].photo = sketch.photo;
         const clipRelocations = released.map((idea) =>
             buildClipRelocation(idea.clips[0]!, idea, workspace.id)
         );
@@ -3063,11 +3090,14 @@ export const appActions = {
                 ...base.clips.map((clip) => ({ ...clip, isPrimary: false })),
             ],
             lyrics: createEmptyProjectLyrics(),
+            photo: photoAfterGathering(base.photo, [added]),
         };
-        return state.updateIdeas(
+        const written = state.updateIdeas(
             (prev) => prev.filter((idea) => idea.id !== newIdeaId).map((idea) => (idea.id === listenedIdeaId ? joined : idea)),
             { workspaceId: workspace.id }
         );
+        if (written) trashFilesNoLongerUsed(collectManagedIdeaPhotoUris(added), "take joined");
+        return written;
     },
 
     /** Undo of saveRecordedClipAsSketch: the sketch goes back to the loose clip it was.
@@ -3546,6 +3576,10 @@ export const appActions = {
 
         if (clipSources.length === 0) return [];
 
+        // Loose clips joining the sketch bring their photo if it has none of its own.
+        const arrivingClipIdeas = clipSources.flatMap(({ sourceIdea }) =>
+            sourceIdea?.kind === "clip" ? [sourceIdea] : []
+        );
         const sourceClipIds = clipSources.map((source) => source.clip.id);
         const targetExistingClipIds = new Set(targetIdeaSnapshot.clips.map((clip) => clip.id));
 
@@ -3586,7 +3620,12 @@ export const appActions = {
                             });
 
                             // Takes arriving is work on the sketch.
-                            return { ...idea, clips: [...nextCopiedClips, ...idea.clips], lastActivityAt: Date.now() };
+                            return {
+                                ...idea,
+                                clips: [...nextCopiedClips, ...idea.clips],
+                                photo: photoAfterGathering(idea.photo, arrivingClipIdeas),
+                                lastActivityAt: Date.now(),
+                            };
                         }),
                     });
                 }),
@@ -3669,7 +3708,12 @@ export const appActions = {
                             return clip;
                         });
 
-                        return { ...idea, clips: [...nextMovedClips, ...idea.clips], lastActivityAt: Date.now() };
+                        return {
+                            ...idea,
+                            clips: [...nextMovedClips, ...idea.clips],
+                            photo: photoAfterGathering(idea.photo, arrivingClipIdeas),
+                            lastActivityAt: Date.now(),
+                        };
                     });
                 }
 
@@ -3687,6 +3731,9 @@ export const appActions = {
                 clips: clipRelocations,
             }),
         }));
+
+        // A sketch holds one photo: what it didn't take on goes with the cards that left.
+        trashFilesNoLongerUsed(arrivingClipIdeas.flatMap(collectManagedIdeaPhotoUris), "clips joined a sketch");
 
         state.setClipClipboard(null);
         return movedClips.map((clip) => clip.id);

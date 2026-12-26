@@ -548,6 +548,7 @@ export const es = {
     keep: "Conservar",
     sessionUndone: "Sesión deshecha",
   },
+  ideaPhoto: { add: "Añadir foto", photo: "Foto", change: "Cambiar", remove: "Quitar", added: "Foto añadida", removed: "Foto quitada", missing: "Falta el archivo de la foto", failed: "No se pudo añadir la foto", failedBody: "Esta imagen no se puede leer. Prueba con otra." },
   howYouWrite: {
     title: "Cómo escribes",
     from_one: "De {{count}} idea desde {{date}}",
@@ -980,7 +981,7 @@ export const es = {
       missingPrimary: "falta la toma principal",
       multiplePrimary: "varias tomas principales",
       danglingPlaylistItem: "entrada de playlist rota",
-      missingFile: "archivo de audio faltante",
+      missingFile: "archivo de audio faltante", missingPhoto: "archivo de foto faltante",
       orphanFile: "archivo de audio huérfano",
     },
   },
@@ -3581,7 +3582,7 @@ export const es = {
     sortAz: "Ordenar A–Z",
     moveUp: "Subir {{title}}",
     moveDown: "Bajar {{title}}",
-    fromSketch: "Con {{title}}", audioOnly: "Solo audio", part: { takes: "Tomas", lyrics: "Letra", chart: "Cifrado", notes: "Notas", marks: "Marcas", layers: "Capas" }
+    fromSketch: "Con {{title}}", audioOnly: "Solo audio", part: { takes: "Tomas", lyrics: "Letra", chart: "Cifrado", notes: "Notas", photo: "Foto", marks: "Marcas", layers: "Capas" }
   },
   shareLink: {
     unsendableTitle_one: "No se puede enviar este archivo",
@@ -3995,6 +3996,7 @@ export const es = {
   archiveWarning: {
     missingClipAudio: "Falta el audio del clip de {{name}}.",
     missingSourceAudio: "Falta el audio de origen de {{name}}.",
+    missingPhoto: "Falta la foto de {{name}}.",
     missingPrimaryTake: "Falta la toma principal de {{name}}.",
     missingOverdubMix: "Falta la mezcla de capas de {{name}}.",
     missingOverdubStem: "Falta la capa {{stem}} de {{name}}.",

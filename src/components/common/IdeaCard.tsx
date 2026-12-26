@@ -8,12 +8,16 @@ import { NowPlayingIndicator } from "./NowPlayingIndicator";
 import { WaveformStrip } from "./WaveformStrip";
 import { ScrubBar } from "./ScrubBar";
 import { IconButton } from "./IconButton";
+import { IdeaPhotoThumb, useShownPhoto } from "./IdeaPhotoThumb";
 import { UserText } from "../../i18n";
 import type { InlinePlayerClock } from "../../types";
 
 /** The play triangle's optical centring: its weight sits left, so it moves right
  *  by 2 pt. Physical, because the glyph itself never mirrors. */
 const PLAY_NUDGE = { marginLeft: 2 };
+
+/** The photo on a card: as tall as a two-line card's words, so it never grows the card. */
+const CARD_PHOTO_SIZE = 52;
 
 /** Renders title text with optional search-needle highlighting */
 function HighlightedText({
@@ -131,6 +135,9 @@ export type IdeaCardProps = {
     /** Called when the play/pause button is pressed */
     onPressLead: () => void;
     onLongPressLead?: () => void;
+    /** The idea's photo, small copy: it sits behind the play glyph, straight and
+     *  centred. The full card only; a dense row stays one line of words. */
+    photoUri?: string | null;
     /** Extra element in the lead column (e.g. stop button when inline active) */
     leadAccessory?: ReactNode;
 
@@ -247,6 +254,7 @@ export function IdeaCard({
     durationLabel,
     onPressLead,
     onLongPressLead,
+    photoUri,
     leadAccessory,
     onPress,
     onLongPress,
@@ -278,6 +286,7 @@ export function IdeaCard({
     inlinePlayerContent,
 }: IdeaCardProps) {
     const { t } = useTranslation();
+    const photo = useShownPhoto(photoUri);
     // The strip is the inline player only when the caller wired the new props;
     // otherwise (InlineIdeaCard et al.) the legacy slider row still renders.
     const stripIsInlinePlayer = inlineActive && onInlineScrub != null;
@@ -511,7 +520,7 @@ export function IdeaCard({
 
             <View style={styles.ideasListCardRow}>
                 {/* Lead column: bare play/pause glyph + optional accessory */}
-                <View style={styles.ideaCardLeadCol}>
+                <View style={[styles.ideaCardLeadCol, photo.shown ? styles.ideaCardLeadColPhoto : null]}>
                     <Pressable
                         style={({ pressed }) => [
                             styles.ideasInlinePlayBtn,
@@ -530,12 +539,30 @@ export function IdeaCard({
                         accessibilityLabel={leadA11yLabel}
                         disabled={!canPlay}
                     >
-                        <Ionicons
-                            name={leadShowsPause ? "pause" : "play"}
-                            size={18}
-                            color={!canPlay ? colors.textMuted : colors.textStrong}
-                            style={leadShowsPause ? undefined : PLAY_NUDGE}
-                        />
+                        {photo.shown ? (
+                            <View style={styles.ideaCardPhoto}>
+                                <IdeaPhotoThumb
+                                    uri={photo.shown}
+                                    size={CARD_PHOTO_SIZE}
+                                    onMissing={photo.onMissing}
+                                />
+                                <View style={styles.ideaCardPhotoDisc}>
+                                    <Ionicons
+                                        name={leadShowsPause ? "pause" : "play"}
+                                        size={15}
+                                        color={!canPlay ? colors.textMuted : colors.textStrong}
+                                        style={leadShowsPause ? undefined : PLAY_NUDGE}
+                                    />
+                                </View>
+                            </View>
+                        ) : (
+                            <Ionicons
+                                name={leadShowsPause ? "pause" : "play"}
+                                size={18}
+                                color={!canPlay ? colors.textMuted : colors.textStrong}
+                                style={leadShowsPause ? undefined : PLAY_NUDGE}
+                            />
+                        )}
                     </Pressable>
                     {leadAccessory ?? null}
                 </View>

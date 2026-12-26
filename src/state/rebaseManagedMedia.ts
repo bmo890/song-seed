@@ -1,11 +1,11 @@
-import type { ClipOverdubState, ClipVersion, DeletedItem, SongIdea, Workspace } from "../types";
+import type { ClipOverdubState, ClipVersion, DeletedItem, IdeaPhoto, SongIdea, Workspace } from "../types";
 import { rebaseManagedUri, toRelativeManagedPath } from "../services/storagePaths";
 
 /** Transforms a single managed audio URI. Returning the same string leaves it unchanged. */
 type UriMapper = <T extends string | undefined | null>(uri: T) => T;
 
 /**
- * Applies `mapUri` to every managed audio reference in the library — clip `audioUri`,
+ * Applies `mapUri` to every managed media reference in the library — an idea's photo, clip `audioUri`,
  * `sourceAudioUri`, overdub `renderedMixUri`, and each overdub stem's `audioUri` — and
  * only reallocates objects along paths whose URIs actually changed (so it's a cheap no-op
  * when nothing moves). Shared by hydration rebasing and backup relativization.
@@ -49,8 +49,15 @@ function mapIdeaManagedMedia(idea: SongIdea, mapUri: UriMapper): SongIdea {
         if (nextClip !== clip) clipsChanged = true;
         return nextClip;
     });
-    if (!clipsChanged) return idea;
-    return { ...idea, clips: nextClips };
+    const photo = idea.photo ? mapPhotoManagedMedia(idea.photo, mapUri) : idea.photo;
+    if (!clipsChanged && photo === idea.photo) return idea;
+    return { ...idea, clips: clipsChanged ? nextClips : idea.clips, ...(photo ? { photo } : null) };
+}
+
+function mapPhotoManagedMedia(photo: IdeaPhoto, mapUri: UriMapper): IdeaPhoto {
+    const uri = mapUri(photo.uri);
+    const thumbUri = mapUri(photo.thumbUri);
+    return uri === photo.uri && thumbUri === photo.thumbUri ? photo : { ...photo, uri, thumbUri };
 }
 
 function mapClipManagedMedia(clip: ClipVersion, mapUri: UriMapper): ClipVersion {

@@ -9,6 +9,7 @@ import { i18n } from "../i18n/instance";
 export type ArchiveWarningCode =
     | "missingClipAudio"
     | "missingSourceAudio"
+    | "missingPhoto"
     | "missingPrimaryTake"
     | "missingOverdubMix"
     | "missingOverdubStem"

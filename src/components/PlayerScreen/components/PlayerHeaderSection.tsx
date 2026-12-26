@@ -3,9 +3,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { GestureDetector, type PanGesture } from "react-native-gesture-handler";
 import type { SharedValue } from "react-native-reanimated";
 import { IconButton } from "../../common/IconButton";
+import { IdeaPhotoThumb, useShownPhoto } from "../../common/IdeaPhotoThumb";
+import { Press } from "../../common/Press";
 import { LiveTimeReadout } from "../../common/LiveTimeReadout";
 import { formatClipDate } from "../../../utils";
-import { colors } from "../../../design/tokens";
+import { colors, spacing } from "../../../design/tokens";
 import { playerScreenStyles } from "../styles";
 import { useTranslation } from "react-i18next";
 
@@ -14,6 +16,9 @@ type PlayerHeaderSectionProps = {
   projectTitle?: string | null;
   createdAt: number;
   overdubLayerCount?: number;
+  /** The idea's photo, small copy, and the sheet that shows it whole. */
+  photoUri?: string | null;
+  onOpenPhoto: () => void;
   /** The reel's playhead (0..1) and duration, read on the UI thread so the
    *  readout follows a drag live instead of waiting for the seek to land. */
   sharedProgress: SharedValue<number>;
@@ -35,6 +40,8 @@ export function PlayerHeaderSection({
   projectTitle,
   createdAt,
   overdubLayerCount = 0,
+  photoUri,
+  onOpenPhoto,
   sharedProgress,
   sharedDurationMs,
   displayDuration,
@@ -44,6 +51,7 @@ export function PlayerHeaderSection({
   onOverflow,
 }: PlayerHeaderSectionProps) {
   const { t } = useTranslation();
+  const photo = useShownPhoto(photoUri);
   const grabber = (
     <Pressable
       style={grabberStyles.grabberRow}
@@ -92,7 +100,13 @@ export function PlayerHeaderSection({
     <GestureDetector gesture={dragGesture}>
       <View style={playerScreenStyles.headerBlock}>
         {grabber}
-      <View style={playerScreenStyles.titleBlock}>
+      <View style={photo.shown ? artStyles.row : null}>
+      {photo.shown ? (
+        <Press onPress={onOpenPhoto} accessibilityRole="imagebutton" accessibilityLabel={t("ideaPhoto.photo")} testID="player-photo">
+          <IdeaPhotoThumb uri={photo.shown} size={PLAYER_PHOTO_SIZE} onMissing={photo.onMissing} />
+        </Press>
+      ) : null}
+      <View style={[playerScreenStyles.titleBlock, photo.shown ? artStyles.words : null]}>
         <View style={playerScreenStyles.titleRow}>
           <Text style={[playerScreenStyles.title, playerScreenStyles.titleFlex]}>
             {clipTitle}
@@ -125,9 +139,25 @@ export function PlayerHeaderSection({
         </View>
       </View>
       </View>
+      </View>
     </GestureDetector>
   );
 }
+
+/** The title and its meta line: the art never moves the reel down. */
+const PLAYER_PHOTO_SIZE = 52;
+
+const artStyles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  words: {
+    flex: 1,
+    minWidth: 0,
+  },
+});
 
 const grabberStyles = StyleSheet.create({
   grabberRow: {

@@ -6,6 +6,8 @@ import Animated, { FadeInDown, FadeOut, runOnJS, withTiming } from "react-native
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { QUEUE_SHEET_COLLAPSED_HEIGHT, QueuePanel } from "./QueuePanel";
 import { BottomSheet } from "./common/BottomSheet";
+import { IdeaPhotoThumb, useShownPhoto } from "./common/IdeaPhotoThumb";
+import { Press } from "./common/Press";
 import { CloseButton } from "./common/CloseButton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRecordingDisplayElapsed } from "../hooks/useRecordingDisplayElapsed";
@@ -59,6 +61,9 @@ type PlaybackDockState = {
  * recording pill is shown — the dock renders nothing on the recorder route,
  * where the screen runs its own clock (2026-09-30).
  */
+/** As tall as the title and its context line. */
+const DOCK_PHOTO_SIZE = 36;
+
 const DockRecordingClock = memo(function DockRecordingClock({
   durationMs,
   isRecording,
@@ -256,9 +261,11 @@ export function GlobalMediaDock({
         idea.kind === "project"
           ? [idea.title, collectionTitle].filter(Boolean).join(" · ")
           : collectionTitle ?? idea.title;
-      return { ideaId: idea.id, clipId: clip.id, title: clip.title, subtitle, durationMs: clip.durationMs || 0 };
+      return { ideaId: idea.id, clipId: clip.id, title: clip.title, subtitle, durationMs: clip.durationMs || 0, photoUri: idea.photo?.thumbUri ?? null };
     })
   );
+
+  const dockPhoto = useShownPhoto(dockLabels?.photoUri);
 
   // The dock only represents the durable full-player queue/session. Clip-card
   // preview playback is separate and does not take over the dock UI.
@@ -466,6 +473,12 @@ export function GlobalMediaDock({
             ) : null}
           </View>
 
+          {dockPhoto.shown ? (
+            // The title beside it says the same thing out loud; this is the same door.
+            <Press onPress={openFullPlayer} accessible={false} importantForAccessibility="no-hide-descendants">
+              <IdeaPhotoThumb uri={dockPhoto.shown} size={DOCK_PHOTO_SIZE} onMissing={dockPhoto.onMissing} />
+            </Press>
+          ) : null}
           <Pressable
             style={[styles.miniMediaDockTitlePress, isPreviewingClip ? { opacity: 0.45 } : null]}
             onPress={() => {

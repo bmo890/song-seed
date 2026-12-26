@@ -9,6 +9,7 @@ import {
     type StoredZipIndex,
 } from "./storedZipArchive";
 import { normalizeWorkspaces } from "../state/dataSlice";
+import { ideaPhotoUris } from "../domain/ideaPhoto";
 import { collectClipAudioUris } from "./managedMedia";
 import {
     getArchiveFileExtension,
@@ -107,12 +108,12 @@ async function collectWorkspaceMediaFiles(workspace: Workspace) {
     const seenUris = new Set<string>();
 
     for (const idea of workspace.ideas) {
-        for (const clip of idea.clips) {
-            // Every file-backed URI the clip references — master + source take,
-            // overdub layer recordings, and the rendered mix. Anything skipped
-            // here would survive on disk unpacked, silently voiding the archive's
-            // "complete copy" promise.
-            for (const liveUri of collectClipAudioUris(clip)) {
+        // Every file-backed URI the idea references: its photo, then for each clip the
+        // master + source take, overdub layer recordings, and the rendered mix. Anything
+        // skipped here would survive on disk unpacked, silently voiding the archive's
+        // "complete copy" promise.
+        for (const holderUris of [ideaPhotoUris(idea), ...idea.clips.map(collectClipAudioUris)]) {
+            for (const liveUri of holderUris) {
                 if (seenUris.has(liveUri) || liveUri.startsWith("blob:")) {
                     continue;
                 }
@@ -180,6 +181,7 @@ function stripWorkspaceMedia(workspace: Workspace, archiveState: WorkspaceArchiv
         archiveState,
         ideas: workspace.ideas.map((idea) => ({
             ...idea,
+            photo: undefined,
             clips: idea.clips.map(stripClipMedia),
         })),
     };

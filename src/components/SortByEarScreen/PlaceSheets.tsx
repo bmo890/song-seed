@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-n
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import { colors, spacing, text as textTokens } from "../../design/tokens";
+import { buildClipLineages } from "../../domain/clipGraph";
 import { buildSaveDestinations, type SaveDestination } from "../../domain/collectionManagement";
 import { getHierarchyIconName } from "../../domain/hierarchy";
 import { writableWorkspaces } from "../../domain/workspaceVisibility";
@@ -263,7 +264,7 @@ export function PickSketchSheet({
             title={sketch.title}
             serifTitle={!isIdeaTitleAutoNamed(sketch)}
             meta={[
-              t("brand.takeCount", { count: sketch.clips.length }),
+              t("brand.takeCount", { count: buildClipLineages(sketch.clips).length }),
               sketch.status !== "clip" ? t(`stages.${sketch.status}`) : null,
             ]
               .filter(Boolean)

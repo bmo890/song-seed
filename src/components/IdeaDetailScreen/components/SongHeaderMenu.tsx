@@ -1,3 +1,4 @@
+import { openIdeaPhoto } from "../../../services/ideaPhotoActions";
 import { deleteWithUndo } from "../../common/deleteFeedback";
 import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -102,6 +103,17 @@ export function SongHeaderMenu() {
               // Same step the other two sketch entry points take: name and
               // stage it now, while the intent is fresh (2026-09-10).
               screen.setIsEditMode(true);
+            }}
+          />
+        ) : null}
+        {!isNewProjectDraft && (!screen.isReadOnly || selectedIdea.photo) ? (
+          <PopoverMenuRow
+            testID="song-menu-photo"
+            icon="image-outline"
+            label={t(selectedIdea.photo ? "ideaPhoto.photo" : "ideaPhoto.add")}
+            onPress={() => {
+              close();
+              openIdeaPhoto(selectedIdea.id);
             }}
           />
         ) : null}

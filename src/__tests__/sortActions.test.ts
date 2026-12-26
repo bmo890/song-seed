@@ -19,6 +19,7 @@ jest.mock("../services/managedMedia", () => ({
 }));
 
 import { addIdeaToSketch, fileIdea, letIdeaGo, restoreNameAndTags, shelveIdea } from "../services/sortActions";
+import { appActions } from "../state/actions";
 import { useShelfStore } from "../state/useShelfStore";
 import { useStore } from "../state/useStore";
 import type { SongIdea } from "../types";
@@ -159,5 +160,20 @@ describe("Sort by ear, on the library", () => {
     restoreNameAndTags(arrival);
     expect(find("porch")!.idea).toMatchObject({ title: "porch", lastActivityAt: OLD });
     expect(find("porch")!.idea.clips[0]!.tags ?? []).toEqual([]);
+  });
+
+  it("a clip's photo goes to a sketch without one, and comes back with Undo", async () => {
+    const photo = { uri: "file:///docs/songnook/audio/photos/porch.jpg", thumbUri: "file:///docs/songnook/audio/photos/porch-small.jpg", addedAt: 1 };
+    expect(appActions.setIdeaPhoto("porch", photo)).toBe(true);
+    // A photo is not work on the music: the idea keeps its date.
+    expect(find("porch")?.idea).toMatchObject({ photo, lastActivityAt: OLD });
+    const revert = await addIdeaToSketch("porch", "harbour");
+    expect(find("harbour")?.idea.photo).toEqual(photo);
+    await revert?.();
+    expect(find("porch")?.idea.photo).toEqual(photo);
+    expect(find("harbour")?.idea.photo).toBeUndefined();
+    expect(appActions.setIdeaPhoto("porch", undefined)).toBe(true);
+    expect(find("porch")?.idea.photo).toBeUndefined();
+    expect(appActions.setIdeaPhoto("gone", photo)).toBe(false);
   });
 });

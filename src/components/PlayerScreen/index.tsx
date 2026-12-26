@@ -40,6 +40,7 @@ import { appActions } from "../../state/actions";
 import { saveClipTextEdits } from "../../state/clipTextEdits";
 import { layerAffordances } from "../../domain/layerAffordances";
 import { useStore } from "../../state/useStore";
+import { openIdeaPhoto } from "../../services/ideaPhotoActions";
 import { isPlaybackNearEnd } from "../../services/transportPlayback";
 import { PlayerTimeline } from "./components/PlayerTimeline";
 import { PlayerHeaderSection } from "./components/PlayerHeaderSection";
@@ -1694,6 +1695,8 @@ function PlayerScreenInner({
             projectTitle={playerIdea.kind === "project" ? playerIdea.title : null}
             createdAt={playerClip.createdAt}
             overdubLayerCount={data.clipOverdubStemCount}
+            photoUri={playerIdea.photo?.thumbUri}
+            onOpenPhoto={() => openIdeaPhoto(playerIdea.id)}
             sharedProgress={timelineAudioProgress}
             sharedDurationMs={transportClock.sharedDurationMs}
             displayDuration={effectivePlayerDuration}

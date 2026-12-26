@@ -515,6 +515,7 @@ export const de = {
     keep: "Behalten",
     sessionUndone: "Sitzung rückgängig gemacht",
   },
+  ideaPhoto: { add: "Foto hinzufügen", photo: "Foto", change: "Ändern", remove: "Entfernen", added: "Foto hinzugefügt", removed: "Foto entfernt", missing: "Fotodatei fehlt", failed: "Foto nicht hinzugefügt", failedBody: "Dieses Bild lässt sich nicht lesen. Versuch ein anderes." },
   howYouWrite: {
     title: "Wie du schreibst",
     from_one: "Aus {{count}} Idee seit {{date}}",
@@ -926,7 +927,7 @@ export const de = {
       missingPrimary: "fehlender Haupt-Take",
       multiplePrimary: "mehrere Haupt-Takes",
       danglingPlaylistItem: "defekter Playlist-Eintrag",
-      missingFile: "fehlende Audiodatei",
+      missingFile: "fehlende Audiodatei", missingPhoto: "fehlende Fotodatei",
       orphanFile: "verwaiste Audiodatei",
     },
   },
@@ -3442,7 +3443,7 @@ export const de = {
     sortAz: "A–Z sortieren",
     moveUp: "{{title}} nach oben",
     moveDown: "{{title}} nach unten",
-    fromSketch: "Mit {{title}}", audioOnly: "Nur Audio", part: { takes: "Takes", lyrics: "Text", chart: "Akkordblatt", notes: "Notizen", marks: "Markierungen", layers: "Spuren" }
+    fromSketch: "Mit {{title}}", audioOnly: "Nur Audio", part: { takes: "Takes", lyrics: "Text", chart: "Akkordblatt", notes: "Notizen", photo: "Foto", marks: "Markierungen", layers: "Spuren" }
   },
   shareLink: {
     unsendableTitle_one: "Diese Datei lässt sich nicht senden",
@@ -3838,6 +3839,7 @@ export const de = {
   archiveWarning: {
     missingClipAudio: "Clip-Audio fehlt für {{name}}.",
     missingSourceAudio: "Quell-Audio fehlt für {{name}}.",
+    missingPhoto: "Foto fehlt für {{name}}.",
     missingPrimaryTake: "Haupt-Take fehlt für {{name}}.",
     missingOverdubMix: "Spur-Mix fehlt für {{name}}.",
     missingOverdubStem: "Spur {{stem}} fehlt für {{name}}.",

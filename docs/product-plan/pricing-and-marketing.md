@@ -417,3 +417,6 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
   page's closing line ("Also with Pro: Sort by ear and Export for DAW."), five languages.
   Free with the same batch: All ideas, Group by, Unheard in Revisit. The Table (a canvas of
   loose piles) will be Pro too, and waits until the rest of the batch is done.
+- 2026-12-26 — **A photo per idea and How you write are free.** Neither was named Pro in the
+  approved plan (only Sort by ear and The Table were), so they ship free; the founder can
+  still choose otherwise before release.

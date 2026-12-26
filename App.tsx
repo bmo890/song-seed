@@ -151,6 +151,7 @@ import { ActionMenuHost } from "./src/components/common/SelectionActionSheet";
 import { AppErrorBoundary } from "./src/components/common/AppErrorBoundary";
 import { ToastHost } from "./src/components/common/ToastHost";
 import { SendJobHost, SendLinkHost } from "./src/components/common/SendLinkSheet";
+import { IdeaPhotoHost } from "./src/components/common/IdeaPhotoSheet";
 import { ReceivedParcelHost } from "./src/components/common/ReceivedParcelSheet";
 import { ProUpsellHost } from "./src/components/common/ProUpsellSheet";
 import { FeedbackHost } from "./src/components/common/FeedbackSheet";
@@ -1330,6 +1331,8 @@ function AppContent() {
         <SendLinkHost />
         {/* A received parcel's front door — every road into a package opens it. */}
         <ReceivedParcelHost />
+        {/* An idea's photo, whole: the player, a sketch's page and its menu open it. */}
+        <IdeaPhotoHost />
       </NavigationContainer>
       <RestoreRestartGate />
       <WelcomeGate />

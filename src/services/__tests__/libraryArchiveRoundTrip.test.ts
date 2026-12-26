@@ -142,6 +142,21 @@ jest.mock("../zipArchive", () => ({
     },
 }));
 
+// Skia can't run here: the photo's two files are the packed bytes, and "broken" is a
+// picture that won't decode.
+jest.mock("../ideaPhotos", () => ({
+    makeIdeaPhoto: async (source: string, ideaId: string) => {
+        const bytes = mockFiles.get(source);
+        if (!bytes || Buffer.from(bytes).toString("utf8") === "broken") throw new Error("not a photo");
+        const uri = `file:///doc/songnook/audio/photos/${ideaId}.jpg`;
+        const thumbUri = `file:///doc/songnook/audio/photos/${ideaId}-small.jpg`;
+        mockFiles.set(uri, bytes);
+        mockFiles.set(thumbUri, bytes);
+        return { uri, thumbUri, addedAt: 1 };
+    },
+    discardPhotoFiles: async (uris: string[]) => uris.forEach((uri) => mockFiles.delete(uri)),
+}));
+
 jest.mock("../../../modules/songnook-file-io", () => ({
     isSongNookFileIOAvailable: () => false,
     isNativeZipAvailable: () => false,
@@ -409,6 +424,67 @@ async function exportThenImport(preserveAllMetadata: boolean, overrides?: { incl
     const [workspace] = normalizeWorkspaces(merge.importedWorkspaces);
     return { parsed, workspace, merge };
 }
+
+describe("an idea's photo in an archive", () => {
+    const photoOf = (name: string) => ({
+        uri: `file:///doc/songnook/audio/photos/${name}.jpg`,
+        thumbUri: `file:///doc/songnook/audio/photos/${name}-small.jpg`,
+        addedAt: 1,
+    });
+    async function sendWithPhotos(preserveAllMetadata: boolean) {
+        const { workspaces } = buildLibrary();
+        workspaces[0]!.ideas[0]!.photo = photoOf("sketch");
+        workspaces[0]!.ideas[1]!.photo = photoOf("loose");
+        const prepared = await prepareLibraryExportArchive({
+            workspaces,
+            notes: [],
+            format: "songnook-archive",
+            scope: { workspaceIds: ["ws-1"], collectionIds: [] },
+            options: {
+                includeFullSongHistory: true,
+                includeNotes: true,
+                includeLyrics: true,
+                includeHiddenItems: true,
+                preserveAllMetadata,
+            },
+        });
+        const parsed = await readSongNookArchive(prepared.archiveUri, "archive.zip");
+        const merge = await materializeSongNookArchiveMerge(parsed, [], null);
+        const [workspace] = normalizeWorkspaces(merge.importedWorkspaces);
+        const byKind = (kind: string) => workspace!.ideas.find((idea) => idea.kind === kind)!;
+        return { merge, sketch: byKind("project"), loose: byKind("clip") };
+    }
+    const text = (uri: string) => Buffer.from(mockFiles.get(uri)!).toString("utf8");
+
+    it("travels with a sketch and with a loose clip, as files of its own", async () => {
+        mockFiles.set(photoOf("sketch").uri, utf8("napkin"));
+        mockFiles.set(photoOf("loose").uri, utf8("rehearsal room"));
+        const { merge, sketch, loose } = await sendWithPhotos(true);
+        expect(text(sketch.photo!.uri)).toBe("napkin");
+        expect(text(loose.photo!.uri)).toBe("rehearsal room");
+        expect(sketch.photo!.uri).not.toBe(photoOf("sketch").uri);
+        expect(merge.warnings).toEqual([]);
+        expect([...mockFiles.keys()].filter((uri) => uri.includes("incoming-photo"))).toEqual([]);
+    });
+
+    it("that can't be read is left out with a word, and the idea still arrives", async () => {
+        mockFiles.set(photoOf("sketch").uri, utf8("broken"));
+        mockFiles.set(photoOf("loose").uri, utf8("rehearsal room"));
+        const { merge, sketch, loose } = await sendWithPhotos(true);
+        expect(sketch.photo).toBeUndefined();
+        expect(sketch.clips).toHaveLength(3);
+        expect(loose.photo).toBeDefined();
+        expect(merge.warnings).toContainEqual({ code: "missingPhoto", params: { name: "My Song" } });
+    });
+
+    it("stays home from an archive that carries only the basics", async () => {
+        mockFiles.set(photoOf("sketch").uri, utf8("napkin"));
+        mockFiles.set(photoOf("loose").uri, utf8("rehearsal room"));
+        const { sketch, loose } = await sendWithPhotos(false);
+        expect(sketch.photo).toBeUndefined();
+        expect(loose.photo).toBeUndefined();
+    });
+});
 
 describe("pre-rename (SongNook era) archive acceptance", () => {
     it("imports an archive whose manifest carries the legacy song-nook-archive format id", async () => {

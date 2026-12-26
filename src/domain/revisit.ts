@@ -26,6 +26,8 @@ export type RevisitCandidate = {
   title: string;
   itemKind: "project" | "clip";
   primaryClip: ClipVersion;
+  /** The idea's photo, small copy. */
+  photoUri?: string;
   createdAt: number;
   updatedAt: number;
   ageDays: number;
@@ -733,6 +735,7 @@ export function buildRevisitModel({
         title: idea.title,
         itemKind: idea.kind,
         primaryClip,
+        photoUri: idea.photo?.thumbUri,
         createdAt,
         updatedAt,
         ageDays,

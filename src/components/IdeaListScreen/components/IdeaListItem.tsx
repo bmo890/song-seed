@@ -393,6 +393,7 @@ function IdeaListItemInner({
                             pickNote={pickNote}
                             highlightValue={highlightMapRef.current[ideaId] ?? null}
                             canPlay={!!playClip}
+                            photoUri={item.photo?.thumbUri}
                             sessionLead={sessionOnPlayClip ? (sessionPlaying ? "playing" : "paused") : null}
                             durationLabel={item.kind === "project" ? projectPrimaryDurationLabel : clipDurationLabel}
                             onPressLead={() => {

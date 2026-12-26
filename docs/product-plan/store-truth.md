@@ -66,6 +66,8 @@ RevenueCat starts today even though every feature is still free (`App.tsx:1220`,
   screen locked).
 - Photos picker (iOS: choosing a video to take its sound; no library access is granted, the
   system picker hands over one file). Video never leaves the phone; only its sound is kept.
+  The same picker hands over one photo for an idea (2026-12-26). It stays on the phone, in
+  backups and in what the person chooses to send; its location is not kept.
 - Face ID / fingerprint: only to confirm Erase everything.
 - Android: Bluetooth and USB (to use external microphones and interfaces), foreground
   services of type microphone and media playback, storage access for the file picker.

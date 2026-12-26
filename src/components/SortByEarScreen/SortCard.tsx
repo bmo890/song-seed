@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { colors, spacing, text as textTokens } from "../../design/tokens";
 import { collapseIn, durations, riseIn, springs } from "../../design/motion";
 import { haptic } from "../../design/haptics";
+import { buildClipLineages } from "../../domain/clipGraph";
 import { getClipPlaybackDurationMs, getClipPlaybackWaveformPeaks, isClipWaveformSynthetic } from "../../domain/clipPresentation";
 import { getIdeaCreatedAt } from "../../domain/ideaSort";
 import { getLatestLyricsText } from "../../domain/lyrics";
@@ -26,6 +27,7 @@ import type { ClipVersion, InlinePlayerClock, SongIdea } from "../../types";
 import { fmtDuration, formatClipCardTime, isIdeaTitleAutoNamed } from "../../utils";
 import { getTagLabel } from "../IdeaDetailScreen/songClipControls";
 import { LiveTimeReadout } from "../common/LiveTimeReadout";
+import { IdeaPhotoThumb, useShownPhoto } from "../common/IdeaPhotoThumb";
 import { Press } from "../common/Press";
 import { WaveformStrip } from "../common/WaveformStrip";
 
@@ -99,6 +101,7 @@ export function SortCard({
   const details = useMemo(() => sortCardDetails(idea, clip), [idea, clip]);
   const durationMs = getClipPlaybackDurationMs(clip) ?? 0;
   const isSketch = idea.kind === "project";
+  const photo = useShownPhoto(idea.photo?.thumbUri);
 
   const pages = [
     details.notes ? t("sortByEar.notes") : null,
@@ -108,7 +111,7 @@ export function SortCard({
   const tags = (clip.tags ?? []).map((tag) => getTagLabel(tag, idea.customTags, customTags)).join(", ");
   const meta = [
     collectionTitle,
-    isSketch ? `${t("brand.sketch")}, ${t("brand.takeCount", { count: idea.clips.length })}` : formatClipCardTime(getIdeaCreatedAt(idea)),
+    isSketch ? `${t("brand.sketch")}, ${t("brand.takeCount", { count: buildClipLineages(idea.clips).length })}` : formatClipCardTime(getIdeaCreatedAt(idea)),
     tags,
   ]
     .filter(Boolean)
@@ -220,7 +223,7 @@ export function SortCard({
   const slotStyle = useAnimatedStyle(() => ({ opacity: lift.value }));
 
   const named = !isIdeaTitleAutoNamed(idea);
-  const heading = (
+  const words = (
     <>
       <UserText value={idea.title} style={named ? s.title : s.titleAuto} numberOfLines={1}>
         {idea.title}
@@ -229,6 +232,14 @@ export function SortCard({
         {meta}
       </Text>
     </>
+  );
+  const heading = photo.shown ? (
+    <View style={s.heading}>
+      <IdeaPhotoThumb uri={photo.shown} size={CARD_PHOTO_SIZE} onMissing={photo.onMissing} />
+      <View style={s.headingWords}>{words}</View>
+    </View>
+  ) : (
+    words
   );
   const card = (
     <View style={[appStyles.ideasListCard, s.card, open ? s.fill : null]}>
@@ -380,6 +391,8 @@ export function SortCard({
 }
 
 const OPEN_WAVE_HEIGHT = 44;
+/** The title and its meta line, so a photo never moves the wave from card to card. */
+const CARD_PHOTO_SIZE = 45;
 
 const s = StyleSheet.create({
   slot: {
@@ -400,6 +413,15 @@ const s = StyleSheet.create({
     marginBottom: 0,
     paddingTop: spacing.lg,
     paddingHorizontal: spacing.lg,
+  },
+  heading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  headingWords: {
+    flex: 1,
+    minWidth: 0,
   },
   title: {
     fontFamily: "Lora_500Medium",

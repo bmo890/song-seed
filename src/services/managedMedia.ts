@@ -1,5 +1,6 @@
 import * as FileSystem from "expo-file-system/legacy";
 import type { ClipVersion, SongIdea, Workspace } from "../types";
+import { ideaPhotoUris } from "../domain/ideaPhoto";
 import { parseTrashName, planTrashRestores } from "../domain/trashRestore";
 import { persistLog } from "./persistLog";
 import {
@@ -50,9 +51,19 @@ export function collectManagedClipAudioUris(clip: ClipVersion) {
     return uris;
 }
 
+/** An idea's photo files, resolved. */
+export function collectManagedIdeaPhotoUris(idea: Pick<SongIdea, "photo">): string[] {
+    return ideaPhotoUris(idea).flatMap((uri) => {
+        const path = toRelativeManagedPath(uri);
+        return path ? [resolveManagedUri(path)] : [];
+    });
+}
+
+/** Every managed file an idea holds: its clips' audio and its photo. */
 export function collectManagedIdeaAudioUris(idea: SongIdea) {
     const uris = new Set<string>();
     idea.clips.forEach((clip) => collectManagedClipUris(clip, uris));
+    collectManagedIdeaPhotoUris(idea).forEach((uri) => uris.add(uri));
     return uris;
 }
 

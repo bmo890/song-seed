@@ -162,7 +162,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "SongNook opens the videos you pick so their sound can come in as clips.",
+          "photosPermission": "SongNook opens only what you pick: a photo for an idea, or a video whose sound becomes a clip.",
           "cameraPermission": false,
           "microphonePermission": "SongNook needs microphone access so you can record song ideas and voice memos."
         }

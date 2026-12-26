@@ -1,6 +1,7 @@
 import { shelfKeyFor } from "../domain/shelf";
 import { withNameAndTagsOf, withPlacementOf } from "../domain/sortByEar";
 import { undoMadeSketch, type MadeSketch } from "../domain/undoPatch";
+import { collectManagedIdeaPhotoUris, restoreFilesFromTrash } from "./managedMedia";
 import { appActions } from "../state/actions";
 import { findWorkspaceOfIdea } from "../state/librarySelectors";
 import { restoreRecentlyDeleted } from "../state/recentlyDeletedActions";
@@ -108,6 +109,8 @@ export async function addIdeaToSketch(ideaId: string, sketchId: string): Promise
   const joinedAt = locate(sketchId)?.idea.lastActivityAt;
   return () => {
     useStore.setState((live) => undoMadeSketch(live, made));
+    // Its photo may have gone to the trash when the sketch kept its own.
+    void restoreFilesFromTrash(collectManagedIdeaPhotoUris(before));
     // The sketch is dated by its own work again, unless more was done to it since.
     rewrite(sketchId, (idea) =>
       idea.lastActivityAt === joinedAt ? { ...idea, lastActivityAt: sketch.lastActivityAt } : idea

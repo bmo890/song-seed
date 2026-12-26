@@ -17,7 +17,7 @@
  *   16  2026-11-22 the stereo recording setting (recordInStereo)
  *   17  2026-12-26 a clip not listened to yet (clip.unheard), when an idea was last
  *       placed by hand (idea.placedAt), what lists are grouped by (ideasGroup),
- *       when a sketch became a song (idea.finishedAt)
+ *       when a sketch became a song (idea.finishedAt), an idea's photo (idea.photo)
  */
 export const STORE_VERSION = 17;
 

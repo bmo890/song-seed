@@ -583,6 +583,14 @@ export type ClipGroup = {
   updatedAt: number;
 };
 
+/** An idea's photo (domain/ideaPhoto.ts): two managed files, a small square for
+ *  lists and a larger copy for the player. */
+export type IdeaPhoto = {
+  uri: string;
+  thumbUri: string;
+  addedAt: number;
+};
+
 export type SongIdea = {
   id: string;
   title: string;
@@ -627,6 +635,8 @@ export type SongIdea = {
   /** When a sketch last became a song. Recorded from 2026-12-26 on: absent on a song
    *  finished before that, and cleared when it goes back to an earlier stage. */
   finishedAt?: number;
+  /** The snapshot kept with the idea. */
+  photo?: IdeaPhoto;
 };
 
 export type PlaybackQueueItem = {

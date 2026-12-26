@@ -151,6 +151,8 @@ export type ArchiveStandaloneIdeaManifest = {
     importedAt?: number;
     sourceCreatedAt?: number;
     placedAt?: number;
+    /** The idea's photo, larger copy; the small one is made again on arrival. */
+    photoPath?: string;
     customTags?: CustomTagDefinition[];
 };
 
@@ -192,6 +194,8 @@ export type ArchiveSongManifest = {
     sourceCreatedAt?: number;
     placedAt?: number;
     finishedAt?: number;
+    /** The idea's photo, larger copy; the small one is made again on arrival. */
+    photoPath?: string;
     customTags?: CustomTagDefinition[];
     clipGroups?: ClipGroup[];
     /** Maps a lineage-root clip id to a group id (both within this song). */

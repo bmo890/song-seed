@@ -53,6 +53,8 @@ type UndoableLibrary = {
 export function undoMadeSketch<S extends UndoableLibrary>(live: S, made: MadeSketch): Partial<S> {
     const gatheredIds = new Set(made.gatheredIdeas.map((idea) => idea.id));
     const gatheredClipIds = new Set(made.gatheredIdeas.flatMap((idea) => idea.clips.map((clip) => clip.id)));
+    const gatheredPhotos = new Set(made.gatheredIdeas.flatMap((idea) => (idea.photo ? [idea.photo.uri] : [])));
+    const cameWithGathered = (photo: SongIdea["photo"]) => !!photo && gatheredPhotos.has(photo.uri);
     const workspaces = live.workspaces.map((workspace) => {
         if (workspace.id !== made.workspaceId) return workspace;
         const present = new Set(workspace.ideas.map((idea) => idea.id));
@@ -67,6 +69,8 @@ export function undoMadeSketch<S extends UndoableLibrary>(live: S, made: MadeSke
             return [
                 {
                     ...idea,
+                    // A photo that came with a gathered idea goes back with it.
+                    photo: cameWithGathered(idea.photo) ? (cameWithGathered(made.sketch.photo) ? undefined : made.sketch.photo) : idea.photo,
                     clips: hasPrimary ? kept : kept.map((clip, index) => ({ ...clip, isPrimary: index === 0 })),
                 },
             ];

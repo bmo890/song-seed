@@ -25,6 +25,8 @@ import { normalizeHiddenDays } from "../../../domain/hiddenDayGroups";
 import { buildPlayableQueueFromIdeas } from "../../../domain/clipPresentation";
 import { haptic } from "../../../design/haptics";
 import { undoMadeSketch, type MadeSketch } from "../../../domain/undoPatch";
+import { photoAfterGathering } from "../../../domain/ideaPhoto";
+import { collectManagedIdeaPhotoUris, restoreFilesFromTrash } from "../../../services/managedMedia";
 
 type CollectionUndoSnapshot = {
   workspaceId: string;
@@ -324,6 +326,7 @@ export function CollectionFloatingActions() {
       // Placed by hand once any of its clips was.
       placedAt: targetClips.find((idea) => idea.placedAt)?.placedAt,
       clips: allClips,
+      photo: photoAfterGathering(undefined, targetClips),
       lyrics: createEmptyProjectLyrics(),
       createdAt: now,
       lastActivityAt: now,
@@ -381,6 +384,8 @@ export function CollectionFloatingActions() {
         clips: clipRelocations,
       }),
     }));
+    // One sketch, one photo: the others' files follow their cards.
+    trashFilesNoLongerUsed(targetClips.flatMap(collectManagedIdeaPhotoUris), "clips made a sketch");
     useStore.getState().cancelListSelection();
     // Undo takes back the gather only: whatever reached the workspace in the window (an
     // import's clips, a take recorded into the new sketch) stays (audit 04-M6).
@@ -394,6 +399,7 @@ export function CollectionFloatingActions() {
     };
     selection.showUndo(t("collection.madeSketchUndo", { title: generatedTitle }), () => {
       useStore.setState((live) => undoMadeSketch(live, made));
+      void restoreFilesFromTrash(made.gatheredIdeas.flatMap(collectManagedIdeaPhotoUris));
     });
     store.setSelectedIdeaId(projectId);
     screen.navigateRoot("IdeaDetail", { ideaId: projectId });

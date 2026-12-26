@@ -63,6 +63,17 @@ describe("what a parcel item carries", () => {
     expect(sketchSharedParts(sketch)).toEqual(["lyrics", "chart", "notes"]);
   });
 
+  it("a photo travels with its idea and can be left out", () => {
+    const photo = { uri: "file://p.jpg", thumbUri: "file://p-small.jpg", addedAt: 1 };
+    const memo = idea("clip", [marked], { photo });
+    expect(ideaParts(memo)).toEqual(["notes", "photo", "marks"]);
+    expect(trimIdea(memo, new Set()).photo).toEqual(photo);
+    expect(trimIdea(memo, new Set(["photo"])).photo).toBeUndefined();
+    const sketch = idea("project", [clip("a")], { photo });
+    expect(sketchSharedParts(sketch)).toEqual(["photo"]);
+    expect(trimIdea(sketch, new Set(["photo"])).photo).toBeUndefined();
+  });
+
   it("a loose clip never offers lyrics or a chart", () => {
     expect(ideaParts(idea("clip", [marked], { lyrics, chordSheet: {} as any }))).toEqual(["notes", "marks"]);
   });

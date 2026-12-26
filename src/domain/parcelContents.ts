@@ -13,10 +13,11 @@ import type { ClipVersion, SongIdea } from "../types";
 
 /** `takes`: every take (out: the main take alone). `notes`: the idea's and the
  *  takes' notes. `marks`: practice marks and sections. `layers`: overdubs and
- *  their mix (out: the bare take). `lyrics` / `chart`: a sketch's words and chords. */
-export type ParcelPart = "takes" | "lyrics" | "chart" | "notes" | "marks" | "layers";
+ *  their mix (out: the bare take). `lyrics` / `chart`: a sketch's words and chords.
+ *  `photo`: the idea's snapshot. */
+export type ParcelPart = "takes" | "lyrics" | "chart" | "notes" | "photo" | "marks" | "layers";
 
-const PART_ORDER: readonly ParcelPart[] = ["takes", "lyrics", "chart", "notes", "marks", "layers"];
+const PART_ORDER: readonly ParcelPart[] = ["takes", "lyrics", "chart", "notes", "photo", "marks", "layers"];
 
 const hasText = (value: string | null | undefined) => !!value && value.trim().length > 0;
 const clipHasNotes = (clip: ClipVersion) => hasText(clip.notes);
@@ -46,6 +47,7 @@ export function ideaParts(idea: SongIdea): ParcelPart[] {
     if (idea.chordSheet) parts.add("chart");
   }
   if (hasText(idea.notes)) parts.add("notes");
+  if (idea.photo) parts.add("photo");
   // Takes out keeps the main take: only its things are on offer then, but the
   // sheet lists the card's whole reach so a part never appears or vanishes as
   // another is switched.
@@ -59,6 +61,7 @@ export function sketchSharedParts(sketch: SongIdea): ParcelPart[] {
   if ((sketch.lyrics?.versions.length ?? 0) > 0) parts.add("lyrics");
   if (sketch.chordSheet) parts.add("chart");
   if (hasText(sketch.notes)) parts.add("notes");
+  if (sketch.photo) parts.add("photo");
   return inOrder(parts);
 }
 
@@ -86,6 +89,7 @@ export function trimIdea(idea: SongIdea, leaveOut: ReadonlySet<ParcelPart>): Son
   }
   const next: SongIdea = { ...idea, clips: clips.map((clip) => trimClip(clip, leaveOut)) };
   if (leaveOut.has("notes")) next.notes = "";
+  if (leaveOut.has("photo")) next.photo = undefined;
   if (leaveOut.has("lyrics")) next.lyrics = undefined;
   if (leaveOut.has("chart")) {
     next.chordSheet = undefined;

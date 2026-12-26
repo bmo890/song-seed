@@ -78,6 +78,7 @@ export function ShelfItemCard({
       status={row.idea.kind === "project" ? row.idea.status : null}
       durationMs={row.durationMs}
       canPlay={!!row.playableClip}
+      photoUri={row.idea.photo?.thumbUri}
       isActive={isActive}
       isPlaying={isPlaying}
       footerContent={footerContent}

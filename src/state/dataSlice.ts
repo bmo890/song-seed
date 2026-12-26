@@ -54,6 +54,7 @@ import {
     RecordingGrid,
 } from "../types";
 import { createWordLadderExercise } from "../domain/wordLadder";
+import { sanitizeIdeaPhoto } from "../domain/ideaPhoto";
 import { createCutUpSpark } from "../domain/cutUp";
 import { createMagpieSpark } from "../domain/magpie";
 import { sanitizeChordSheet } from "../domain/chordSheet";
@@ -1152,6 +1153,7 @@ function normalizeIdea(rawIdea: SongIdea): SongIdea {
             sourceCreatedAt: normalizeOptionalTimestamp(idea.sourceCreatedAt),
             isBookmarked: Boolean(idea.isBookmarked ?? legacyFavorite),
             placedAt: normalizeOptionalTimestamp(idea.placedAt),
+            photo: sanitizeIdeaPhoto(idea.photo),
         };
         return normalizedIdea.lastActivityAt === derivedLastActivityAt
             ? normalizedIdea
@@ -1173,6 +1175,7 @@ function normalizeIdea(rawIdea: SongIdea): SongIdea {
         isBookmarked: Boolean(idea.isBookmarked ?? legacyFavorite),
         placedAt: normalizeOptionalTimestamp(idea.placedAt),
         finishedAt: normalizeOptionalTimestamp(idea.finishedAt),
+        photo: sanitizeIdeaPhoto(idea.photo),
     };
     const normalizedGroups = normalizeClipGroups(idea.clipGroups);
     const normalizedAssignments = normalizeClipGroupAssignments(
@@ -1578,6 +1581,7 @@ export function normalizeWorkspaces(workspaces: Workspace[]) {
             normalizedArchiveState
                 ? normalizedIdeas.map((idea) => ({
                     ...idea,
+                    photo: undefined,
                     clips: idea.clips.map((clip) => ({
                         ...clip,
                         audioUri: undefined,

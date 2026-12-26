@@ -433,6 +433,26 @@ export const ideasStyles = {
   // thing in the lead column, so the whole column is its target (2026-11-13):
   // it was a 44 pt box in a column twice as tall, and a thumb that landed above
   // or below it pressed nothing.
+  // With a photo behind the glyph the column is the photo's width (IdeaPhotoThumb).
+  ideaCardLeadColPhoto: {
+    width: 52,
+    marginEnd: 2,
+  },
+  ideaCardPhoto: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ideaCardPhotoDisc: {
+    position: "absolute",
+    width: 30,
+    height: 30,
+    borderRadius: radii.round,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.photoDisc,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.photoDiscRing,
+  },
   ideasInlinePlayBtn: {
     alignSelf: "stretch",
     flex: 1,

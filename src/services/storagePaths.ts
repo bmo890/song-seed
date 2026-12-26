@@ -2,6 +2,10 @@ import * as FileSystem from "expo-file-system/legacy";
 
 export const SONG_NOOK_ROOT = `${FileSystem.documentDirectory ?? ""}songnook`;
 export const SONG_NOOK_AUDIO_DIR = `${SONG_NOOK_ROOT}/audio`;
+/** Ideas' photos. Inside the audio folder on purpose: everything that guards the
+ *  audio (trash and restore, backups and their path check, the container heal on
+ *  iOS) then guards the photos by the same rule. */
+export const SONG_NOOK_PHOTO_DIR = `${SONG_NOOK_AUDIO_DIR}/photos`;
 export const SONG_NOOK_PREVIEW_AUDIO_DIR = `${SONG_NOOK_ROOT}/preview-audio`;
 export const SONG_NOOK_SHARE_DIR = `${SONG_NOOK_ROOT}/share`;
 export const SONG_NOOK_WORKSPACE_ARCHIVE_DIR = `${SONG_NOOK_ROOT}/workspace-archives`;

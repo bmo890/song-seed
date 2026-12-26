@@ -497,6 +497,20 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   goals or scores, nothing sent. A fact without enough behind it is absent, never a zero
   (thresholds in `domain/howYouWrite.ts`), and the door shows only once the page has
   something to say. Imports without their own date never count towards a time of day.
+- **A photo per idea** (`domain/ideaPhoto.ts`; free): one photo, there to recognise an idea
+  by, never decoration the app adds.
+  - Always straight, centred and square, never tilted (founder). On `IdeaCard` it takes the
+    play column (52 pt) under a see-through disc (`colors.photoDisc`), so a card with a
+    photo is exactly as tall as one without. No photo leaves no gap, box or prompt; compact
+    rows never show one.
+  - It rides along wherever that idea is named: dock, player title, sketch title, Sort by
+    ear, lock screen. The player keeps it small beside the title; the reel keeps its room.
+    Tapping it there opens the whole photo with Change and Remove (Undo in the toast).
+  - The door is one row in the idea's "…" menu ("Add photo", then "Photo"). The selection
+    sheet has none: it is full at six rows.
+  - A sketch made from a clip takes that clip's photo if it has none of its own. Lists draw
+    the small copy only. Stored copies are redrawn, so where a photo was taken is never kept
+    or sent.
 
 ### Selection controls (locked 2026-07-24)
 

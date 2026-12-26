@@ -124,6 +124,17 @@ describe("mergeRestoredLibrary", () => {
         expect(merged.workspaces.map((ws) => ws.id).sort()).toEqual(["ws-1", "ws-lost", "ws-new"]);
     });
 
+    it("brings a photo back to an idea that lost it, and never over a newer one", () => {
+        const photo = (name: string) => ({ uri: `songnook/audio/photos/${name}.jpg`, thumbUri: `songnook/audio/photos/${name}-small.jpg`, addedAt: 1 });
+        const merged = mergeRestoredLibrary(
+            snapshot({ workspaces: [workspace("ws-1", [idea("lost", [], { photo: photo("old") }), idea("kept", [], { photo: photo("old") })])] }),
+            snapshot({ workspaces: [workspace("ws-1", [idea("lost", []), idea("kept", [], { photo: photo("new") })])] })
+        );
+        const find = (id: string) => merged.workspaces[0]!.ideas.find((item) => item.id === id)!;
+        expect(find("lost").photo).toEqual(photo("old"));
+        expect(find("kept").photo).toEqual(photo("new"));
+    });
+
     it("never lets a returning backup clip steal the primary flag", () => {
         const restored = snapshot({
             workspaces: [
