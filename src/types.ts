@@ -871,11 +871,21 @@ export type InlinePlayerClock = {
   setDisplayPositionMs: (ms: number) => void;
 };
 
+/** One card a preview can move to: the clip a list's card would play. */
+export type InlinePreviewNeighbour = { ideaId: string; clip: ClipVersion };
+/** The list a preview was started from, in the order it is shown, read when a
+ *  headset or the lock screen asks for next / previous. */
+export type InlinePreviewNeighbours = () => InlinePreviewNeighbour[];
+
 export type InlinePlayerControls = {
   getSnapshot: () => InlinePlayerSnapshot;
   /** Stable for the provider's lifetime — safe to hand to leaf renderers. */
   clock: InlinePlayerClock;
-  toggleInlinePlayback: (ideaId: string, clip: ClipVersion) => Promise<void>;
+  toggleInlinePlayback: (
+    ideaId: string,
+    clip: ClipVersion,
+    neighbours?: InlinePreviewNeighbours
+  ) => Promise<void>;
   beginInlineScrub: () => Promise<void>;
   endInlineScrub: (ms: number) => Promise<void>;
   cancelInlineScrub: () => Promise<void>;

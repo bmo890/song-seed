@@ -2,8 +2,9 @@ import { useAudioPlayer } from "expo-audio";
 import { useThrottledAudioPlayerStatus } from "./useThrottledAudioPlayerStatus";
 import { useTransportClock } from "./useTransportClock";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ClipVersion, InlinePlayerClock, InlineTarget } from "../types";
+import { ClipVersion, InlinePlayerClock, InlinePreviewNeighbours, InlineTarget } from "../types";
 import { getClipPlaybackUri } from "../domain/clipPresentation";
+import { resolvePreviousAction } from "../domain/transportPrevious";
 import { createTransportPositionChannel } from "../domain/transportPosition";
 import { activateAndPlay, replacePlaybackSource } from "../services/transportPlayback";
 import { getLockScreenArtworkUrl } from "../services/lockScreenArtwork";
@@ -67,6 +68,13 @@ export function useInlinePlayer({ onBeforePlayNew }: Args = {}) {
   const pendingPlayTargetRef = useRef<PendingPlayTarget | null>(null);
   const previewHandoffRef = useRef<PreviewHandoff | null>(null);
   const lastPlayPressRef = useRef<{ clipId: string; at: number } | null>(null);
+  // The list the preview was started from (a collection's cards, a sketch's
+  // takes). A headset's or the lock screen's next / previous walks it, so a
+  // preview on Bluetooth is not stuck on one clip (founder, 2026-12-26).
+  const neighboursRef = useRef<InlinePreviewNeighbours | null>(null);
+  // The last card previewed: where "next" starts from once a clip has played out.
+  const lastTargetRef = useRef<{ ideaId: string; clipId: string } | null>(null);
+  const keepLockScreenOnceRef = useRef(false);
   const stopRequestToken = useStore((s) => s.inlineStopRequestToken);
   const setStoreInlineTarget = useStore((s) => s.setInlineTarget);
   const setInlinePlaybackState = useStore((s) => s.setInlinePlaybackState);
@@ -318,9 +326,16 @@ export function useInlinePlayer({ onBeforePlayNew }: Args = {}) {
   }, [stopRequestToken]);
 
   function clearInlineUiState() {
-    try {
-      player.clearLockScreenControls();
-    } catch {}
+    // A move the lock screen itself asked for keeps the card it was asked on:
+    // dropping it would end Android's media service, which may not be started
+    // again while the app is in the background.
+    const keepCard = keepLockScreenOnceRef.current;
+    keepLockScreenOnceRef.current = false;
+    if (!keepCard) {
+      try {
+        player.clearLockScreenControls();
+      } catch {}
+    }
     sourceSwitchHoldRef.current = null;
     setSourceSwitchToken(null);
     setInlinePositionOverrideMs(null);
@@ -365,6 +380,8 @@ export function useInlinePlayer({ onBeforePlayNew }: Args = {}) {
 
   async function resetInlinePlayer(options?: ResetInlinePlayerOptions) {
     rememberPreviewForHandoff();
+    neighboursRef.current = null;
+    lastTargetRef.current = null;
     playRequestIdRef.current += 1;
     pendingPlayTargetRef.current = null;
     clearInlineUiState();
@@ -387,7 +404,44 @@ export function useInlinePlayer({ onBeforePlayNew }: Args = {}) {
     }
   }
 
-  async function toggleInlinePlayback(ideaId: string, clip: ClipVersion) {
+  /** Where the preview stands in the list it came from, and what lies either side. */
+  function readNeighbourhood() {
+    const current = inlineTargetRef.current ?? lastTargetRef.current;
+    let list: ReturnType<InlinePreviewNeighbours> = [];
+    try {
+      list = (neighboursRef.current?.() ?? []).filter((item) => !!getClipPlaybackUri(item.clip));
+    } catch {
+      list = [];
+    }
+    const index = current
+      ? list.findIndex((item) => item.ideaId === current.ideaId && item.clip.id === current.clipId)
+      : -1;
+    return {
+      hasList: list.length > 1 && index >= 0,
+      previous: index > 0 ? list[index - 1] : null,
+      next: index >= 0 && index < list.length - 1 ? list[index + 1] : null,
+    };
+  }
+
+  function buildPreviewLockScreenOptions() {
+    const { hasList, next } = readNeighbourhood();
+    return {
+      // The native scrubber covers seeking. With a list around the card, the
+      // button slots go to next / previous, as they do for a queue.
+      showSeekBackward: false,
+      showSeekForward: false,
+      showPreviousTrack: hasList,
+      showNextTrack: hasList,
+      nextTrackEnabled: !!next,
+      previousTrackEnabled: true,
+    };
+  }
+
+  async function toggleInlinePlayback(
+    ideaId: string,
+    clip: ClipVersion,
+    neighbours?: InlinePreviewNeighbours
+  ) {
     const playbackUri = getClipPlaybackUri(clip);
     if (!playbackUri) return;
 
@@ -435,6 +489,8 @@ export function useInlinePlayer({ onBeforePlayNew }: Args = {}) {
       lastPlayPressRef.current = { clipId: clip.id, at: Date.now() };
       // A new preview ends any claim the last one had on the full player.
       previewHandoffRef.current = null;
+      neighboursRef.current = neighbours ?? null;
+      lastTargetRef.current = { ideaId, clipId: clip.id };
 
       // Optimistic UI FIRST: the card flips to "playing" on the same tick as the tap.
       // Waiting for the other transport to pause before flipping (the old order) added a
@@ -472,11 +528,9 @@ export function useInlinePlayer({ onBeforePlayNew }: Args = {}) {
               ...(idea
                 ? buildClipLockScreenMetadata(idea, clip)
                 : { title: clip.title || i18n.t("common.untitled"), artist: "SongNook" }),
-              artworkUrl: getLockScreenArtworkUrl(),
+              artworkUrl: getLockScreenArtworkUrl(ideaId),
             },
-            // Previews have no queue, and the native scrubber covers seeking:
-            // the card carries play/pause only.
-            { showSeekBackward: false, showSeekForward: false }
+            buildPreviewLockScreenOptions()
           );
         },
         "lock screen"
@@ -494,6 +548,44 @@ export function useInlinePlayer({ onBeforePlayNew }: Args = {}) {
       }
     }
   }
+
+  // Next / previous from a headset or the lock screen, while a preview holds the
+  // card. Previous follows the rule every other surface uses: past three seconds
+  // it restarts the clip, before that it goes back one.
+  const inlineTargetRef = useRef(inlineTarget);
+  inlineTargetRef.current = inlineTarget;
+  const toggleInlinePlaybackRef = useRef(toggleInlinePlayback);
+  toggleInlinePlaybackRef.current = toggleInlinePlayback;
+  useEffect(() => {
+    const subscription = player.addListener("lockScreenCommand", ({ command }) => {
+      if (command !== "nextTrack" && command !== "previousTrack") return;
+      const neighbours = neighboursRef.current;
+      if (!neighbours) return;
+      const { previous, next } = readNeighbourhood();
+      if (command === "previousTrack") {
+        let positionMs = 0;
+        try {
+          positionMs = (player.currentTime ?? 0) * 1000;
+        } catch {}
+        const action = resolvePreviousAction({
+          positionMs: inlineTargetRef.current ? positionMs : 0,
+          hasPreviousItem: !!previous,
+        });
+        if (action === "restart" || !previous) {
+          if (inlineTargetRef.current) void callPlayerSafely(() => player.seekTo(0), "seek");
+          return;
+        }
+        keepLockScreenOnceRef.current = true;
+        void toggleInlinePlaybackRef.current(previous.ideaId, previous.clip, neighbours);
+        return;
+      }
+      if (!next) return;
+      keepLockScreenOnceRef.current = true;
+      void toggleInlinePlaybackRef.current(next.ideaId, next.clip, neighbours);
+    });
+    return () => subscription.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player]);
 
   async function seekInline(ms: number) {
     const durationMs = inlineDuration || Math.round((status.duration ?? 0) * 1000);

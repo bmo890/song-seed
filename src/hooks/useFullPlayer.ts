@@ -426,7 +426,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
         {
           ...metadata,
           artist: metadata?.artist ?? "SongNook",
-          artworkUrl: getLockScreenArtworkUrl(),
+          artworkUrl: getLockScreenArtworkUrl(useStore.getState().playerTarget?.ideaId),
         },
         buildLockScreenOptions()
       );
@@ -499,7 +499,10 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
   useEffect(() => {
     if (!isPlayerPlaying) return;
     if (isLockScreenActiveRef.current) return;
-    if (!canClaimLockScreenNow()) return;
+    // Sound with no card is the worse state, so a start of playback asks even in
+    // the background. Android may refuse (the service then answers "sessionEnded"
+    // and the claim waits for the app to come back, as before).
+    if (!canClaimLockScreenNow() && Platform.OS !== "android") return;
     activateLockScreenControls(lockScreenMetadataRef.current);
   }, [activateLockScreenControls, isPlayerPlaying]);
 
@@ -772,7 +775,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
     player.updateLockScreenMetadata({
       ...metadata,
       artist: metadata?.artist ?? "SongNook",
-      artworkUrl: getLockScreenArtworkUrl(),
+      artworkUrl: getLockScreenArtworkUrl(useStore.getState().playerTarget?.ideaId),
     });
   }, [player]);
 

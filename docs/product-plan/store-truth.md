@@ -210,6 +210,26 @@ Apple appends the same subscription paragraph as before (below, per language in
   de las copias automáticas de la biblioteca." de: "Aktualisierungen bei den
   automatischen Bibliotheks-Backups." pt-BR: "Atualizações nos backups automáticos da
   biblioteca."
+- **1.0.4 store builds, 2026-12-26 (from 9ed1ae51, runtime 1.0.4, its own update channel):**
+  Bluetooth and background playback fixes (no call mode outside a Bluetooth-mic take; a
+  system pause stops the pitch engine; headphones out pauses; music-player audio focus so
+  SongNook never plays over another app; interruptions on iPhone). iOS build 36 (.ipa on EAS,
+  upload to App Store Connect scheduled, EAS submission cefe4d50). Android versionCode 25:
+  https://expo.dev/artifacts/eas/agr-uc3prXHXjrNbd4UY_eq6r2MFA_jpr25RuXDenuI.aab
+  **Not run on a real phone before release (founder: "I dont want to test lets just publish").**
+  What's new, both stores (founder's wording, 2026-12-26): "Bluetooth and background
+  playback fixes." he: "תיקונים ל-Bluetooth ולהשמעה ברקע." es (419 + ES): "Correcciones
+  de Bluetooth y de la reproducción en segundo plano." de: "Fehlerbehebungen für Bluetooth
+  und die Wiedergabe im Hintergrund." pt-BR: "Correções de Bluetooth e da reprodução em
+  segundo plano." Not yet submitted in either console.
+- **1.0.4 second pass, 2026-12-26 (founder: "Fix all", so builds 36 / 25 are superseded):**
+  a play from the card or a headset resumes the pitch engine natively (only what the
+  system itself paused); the song comes back after a call on iPhone; Android asks for the
+  card when playback starts in the background; a headset's next / previous walks the
+  collection's cards or a sketch's takes while a card preview plays; the card's artwork
+  takes the workspace's colour; "Keep together" now makes the NEW take the sketch's primary
+  (replaces the 2026-11-30 rule); `android.hardware.screen.portrait` declared optional
+  (ends the Play pre-review warning).
   Founder uploaded vc 24 (2026-11-25, "take it from here"): production release 24 (1.0.3)
   added from the library, notes in all six listings, 100% rollout, all countries, device
   reach unchanged; sent for review (managed publishing off, so it goes live on approval).

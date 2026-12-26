@@ -243,7 +243,7 @@ index 092af43..9f21b2f 100644
  
  enum class InterruptionMode(val value: String) : Enumerable {
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 04486e2..46c5982 100644
+index 04486e2..5e72743 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -17,11 +17,13 @@ import android.os.IBinder
@@ -274,17 +274,21 @@ index 04486e2..46c5982 100644
  
    private var playbackListener: Player.Listener? = null
  
-@@ -55,10 +62,23 @@ class AudioControlsService : MediaSessionService() {
+@@ -55,10 +62,27 @@ class AudioControlsService : MediaSessionService() {
    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
      // Handle media button actions dispatched from notification
      when (intent?.action) {
+-      ACTION_PLAY -> withPlayerOnAppThread { it.play() }
+-      ACTION_PAUSE -> withPlayerOnAppThread { it.pause() }
 +      // The user swiped the paused card away: that is the end of the session.
 +      ACTION_DISMISS -> {
 +        endSessionFromSystem()
 +        return super.onStartCommand(intent, flags, startId)
 +      }
-       ACTION_PLAY -> withPlayerOnAppThread { it.play() }
--      ACTION_PAUSE -> withPlayerOnAppThread { it.pause() }
++      ACTION_PLAY -> {
++        broadcastSystemPlay()
++        withPlayerOnAppThread { it.play() }
++      }
 +      ACTION_PAUSE -> {
 +        broadcastSystemPause()
 +        withPlayerOnAppThread { it.pause() }
@@ -295,12 +299,13 @@ index 04486e2..46c5982 100644
 +          broadcastSystemPause()
 +          player.pause()
 +        } else {
++          broadcastSystemPlay()
 +          player.play()
 +        }
        }
  
        ACTION_SEEK_FORWARD -> withPlayerOnAppThread { player ->
-@@ -80,10 +100,15 @@ class AudioControlsService : MediaSessionService() {
+@@ -80,10 +104,15 @@ class AudioControlsService : MediaSessionService() {
      instance = this
      createNotificationChannelIfNeeded()
  
@@ -318,7 +323,7 @@ index 04486e2..46c5982 100644
      }
    }
  
-@@ -102,6 +127,16 @@ class AudioControlsService : MediaSessionService() {
+@@ -102,6 +131,16 @@ class AudioControlsService : MediaSessionService() {
      }
    }
  
@@ -335,7 +340,7 @@ index 04486e2..46c5982 100644
    private fun buildContentIntent(): PendingIntent? {
      val appIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return null
      return PendingIntent.getActivity(
-@@ -122,6 +157,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -122,6 +161,7 @@ class AudioControlsService : MediaSessionService() {
        .setSubText(currentMetadata?.albumTitle)
        .setLargeIcon(currentArtwork)
        .setContentIntent(buildContentIntent())
@@ -343,7 +348,7 @@ index 04486e2..46c5982 100644
        .setAutoCancel(false)
        .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
  
-@@ -136,6 +172,9 @@ class AudioControlsService : MediaSessionService() {
+@@ -136,6 +176,9 @@ class AudioControlsService : MediaSessionService() {
      val session = mediaSession ?: return
      val customLayout = mutableListOf<CommandButton>()
  
@@ -353,7 +358,7 @@ index 04486e2..46c5982 100644
      // Add seek backward button if enabled
      if (currentOptions?.showSeekBackward == true) {
        customLayout.add(
-@@ -170,19 +209,34 @@ class AudioControlsService : MediaSessionService() {
+@@ -170,19 +213,34 @@ class AudioControlsService : MediaSessionService() {
      session.setCustomLayout(customLayout)
    }
  
@@ -396,7 +401,7 @@ index 04486e2..46c5982 100644
        }
      } else {
        notificationManager.notify(notificationId, notification)
-@@ -220,10 +274,17 @@ class AudioControlsService : MediaSessionService() {
+@@ -220,10 +278,17 @@ class AudioControlsService : MediaSessionService() {
      player?.isActiveForLockScreen = true
  
      if (player != null) {
@@ -415,7 +420,7 @@ index 04486e2..46c5982 100644
          .build()
  
        addSession(session)
-@@ -238,7 +299,22 @@ class AudioControlsService : MediaSessionService() {
+@@ -238,7 +303,22 @@ class AudioControlsService : MediaSessionService() {
        val listener = object : Player.Listener {
          override fun onIsPlayingChanged(isPlaying: Boolean) {
            updateSessionCustomLayout(isPlaying)
@@ -439,7 +444,7 @@ index 04486e2..46c5982 100644
          }
  
          override fun onPlaybackStateChanged(playbackState: Int) {
-@@ -267,7 +343,57 @@ class AudioControlsService : MediaSessionService() {
+@@ -267,7 +347,57 @@ class AudioControlsService : MediaSessionService() {
      } ?: postOrStartForegroundNotification(startInForeground = false)
    }
  
@@ -497,7 +502,7 @@ index 04486e2..46c5982 100644
      currentPlayer?.isActiveForLockScreen = false
      playbackListener?.let { listener ->
        currentPlayer?.ref?.removeListener(listener)
-@@ -275,15 +401,148 @@ class AudioControlsService : MediaSessionService() {
+@@ -275,15 +405,163 @@ class AudioControlsService : MediaSessionService() {
      playbackListener = null
      currentPlayer = null
      currentMetadata = null
@@ -525,6 +530,16 @@ index 04486e2..46c5982 100644
 +  private fun broadcastSystemPause() {
 +    try {
 +      sendBroadcast(Intent(ACTION_SYSTEM_PAUSE).setPackage(packageName))
++    } catch (e: Exception) {
++      //
++    }
++  }
++
++  // SongNook: the other half. A play from the card, the lock screen or a headset
++  // resumes what a system pause stopped (the engine checks that it was one).
++  private fun broadcastSystemPlay() {
++    try {
++      sendBroadcast(Intent(ACTION_SYSTEM_PLAY).setPackage(packageName))
 +    } catch (e: Exception) {
 +      //
 +    }
@@ -605,8 +620,13 @@ index 04486e2..46c5982 100644
 +      super.pause()
 +    }
 +
++    override fun play() {
++      broadcastSystemPlay()
++      super.play()
++    }
++
 +    override fun setPlayWhenReady(playWhenReady: Boolean) {
-+      if (!playWhenReady) broadcastSystemPause()
++      if (playWhenReady) broadcastSystemPlay() else broadcastSystemPause()
 +      super.setPlayWhenReady(playWhenReady)
 +    }
 +
@@ -646,7 +666,7 @@ index 04486e2..46c5982 100644
    private fun withPlayerOnAppThread(block: (Player) -> Unit) {
      val player = currentPlayer?.ref ?: return
      val looper: Looper = player.applicationLooper
-@@ -320,23 +579,28 @@ class AudioControlsService : MediaSessionService() {
+@@ -320,23 +598,29 @@ class AudioControlsService : MediaSessionService() {
    }
  
    override fun onDestroy() {
@@ -675,10 +695,11 @@ index 04486e2..46c5982 100644
  
 +    // Sent inside the app (package-scoped) when the system pauses or ends playback.
 +    const val ACTION_SYSTEM_PAUSE = "expo.modules.audio.action.SYSTEM_PAUSE"
++    const val ACTION_SYSTEM_PLAY = "expo.modules.audio.action.SYSTEM_PLAY"
      const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
      const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_REWIND"
  
-@@ -351,6 +615,10 @@ class AudioControlsService : MediaSessionService() {
+@@ -351,6 +635,10 @@ class AudioControlsService : MediaSessionService() {
  
      fun getInstance(): AudioControlsService? = instance
  
@@ -689,7 +710,7 @@ index 04486e2..46c5982 100644
      fun setActivePlayer(
        context: Context,
        player: AudioPlayer?,
-@@ -360,6 +628,10 @@ class AudioControlsService : MediaSessionService() {
+@@ -360,12 +648,23 @@ class AudioControlsService : MediaSessionService() {
        val service = getInstance()
        if (service != null) {
          service.setActivePlayerInternal(player, metadata, options)
@@ -699,8 +720,25 @@ index 04486e2..46c5982 100644
 +        return
        } else {
          val intent = Intent(context, AudioControlsService::class.java)
-         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-@@ -381,5 +653,13 @@ class AudioControlsService : MediaSessionService() {
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+-          context.startForegroundService(intent)
+-        } else {
+-          context.startService(intent)
++        try {
++          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++            context.startForegroundService(intent)
++          } else {
++            context.startService(intent)
++          }
++        } catch (e: Exception) {
++          // SongNook: Android refused a start from the background. Tell JS the
++          // card is not held, so it claims again when the app is next on screen.
++          player.emitLockScreenCommand("sessionEnded")
++          return
+         }
+ 
+         pendingPlayer = player
+@@ -381,5 +680,13 @@ class AudioControlsService : MediaSessionService() {
      fun clearSession() {
        getInstance()?.clearSessionInternal()
      }
@@ -885,7 +923,7 @@ index f1759cd..3034363 100644
  
  enum BitRateStrategy: String, Enumerable {
 diff --git a/node_modules/expo-audio/ios/MediaController.swift b/node_modules/expo-audio/ios/MediaController.swift
-index 2dd3fb2..5e03b59 100644
+index 2dd3fb2..2363c45 100644
 --- a/node_modules/expo-audio/ios/MediaController.swift
 +++ b/node_modules/expo-audio/ios/MediaController.swift
 @@ -12,6 +12,24 @@ class MediaController {
@@ -993,7 +1031,7 @@ index 2dd3fb2..5e03b59 100644
      nowPlayingInfoCenter.nowPlayingInfo = nil
      activePlayer = nil
    }
-@@ -130,7 +178,31 @@ class MediaController {
+@@ -130,38 +178,69 @@ class MediaController {
    }
  
    private func enableRemoteCommands(options: LockScreenOptions?) {
@@ -1026,7 +1064,10 @@ index 2dd3fb2..5e03b59 100644
        guard let player = self?.activePlayer else {
          return .commandFailed
        }
-@@ -139,21 +211,25 @@ class MediaController {
+ 
++      // SongNook: the engine resumes what a system pause stopped.
++      NotificationCenter.default.post(name: Notification.Name("SongNookSystemPlay"), object: nil)
+       player.play(at: Float(player.currentRate > 0 ? player.currentRate : 1.0))
        return .success
      }
  
@@ -1053,8 +1094,9 @@ index 2dd3fb2..5e03b59 100644
 +        NotificationCenter.default.post(name: Notification.Name("SongNookSystemPause"), object: nil)
          player.ref.pause()
        } else {
++        NotificationCenter.default.post(name: Notification.Name("SongNookSystemPlay"), object: nil)
          player.play(at: Float(player.currentRate > 0 ? player.currentRate : 1.0))
-@@ -161,7 +237,7 @@ class MediaController {
+       }
        return .success
      }
  
@@ -1063,7 +1105,7 @@ index 2dd3fb2..5e03b59 100644
        guard let player = self?.activePlayer,
        let event = event as? MPChangePlaybackPositionCommandEvent else {
          return .commandFailed
-@@ -173,8 +249,26 @@ class MediaController {
+@@ -173,8 +252,26 @@ class MediaController {
        return .success
      }
  
@@ -1091,7 +1133,7 @@ index 2dd3fb2..5e03b59 100644
        guard let player = self?.activePlayer,
        let event = event as? MPSkipIntervalCommandEvent else {
          return .commandFailed
-@@ -188,7 +282,7 @@ class MediaController {
+@@ -188,7 +285,7 @@ class MediaController {
      }
  
      remoteCommandCenter.skipBackwardCommand.preferredIntervals = [10.0]
@@ -1100,7 +1142,7 @@ index 2dd3fb2..5e03b59 100644
        guard let player = self?.activePlayer,
        let event = event as? MPSkipIntervalCommandEvent else {
          return .commandFailed
-@@ -200,13 +294,21 @@ class MediaController {
+@@ -200,13 +297,21 @@ class MediaController {
  
        return .success
      }
@@ -1128,7 +1170,7 @@ index 2dd3fb2..5e03b59 100644
    }
  
    private func disableRemoteCommands() {
-@@ -216,13 +318,14 @@ class MediaController {
+@@ -216,13 +321,14 @@ class MediaController {
      remoteCommandCenter.changePlaybackPositionCommand.isEnabled = false
      remoteCommandCenter.skipForwardCommand.isEnabled = false
      remoteCommandCenter.skipBackwardCommand.isEnabled = false

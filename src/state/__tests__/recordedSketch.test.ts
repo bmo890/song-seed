@@ -275,7 +275,7 @@ describe("Keep together (part 3, 4C)", () => {
         const sketch = ideas.find((idea) => idea.id === "take")!;
         expect(sketch.kind).toBe("project");
         expect(sketch.clips.map((clip) => clip.audioUri).sort()).toEqual(["file:///fresh.m4a", "file:///take.m4a"]);
-        // The take listened to stays the primary.
-        expect(sketch.clips.find((clip) => clip.isPrimary)!.id).toBe("take-1");
+        // The new take is the one the sketch plays (2026-12-26); exactly one primary.
+        expect(sketch.clips.filter((clip) => clip.isPrimary).map((clip) => clip.id)).toEqual(["fresh-1"]);
     });
 });

@@ -41,6 +41,10 @@ final class SongNookPitchShiftPracticeEngine {
   private var pausedPositionMs: Double = 0
   private var isPlaying = false
   private var didJustFinish = false
+  /// The last pause came from the system (lock screen, headset, a call, headphones
+  /// gone), not the app: the only pause a system play may undo.
+  private var pausedBySystem = false
+  private var pausedByInterruption = false
   private var playbackSessionId = UUID()
   private var tickTimer: DispatchSourceTimer?
   // Where the song was at the last report. A stopped engine (a call, a lost route)
@@ -88,8 +92,23 @@ final class SongNookPitchShiftPracticeEngine {
       forName: AVAudioSession.interruptionNotification, object: session, queue: .main
     ) { [weak self] note in
       guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-            AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
-      self?.pauseFromSystem()
+            let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+      if type == .began {
+        self?.pauseFromSystem(interruption: true)
+        return
+      }
+      // The call is over and the system says to carry on: the standard player
+      // resumes itself (expo-audio), and the sound comes back with it. A beat
+      // later, so the session is active again first.
+      let optionsRaw = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+      guard AVAudioSession.InterruptionOptions(rawValue: optionsRaw).contains(.shouldResume) else {
+        self?.pausedByInterruption = false
+        return
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+        guard let self, self.pausedByInterruption else { return }
+        self.playFromSystem()
+      }
     })
     systemObservers.append(center.addObserver(
       forName: AVAudioSession.routeChangeNotification, object: session, queue: .main
@@ -103,6 +122,13 @@ final class SongNookPitchShiftPracticeEngine {
       forName: Notification.Name("SongNookSystemPause"), object: nil, queue: .main
     ) { [weak self] _ in
       self?.pauseFromSystem()
+    })
+    // And the other half: a play from the lock screen or a headset resumes what
+    // a system pause stopped. An engine the app paused stays with JS.
+    systemObservers.append(center.addObserver(
+      forName: Notification.Name("SongNookSystemPlay"), object: nil, queue: .main
+    ) { [weak self] _ in
+      self?.playFromSystem()
     })
     // A new route (headphones connected mid-song) reconfigures the engine, which
     // stops it. If the song is still meant to play once the route has settled,
@@ -122,8 +148,24 @@ final class SongNookPitchShiftPracticeEngine {
     })
   }
 
-  private func pauseFromSystem() {
+  private func playFromSystem() {
+    guard pausedBySystem, !isPlaying, audioFile != nil else { return }
+    pausedBySystem = false
+    pausedByInterruption = false
+    do {
+      try playInternal()
+      var state = getState()
+      state["playWhenReady"] = true
+      onStateChange(state)
+    } catch {
+      // The session was not ready; JS relays the play as it always has.
+    }
+  }
+
+  private func pauseFromSystem(interruption: Bool = false) {
     guard isPlaying else { return }
+    pausedBySystem = true
+    pausedByInterruption = interruption
     let position = engine.isRunning ? computedCurrentPositionMs() : lastKnownPositionMs
     playbackSessionId = UUID()
     stopClick()
@@ -185,6 +227,8 @@ final class SongNookPitchShiftPracticeEngine {
       )
     }
 
+    pausedBySystem = false
+    pausedByInterruption = false
     let startPositionMs = (request["startPositionMs"] as? Double)
       ?? Double((request["startPositionMs"] as? Int) ?? 0)
     let autoplay = request["autoplay"] as? Bool ?? false
@@ -226,6 +270,8 @@ final class SongNookPitchShiftPracticeEngine {
   }
 
   func play() throws -> [String: Any] {
+    pausedBySystem = false
+    pausedByInterruption = false
     let duration = Double(durationMs())
     if didJustFinish || (duration > 0 && pausedPositionMs >= max(0, duration - 50)) {
       pausedPositionMs = 0
@@ -235,6 +281,8 @@ final class SongNookPitchShiftPracticeEngine {
   }
 
   func pause() -> [String: Any] {
+    pausedBySystem = false
+    pausedByInterruption = false
     pausedPositionMs = computedCurrentPositionMs()
     // Stopping the node also runs the segment's completion handler; a new
     // session id makes it stale, so a pause is never reported as the end.
@@ -248,6 +296,8 @@ final class SongNookPitchShiftPracticeEngine {
   }
 
   func stop() -> [String: Any] {
+    pausedBySystem = false
+    pausedByInterruption = false
     pausedPositionMs = 0
     didJustFinish = false
     playbackSessionId = UUID()
@@ -260,6 +310,8 @@ final class SongNookPitchShiftPracticeEngine {
   }
 
   func unload() -> [String: Any] {
+    pausedBySystem = false
+    pausedByInterruption = false
     stopTimer()
     playbackSessionId = UUID()
     stopClick()

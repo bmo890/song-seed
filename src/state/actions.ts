@@ -2995,9 +2995,10 @@ export const appActions = {
 
     /**
      * "Keep together" (founder, 2026-11-30, 4C): a clip just recorded after listening to
-     * another becomes a take of it. The one listened to becomes a sketch (its own takes
-     * first, its primary kept) and the new clip's takes join it; the new clip's card goes,
-     * its files stay with the take that now holds them.
+     * another becomes a take of it. The one listened to becomes a sketch and the new
+     * clip's takes join it; the new clip's card goes, its files stay with the take that
+     * now holds them. The NEW take is the primary (founder, 2026-12-26: Play all was
+     * playing the older version of a sketch; until then the one listened to stayed primary).
      */
     joinClipAsTakeOf: (listenedIdeaId: string, newIdeaId: string): boolean => {
         const state = useStore.getState();
@@ -3013,8 +3014,11 @@ export const appActions = {
             status: "seed",
             completionPct: 0,
             clips: [
-                ...added.clips.map((clip) => ({ ...clip, isPrimary: false })),
-                ...base.clips.map((clip, index) => ({ ...clip, isPrimary: base.clips.some((c) => c.isPrimary) ? clip.isPrimary : index === 0 })),
+                ...added.clips.map((clip, index) => ({
+                    ...clip,
+                    isPrimary: added.clips.some((c) => c.isPrimary) ? !!clip.isPrimary : index === 0,
+                })),
+                ...base.clips.map((clip) => ({ ...clip, isPrimary: false })),
             ],
             lyrics: createEmptyProjectLyrics(),
         };

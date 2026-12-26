@@ -380,7 +380,12 @@ export const ClipCard = React.memo(function ClipCard({
             void togglePlayer();
             return;
           }
-          void inlinePlayer.toggleInlinePlayback(idea.id, clip);
+          // The sketch's takes, in the order its own Play all uses.
+          void inlinePlayer.toggleInlinePlayback(idea.id, clip, () =>
+            idea.clips
+              .filter((candidate) => hasClipPlaybackSource(candidate))
+              .map((candidate) => ({ ideaId: idea.id, clip: candidate }))
+          );
         }}
         onLongPressLead={displayOnly ? undefined : handleLongPress}
         onPress={handlePress}

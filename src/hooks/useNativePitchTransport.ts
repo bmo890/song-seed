@@ -363,6 +363,15 @@ export function useNativePitchTransport({
       ) {
         lastPauseRef.current = { at: Date.now(), positionMs: value.currentTimeMs };
       }
+      // And a play the system made natively (the card or a headset resuming
+      // what it had paused): the pause it undoes is no longer one to echo.
+      if (
+        value.playWhenReady === true &&
+        !engineIntentRef.current.playing &&
+        before.sourceUri === value.sourceUri
+      ) {
+        lastPauseRef.current = null;
+      }
       receiveNativeStateRef.current(value);
     });
     const endSub = SongNookPitchShiftModule.addListener("onPlaybackEnded", (value) => {

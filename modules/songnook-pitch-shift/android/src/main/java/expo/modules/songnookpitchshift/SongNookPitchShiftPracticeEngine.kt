@@ -54,6 +54,8 @@ class SongNookPitchShiftPracticeEngine(
   private var currentGainDb = 0.0
   private var currentTonePreset = "neutral"
   private var didJustFinish = false
+  /** The last pause came from the system (card, headset, headphones gone), not the app. */
+  private var pausedBySystem = false
   private var tickerRunning = false
 
   private val ticker = object : Runnable {
@@ -294,6 +296,7 @@ class SongNookPitchShiftPracticeEngine(
               override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 // The player paused itself (headphones gone): say so at once.
                 if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) {
+                  pausedBySystem = true
                   stopTicker()
                   onStateChange(getStateUnsafe())
                 }
@@ -400,6 +403,7 @@ class SongNookPitchShiftPracticeEngine(
       currentTonePreset = normalizeTonePreset(request["tonePreset"] as? String)
       applySound()
       didJustFinish = false
+      pausedBySystem = false
       currentSourceUri = sourceUri
       playAlongClick.loadedSourceUri = sourceUri
 
@@ -422,7 +426,12 @@ class SongNookPitchShiftPracticeEngine(
   }
 
   fun play(): Map<String, Any?> = runOnPlayerThreadSync {
-    val target = player ?: return@runOnPlayerThreadSync getStateUnsafe()
+    pausedBySystem = false
+    playUnsafe()
+  }
+
+  private fun playUnsafe(): Map<String, Any?> {
+    val target = player ?: return getStateUnsafe()
     val durationMs =
       when {
         target.duration == C.TIME_UNSET -> 0L
@@ -436,11 +445,12 @@ class SongNookPitchShiftPracticeEngine(
     target.playWhenReady = true
     target.play()
     startTicker()
-    getStateUnsafe()
+    return getStateUnsafe()
   }
 
   fun pause(): Map<String, Any?> = runOnPlayerThreadSync {
     val target = player ?: return@runOnPlayerThreadSync getStateUnsafe()
+    pausedBySystem = false
     target.pause()
     stopTicker()
     getStateUnsafe()
@@ -458,12 +468,29 @@ class SongNookPitchShiftPracticeEngine(
       if (target != null && target.playWhenReady) {
         target.pause()
         stopTicker()
+        pausedBySystem = true
         onStateChange(getStateUnsafe())
       }
     }
   }
 
+  /**
+   * A play the system asked for (the card, the lock screen, a headset). Only
+   * what the system itself paused comes back: an engine the app paused, or one
+   * still holding an earlier clip, stays silent and JS decides as before.
+   */
+  fun playFromSystem() {
+    runOnPlayerThreadSync {
+      val target = player
+      if (pausedBySystem && target != null && !target.playWhenReady) {
+        pausedBySystem = false
+        onStateChange(playUnsafe())
+      }
+    }
+  }
+
   fun stop(): Map<String, Any?> = runOnPlayerThreadSync {
+    pausedBySystem = false
     val target = player ?: return@runOnPlayerThreadSync getStateUnsafe()
     didJustFinish = false
     target.pause()
@@ -473,6 +500,7 @@ class SongNookPitchShiftPracticeEngine(
   }
 
   fun unload(): Map<String, Any?> = runOnPlayerThreadSync {
+    pausedBySystem = false
     stopTicker()
     didJustFinish = false
     player?.release()

@@ -4,6 +4,7 @@ import { useCollectionScreen } from "../provider/CollectionScreenProvider";
 import type { ClipVersion } from "../../../types";
 import type { IdeaListEntry } from "../types";
 import type { ReactNode } from "react";
+import { getPlayableClipForIdea } from "../../../domain/clipPresentation";
 import { getDateBucket } from "../../../domain/dateBuckets";
 import { hiddenDayForGroup } from "../../../domain/hiddenDayGroups";
 import { getIdeaSortTimestamp } from "../../../domain/ideaSort";
@@ -195,9 +196,26 @@ export function CollectionListSection({
     useStore.getState().setPlayerQueueForScreen([{ ideaId, clipId: clip.id }], 0);
   }, [inlinePlayer]);
 
+  const listEntriesRef = useRef(screen.listEntries);
+  listEntriesRef.current = screen.listEntries;
+
+  // The cards as shown, each with the clip its lead would play: what a headset's
+  // next / previous moves through while a card's preview is playing.
+  const previewNeighbours = useCallback(() => {
+    const ideaById = new Map(listIdeasRef.current.map((idea) => [idea.id, idea]));
+    const neighbours: Array<{ ideaId: string; clip: ClipVersion }> = [];
+    for (const entry of listEntriesRef.current) {
+      if (entry.type !== "idea") continue;
+      const idea = ideaById.get(entry.ideaId);
+      const clip = idea ? getPlayableClipForIdea(idea) : null;
+      if (idea && clip) neighbours.push({ ideaId: idea.id, clip });
+    }
+    return neighbours;
+  }, []);
+
   const playIdeaFromList = useCallback(async (ideaId: string, clip: ClipVersion) => {
-    await inlinePlayer.toggleInlinePlayback(ideaId, clip);
-  }, [inlinePlayer]);
+    await inlinePlayer.toggleInlinePlayback(ideaId, clip, previewNeighbours);
+  }, [inlinePlayer, previewNeighbours]);
 
   const maybeResetInlineForIdeaIds = useCallback(async (ideaIds: string[]) => {
     const activeIdeaId = useStore.getState().inlineTarget?.ideaId;
