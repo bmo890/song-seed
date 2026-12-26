@@ -624,6 +624,9 @@ export type SongIdea = {
   /** When the musician last placed this idea by hand: moved, filed, kept or shelved.
    *  Absent = it is still where it landed (what the Sorting Table walks). */
   placedAt?: number;
+  /** When a sketch last became a song. Recorded from 2026-12-26 on: absent on a song
+   *  finished before that, and cleared when it goes back to an earlier stage. */
+  finishedAt?: number;
 };
 
 export type PlaybackQueueItem = {

@@ -701,6 +701,7 @@ async function materializeSongNookArchiveMergeUnguarded(
                     importedAt: songManifest.importedAt,
                     sourceCreatedAt: songManifest.sourceCreatedAt,
                     placedAt: songManifest.placedAt,
+                    finishedAt: songManifest.finishedAt,
                     createdAt: songManifest.createdAt,
                     lastActivityAt: songManifest.lastActivityAt,
                     isBookmarked: !!songManifest.isBookmarked,

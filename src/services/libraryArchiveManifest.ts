@@ -191,6 +191,7 @@ export type ArchiveSongManifest = {
     importedAt?: number;
     sourceCreatedAt?: number;
     placedAt?: number;
+    finishedAt?: number;
     customTags?: CustomTagDefinition[];
     clipGroups?: ClipGroup[];
     /** Maps a lineage-root clip id to a group id (both within this song). */

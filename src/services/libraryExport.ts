@@ -749,6 +749,7 @@ function applyFullSongMetadata(manifest: ArchiveSongManifest, idea: SongIdea): v
     manifest.importedAt = idea.importedAt;
     manifest.sourceCreatedAt = idea.sourceCreatedAt;
     manifest.placedAt = idea.placedAt;
+    manifest.finishedAt = idea.finishedAt;
     manifest.customTags = idea.customTags;
     manifest.clipGroups = idea.clipGroups;
     manifest.clipGroupAssignments = idea.clipGroupAssignments;

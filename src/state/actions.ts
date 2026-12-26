@@ -73,6 +73,7 @@ import { authorizeIntentionalEmptyStateWrite } from "../services/stateIntegrity"
 import { i18n } from "../i18n";
 import { rehomeCompilations, relocateActivityEvents, relocatePlaylists } from "./relocationMetadata";
 import { locateCollection, locateIdea } from "../domain/itemLocator";
+import { finishedAtFor } from "../domain/howYouWrite";
 import { writableWorkspaces } from "../domain/workspaceVisibility";
 import { looksMachineNamed } from "../domain/titleNaming";
 import { firstWritableWorkspaceId, isReadOnlyWorkspace, isWritableWorkspaceId } from "../domain/workspaceVisibility";
@@ -2282,7 +2283,7 @@ export const appActions = {
         if (status === "stem") completionPct = 50;
         if (status === "sprout") completionPct = 25;
 
-        state.updateIdeas((prev) => prev.map((i) => (i.id === selectedIdea.id ? { ...i, status, completionPct } : i)), { preserveActivity: true, workspaceId: ideaWorkspaceId(useStore.getState().workspaces, selectedIdea.id) });
+        state.updateIdeas((prev) => prev.map((i) => (i.id === selectedIdea.id ? { ...i, status, completionPct, finishedAt: finishedAtFor(i, status) } : i)), { preserveActivity: true, workspaceId: ideaWorkspaceId(useStore.getState().workspaces, selectedIdea.id) });
     },
 
     setIdeaCompletion: (completionPct: number) => {
@@ -2296,7 +2297,7 @@ export const appActions = {
         else if (stepped >= 50) status = "stem";
         else if (stepped >= 25) status = "sprout";
 
-        state.updateIdeas((prev) => prev.map((i) => (i.id === selectedIdea.id ? { ...i, completionPct: stepped, status } : i)), { preserveActivity: true, workspaceId: ideaWorkspaceId(useStore.getState().workspaces, selectedIdea.id) });
+        state.updateIdeas((prev) => prev.map((i) => (i.id === selectedIdea.id ? { ...i, completionPct: stepped, status, finishedAt: finishedAtFor(i, status) } : i)), { preserveActivity: true, workspaceId: ideaWorkspaceId(useStore.getState().workspaces, selectedIdea.id) });
     },
 
     /** `ideaId`: the idea the notes editor opened on (it may no longer be selected). */

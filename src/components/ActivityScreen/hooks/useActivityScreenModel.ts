@@ -27,6 +27,7 @@ import { haptic } from "../../../design/haptics";
 import { getDateBucketLabel } from "../../../domain/dateBuckets";
 import { openShelf, visitCollection } from "../../../navigation";
 import { getPlayableClipForIdea } from "../../../domain/clipPresentation";
+import { hasEnoughForHowYouWrite, ideasForHowYouWrite } from "../../../domain/howYouWrite";
 import { useTranslation } from "react-i18next";
 
 type ActivityItemRef = { workspaceId: string; ideaId: string; ideaKind: "song" | "clip" };
@@ -382,7 +383,18 @@ export function useActivityScreenModel() {
   const showStickyDayChip =
     itemResults.length > 0 && stickyDayLabel != null && scrolledPastFirstDay;
 
+  // Only from the whole Activity page: one collection says little about a writer.
+  const showHowYouWrite = useMemo(
+    () =>
+      !isCollectionScoped &&
+      hasEnoughForHowYouWrite(
+        ideasForHowYouWrite(workspaces, { workspaceIds: excludedWorkspaceIds, collectionIds: excludedCollectionIds })
+      ),
+    [excludedCollectionIds, excludedWorkspaceIds, isCollectionScoped, workspaces]
+  );
+
   return {
+    showHowYouWrite,
     workspaces,
     collectionScope,
     isCollectionScoped,

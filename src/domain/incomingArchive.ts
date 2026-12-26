@@ -523,6 +523,7 @@ class Checker {
             importedAt: this.optionalDate(value.importedAt),
             sourceCreatedAt: this.optionalDate(value.sourceCreatedAt),
             placedAt: this.optionalDate(value.placedAt),
+            finishedAt: this.optionalDate(value.finishedAt),
             customTags: this.customTags(value.customTags),
             clipGroups,
             clipGroupAssignments,

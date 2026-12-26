@@ -69,6 +69,7 @@ import { SortByEarScreen } from "./src/components/SortByEarScreen";
 import { ReceivedScreen } from "./src/components/ReceivedScreen";
 import { TransferReceiveScreen } from "./src/components/TransferReceiveScreen";
 import { ActivityScreen } from "./src/components/ActivityScreen";
+import { HowYouWriteScreen } from "./src/components/HowYouWriteScreen";
 import { GlobalMediaDock } from "./src/components/GlobalMediaDock";
 import { ImportProgressBanner } from "./src/components/ImportProgressBanner";
 import { PersistFailureBanner } from "./src/components/PersistFailureBanner";
@@ -648,7 +649,9 @@ function SideNavHost({
         ? "revisit"
       : deepestRouteName === "ShelfHome"
         ? "shelf"
-      : deepestRouteName === "Activity" || deepestRouteName === "ActivityHome"
+      : deepestRouteName === "Activity" ||
+          deepestRouteName === "ActivityHome" ||
+          deepestRouteName === "HowYouWrite"
         ? "activity"
       : deepestRouteName === "TunerHome"
         ? "tuner"
@@ -1283,6 +1286,7 @@ function AppContent() {
           {/* Every idea in one workspace, whichever collection it lives in. */}
           <Stack.Screen name="AllIdeas" component={IdeaListScreen} />
           <Stack.Screen name="SortByEar" component={SortByEarScreen} />
+          <Stack.Screen name="HowYouWrite" component={HowYouWriteScreen} />
           <Stack.Screen name="Recording" component={RecordingScreen} />
           <Stack.Screen name="BluetoothCalibration" component={BluetoothCalibrationScreen} />
           <Stack.Screen name="RecentlyDeleted" component={RecentlyDeletedScreen} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { I18nManager, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -38,6 +38,8 @@ type ActivityHeatmapGridProps = {
   onPressDay: (dayTs: number) => void;
   /** Changes when the selection should be scrolled into view (year, Today). */
   revealToken: number;
+  /** A way onward, on the key's line. */
+  footLink?: ReactNode;
 };
 
 export function ActivityHeatmapGrid({
@@ -56,6 +58,7 @@ export function ActivityHeatmapGrid({
   onPressMonth,
   onPressDay,
   revealToken,
+  footLink,
 }: ActivityHeatmapGridProps) {
   const { t } = useTranslation();
   const gridScrollRef = useRef<ScrollView>(null);
@@ -322,6 +325,7 @@ export function ActivityHeatmapGrid({
       </View>
 
       <View style={local.legendRow}>
+        <View style={local.footLink}>{footLink}</View>
         <Text style={local.legendLabel}>{t("activity.less")}</Text>
         {legendSwatches.map((backgroundColor, index) => (
           <View key={index} style={[local.swatch, { backgroundColor }]} />
@@ -430,6 +434,7 @@ const local = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderMuted,
   },
+  footLink: { flex: 1, alignItems: "flex-start" },
   legendLabel: {
     fontFamily: "PlusJakartaSans_400Regular",
     fontSize: 10,

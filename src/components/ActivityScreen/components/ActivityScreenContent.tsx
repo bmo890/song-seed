@@ -1,4 +1,4 @@
-import { useRoute } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { SideMenuButton } from "../../common/SideMenuButton";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -12,12 +12,15 @@ import { ActivityRangeResults } from "../ActivityRangeResults";
 import { ActivityCustomizeSheet } from "./ActivityCustomizeSheet";
 import { useBrowseRootBackHandler } from "../../../hooks/useBrowseRootBackHandler";
 import { useActivityScreenModel } from "../hooks/useActivityScreenModel";
+import { InkLink } from "../../common/InkLink";
+import { openHowYouWrite } from "../../../navigation";
 import { colors } from "../../../design/tokens";
 import { useTranslation } from "react-i18next";
 
 export function ActivityScreenContent() {
   const { t } = useTranslation();
   useBrowseRootBackHandler();
+  const navigation = useNavigation();
   const model = useActivityScreenModel();
   const [customizeOpen, setCustomizeOpen] = useState(false);
   // Root-pushed Activity (collection-scoped, or Revisit's "around this time") has
@@ -70,8 +73,8 @@ export function ActivityScreenContent() {
       ) : null}
 
       <ScrollView
-        style={styles.flexFill}
-        contentContainerStyle={styles.activityScreenContent}
+        style={styles.pageScroll}
+        contentContainerStyle={[styles.activityScreenContent, styles.pageScrollContent]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={model.onHeaderScroll}
@@ -93,6 +96,16 @@ export function ActivityScreenContent() {
             onPressMonth={model.onPressMonth}
             onPressDay={model.onPressDay}
             revealToken={model.revealToken}
+            // The page about all of it, once there is enough to say.
+            footLink={
+              model.showHowYouWrite ? (
+                <InkLink
+                  testID="activity-how-you-write"
+                  label={t("howYouWrite.title")}
+                  onPress={() => openHowYouWrite(navigation)}
+                />
+              ) : null
+            }
           />
         </View>
 

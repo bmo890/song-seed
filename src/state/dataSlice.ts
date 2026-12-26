@@ -1172,6 +1172,7 @@ function normalizeIdea(rawIdea: SongIdea): SongIdea {
         sourceCreatedAt: normalizeOptionalTimestamp(idea.sourceCreatedAt),
         isBookmarked: Boolean(idea.isBookmarked ?? legacyFavorite),
         placedAt: normalizeOptionalTimestamp(idea.placedAt),
+        finishedAt: normalizeOptionalTimestamp(idea.finishedAt),
     };
     const normalizedGroups = normalizeClipGroups(idea.clipGroups);
     const normalizedAssignments = normalizeClipGroupAssignments(

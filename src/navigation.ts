@@ -95,6 +95,8 @@ export type RootStackParamList = {
   /** A Sort by ear session over one collection, or the whole workspace. Never
    *  restored on launch: a session lives while its page does. */
   SortByEar: { workspaceId: string; collectionId?: string };
+  /** What the library says about its writer, opened from Activity. */
+  HowYouWrite: undefined;
   Activity: { workspaceId?: string; collectionId?: string } | undefined;
   Recording: undefined;
   BluetoothCalibration: undefined;
@@ -291,6 +293,14 @@ export function openAllIdeas(navigation: any, workspaceId: string) {
   const current = currentRootRoute(root);
   if (current?.name === "AllIdeas" && current.params?.workspaceId === workspaceId) return;
   root.dispatch(StackActions.push("AllIdeas", { workspaceId }));
+}
+
+/** "How you write", over the Activity page it belongs to. */
+export function openHowYouWrite(navigation: any) {
+  const root = getRootNavigation(navigation);
+  if (!root?.dispatch) return;
+  if (currentRootRoute(root)?.name === "HowYouWrite") return;
+  root.dispatch(StackActions.push("HowYouWrite"));
 }
 
 /** Start sorting by ear, over the list it was asked for from. */
