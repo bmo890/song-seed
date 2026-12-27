@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { BottomSheet } from "./BottomSheet";
@@ -118,6 +118,35 @@ export function ReadingSheet({
   );
 }
 
+/** The Aa key with its sheet, for a page of words alone: size only, no key or capo. */
+export function ReadingSizeKey() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Press
+        feel="glyph"
+        // haptics.ts: tap → a control acted (a sheet opens).
+        haptic="tap"
+        style={styles.aaKey}
+        onPress={() => setOpen(true)}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={t("player.lyricSize")}
+      >
+        <Text style={styles.aaGlyph}>{t("reading.aa")}</Text>
+      </Press>
+      <ReadingSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        ideaId={null}
+        hasChords={false}
+        hasLyricChords={false}
+      />
+    </>
+  );
+}
+
 /** What the Aa key says beside its glyph: the capo in force, else nothing. The
  *  key shows on the chart's own transpose bar. */
 export function readingKeyLabel(
@@ -178,6 +207,16 @@ const styles = StyleSheet.create({
     fontFamily: "PlusJakartaSans_500Medium",
     fontSize: 14,
     color: colors.textSecondary,
+  },
+  aaKey: {
+    minHeight: 34,
+    justifyContent: "center",
+  },
+  aaGlyph: {
+    fontFamily: "Lora_600SemiBold",
+    fontSize: 18,
+    letterSpacing: -0.5,
+    color: colors.textStrong,
   },
   chords: {
     minHeight: 56,

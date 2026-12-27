@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, StyleSheet, Text } from "react-native";
+import { KeyboardAvoidingView, Platform, StyleSheet, Text } from "react-native";
 import { Press } from "../../common/Press";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { colors, spacing, text } from "../../../design/tokens";
+import { useStore } from "../../../state/useStore";
 import { useOriginLabel } from "../../../hooks/useOriginLabel";
 import { styles } from "../styles";
 import { ScreenHeader } from "../../common/ScreenHeader";
@@ -27,6 +28,8 @@ export function LyricsVersionScreenContent() {
   const [exportVisible, setExportVisible] = useState(false);
   const [songbookChooserVisible, setSongbookChooserVisible] = useState(false);
   const originLabel = useOriginLabel();
+  // The words run to the bottom of the page, or to the mini player while it is up.
+  const playerDockHeight = useStore((state) => state.playerDockHeight);
 
   // "Back" steps up exactly one level: an edit mode returns to the version view;
   // the version view returns to the song. (cancelEdit confirms if there are
@@ -100,9 +103,15 @@ export function LyricsVersionScreenContent() {
       </Text>
 
       <KeyboardAvoidingView
-        style={[styles.flexFill, { paddingBottom: model.isKeyboardVisible ? 0 : insets.bottom }]}
+        style={[
+          styles.flexFill,
+          { paddingBottom: model.isKeyboardVisible ? 0 : Math.max(insets.bottom, playerDockHeight) },
+        ]}
+        // "height", not "padding": padding would replace the bottom room set above.
         behavior="height"
-        keyboardVerticalOffset={model.topInset}
+        // Android measures against the closed keyboard too, and kept the page short by
+        // the system bars after it went away (2026-12-27): off whenever it is down.
+        enabled={Platform.OS === "ios" || model.isKeyboardVisible}
       >
         {model.isEditMode ? (
           <LyricsVersionEditor

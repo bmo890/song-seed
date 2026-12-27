@@ -36,12 +36,17 @@ export const clipsStyles = {
     marginTop: 2,
   },
   // Tags rendered inline on the footer date row: right-aligned, no stacking margin.
+  // One line, always: a wrapped second line grew the card past the room its list had
+  // measured, and the next card landed on top of it (2026-12-27). Words ellipsize.
   clipCardTagsRowFooter: {
+    flexWrap: "nowrap",
+    minWidth: 0,
     marginTop: 0,
     justifyContent: "flex-end",
     flexShrink: 1,
   },
   clipCardTagBadge: {
+    flexShrink: 1,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 6,

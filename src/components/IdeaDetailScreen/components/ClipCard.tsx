@@ -211,7 +211,8 @@ export const ClipCard = React.memo(function ClipCard({
   const tagSuggestions = React.useMemo(
     () =>
       canEditTags
-        ? suggestedSectionTagsForClip(clip.title, clip.tags ?? []).map((suggestion) => {
+        ? // One at a time: the footer is one line, and the next is offered once this is taken.
+          suggestedSectionTagsForClip(clip.title, clip.tags ?? []).slice(0, 1).map((suggestion) => {
             const color = getTagColor(suggestion.key, idea.customTags, globalCustomTags);
             return { key: suggestion.key, label: suggestion.label, textColor: color.text };
           })

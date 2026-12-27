@@ -159,7 +159,9 @@ export const ideasListStyles = {
     alignItems: "center",
     justifyContent: "flex-end",
     gap: 10,
-    flexShrink: 0,
+    // Only once the date has given all it has (ideasListFooterDate).
+    flexShrink: 1,
+    minWidth: 0,
   },
   // Fixed to the same height as the meta row so the strip zone sits at the
   // card's exact vertical centre — which is where the lead play glyph is
@@ -246,7 +248,7 @@ export const ideasListStyles = {
   // "+ Versión") the keys on the right outgrow the row, and the date ellipsizes
   // instead of pushing the last key off the card (2026-11-15).
   ideasListFooterDate: {
-    flexShrink: 1,
+    flexShrink: 100,
     minWidth: 0,
   },
   // Fixed-height bottom zone (set to the tallest occupant, the 26px soft key):

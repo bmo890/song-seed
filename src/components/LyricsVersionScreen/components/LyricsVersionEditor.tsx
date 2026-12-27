@@ -11,6 +11,8 @@ import { dirIcon } from "../../../design/directionalIcons";
 import { styles as appStyles } from "../../../styles";
 import { colors, radii, spacing } from "../../../design/tokens";
 import { styles } from "../styles";
+import { ReadingSizeKey } from "../../common/ReadingSheet";
+import { useChartPrefsStore } from "../../../state/useChartPrefsStore";
 import { WordFinderSheet } from "../../common/WordFinderSheet";
 import { ensurePro } from "../../common/proUpsell";
 import { ProMarkText, useProLocked } from "../../common/ProMark";
@@ -58,6 +60,7 @@ export function LyricsVersionEditor({
   scrollIndicator,
 }: LyricsVersionEditorProps) {
   const { t } = useTranslation();
+  const readingZoom = useChartPrefsStore((s) => s.readingZoom);
   const [wordFinderVisible, setWordFinderVisible] = useState(false);
   const [wordFinderSeed, setWordFinderSeed] = useState("");
   // Tracked in a ref: selection moves on every keystroke and shouldn't re-render.
@@ -169,18 +172,19 @@ export function LyricsVersionEditor({
           >
             <Ionicons name="ellipsis-horizontal" size={18} color={colors.textStrong} />
           </Pressable>
+          <ReadingSizeKey />
         </View>
         {/* Save is the page's one primary: a soft key in the tonal wash. */}
         <Button label={t("lyrics.save")} variant="primary" onPress={onSave} disabled={!canSave} />
       </View>
-      <View style={[styles.lyricsVersionDocumentFill, styles.lyricsVersionDocumentFillEdit]}>
+      <View style={styles.lyricsVersionDocumentFill}>
         <View style={[styles.lyricsVersionDocumentContent, styles.lyricsVersionDocumentContentEdit]}>
           <View
             style={styles.lyricsScrollableWrap}
             onLayout={(event) => onLayout(event.nativeEvent.layout.height)}
           >
             <UserTextInput
-              style={[styles.lyricsInput, styles.lyricsInputFill, styles.lyricsEditFieldActive]}
+              style={[styles.lyricsInput, styles.lyricsInputFill, styles.lyricsEditFieldActive, { fontSize: 16 * readingZoom, lineHeight: 25 * readingZoom }]}
               direction={textDirection}
               multiline
               placeholder={t("lyrics.writeHere")}

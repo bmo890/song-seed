@@ -9,6 +9,7 @@ import { ChordChart } from "./chords/ChordChart";
 import { IconButton } from "../../common/IconButton";
 import { ReadOnlyLine } from "../../common/ReadOnlyLine";
 import type { ReadOnlyReason } from "../../../hooks/useReadOnly";
+import { ReadingSizeKey } from "../../common/ReadingSheet";
 import { ChordZoomBar } from "./chords/ChordZoomBar";
 import { LyricsChordsToggle } from "../../common/LyricsChordsToggle";
 import { TransposeChip } from "../../common/TransposeChip";
@@ -54,6 +55,8 @@ export function LyricsVersionPreview({
   const [zoom, setZoom] = useState(1);
   const [viewMode, setViewMode] = useState<"lyrics" | "chords">(hasChords ? "chords" : "lyrics");
   const chordView = viewMode === "chords";
+  // The app's one reading size: set here, it is the player's and the songbook's too.
+  const readingZoom = useChartPrefsStore((s) => s.readingZoom);
 
   // Non-destructive display transpose for the chord view (per song, persisted).
   const transposeByIdeaId = useChartPrefsStore((s) => s.transposeByIdeaId);
@@ -63,27 +66,31 @@ export function LyricsVersionPreview({
   const displayLines = transposeLyricsLines(lines, transpose);
 
   return (
-    <View style={[styles.lyricsVersionScreenBody, chordView ? styles.lyricsVersionBodyFlush : null]}>
+    <View style={styles.lyricsVersionScreenBody}>
       {/* One row: the Lyrics/Chords toggle and the Edit primary. Edit acts on the
        * shown view. Export lives in the screen header. */}
       <View style={controls.row}>
         {canChart ? <LyricsChordsToggle value={viewMode} onChange={setViewMode} /> : <View />}
         {/* Bare glyph, matching the Chart tab: a solid terracotta circle is the
             record FAB's identity and shouldn't be lent to an edit action. */}
-        {readOnlyReason ? (
-          <ReadOnlyLine reason={readOnlyReason} />
-        ) : (
-          <IconButton
-            icon="pencil"
-            tone="muted"
-            size={18}
-            onPress={chordView ? onChords : () => onEdit?.()}
-            accessibilityLabel={chordView ? t("lyrics.editChords") : t("lyrics.editLyrics")}
-          />
-        )}
+        <View style={controls.keys}>
+          {/* The chord view carries its own size bar under the chart. */}
+          {chordView ? null : <ReadingSizeKey />}
+          {readOnlyReason ? (
+            <ReadOnlyLine reason={readOnlyReason} />
+          ) : (
+            <IconButton
+              icon="pencil"
+              tone="muted"
+              size={18}
+              onPress={chordView ? onChords : () => onEdit?.()}
+              accessibilityLabel={chordView ? t("lyrics.editChords") : t("lyrics.editLyrics")}
+            />
+          )}
+        </View>
       </View>
 
-      <View style={[styles.lyricsVersionDocumentFill, chordView ? styles.lyricsVersionBodyFlush : null]}>
+      <View style={styles.lyricsVersionDocumentFill}>
         <View
           style={[
             styles.lyricsPreviewWrap,
@@ -121,7 +128,7 @@ export function LyricsVersionPreview({
                 onScroll={(event) => onScroll(event.nativeEvent.contentOffset.y)}
                 scrollEventThrottle={16}
               >
-                <UserText align="content" value={sourceText} direction={textDirection} style={styles.lyricsPreviewText}>
+                <UserText align="content" value={sourceText} direction={textDirection} style={[styles.lyricsPreviewText, { fontSize: 15 * readingZoom, lineHeight: 23 * readingZoom }]}>
                   {sourceText || t("lyrics.noLyricsVersion")}
                 </UserText>
               </ScrollView>
@@ -140,6 +147,11 @@ const controls = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: spacing.sm,
+  },
+  keys: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
   },
   transposeRow: {
     flexDirection: "row",

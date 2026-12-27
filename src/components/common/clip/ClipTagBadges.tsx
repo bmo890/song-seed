@@ -69,7 +69,7 @@ export function ClipTagBadges({
         >
           {tags.map((tag) => (
             <View key={tag.key} style={[styles.clipCardTagBadge, { backgroundColor: tag.backgroundColor }]}>
-              <Text style={[styles.clipCardTagBadgeText, { color: tag.textColor }]}>
+              <Text style={[styles.clipCardTagBadgeText, { color: tag.textColor }]} numberOfLines={1}>
                 {t(`clipTags.${tag.key}`, { defaultValue: tag.label })}
               </Text>
             </View>
@@ -107,7 +107,7 @@ export function ClipTagBadges({
               })}
             >
               <Ionicons name="add" size={11} color={suggestion.textColor} />
-              <Text style={[localStyles.suggestChipText, { color: suggestion.textColor }]}>
+              <Text style={[localStyles.suggestChipText, { color: suggestion.textColor }]} numberOfLines={1}>
                 {t(`clipTags.${suggestion.key}`, { defaultValue: suggestion.label })}
               </Text>
             </Pressable>
@@ -121,7 +121,7 @@ const localStyles = StyleSheet.create({
   tapZone: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
+    flexShrink: 1,
     gap: 6,
   },
   // Empty state: a quiet tag glyph — subtle, but enough to signal "you can tag this".
@@ -130,6 +130,7 @@ const localStyles = StyleSheet.create({
     paddingVertical: 2,
   },
   suggestChip: {
+    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
@@ -141,6 +142,7 @@ const localStyles = StyleSheet.create({
     opacity: 0.9,
   },
   suggestChipText: {
+    flexShrink: 1,
     fontFamily: "PlusJakartaSans_600SemiBold",
     fontSize: 11,
   },

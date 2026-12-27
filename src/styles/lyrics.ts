@@ -13,17 +13,13 @@ export const lyricsStyles = {
     flex: 1,
     paddingBottom: 0,
   },
+  // The words get the whole page: no stacked bottom paddings (2026-12-27).
   lyricsVersionScreenBody: {
     flex: 1,
-    paddingBottom: 28,
   },
   lyricsVersionDocumentFill: {
     flex: 1,
     minHeight: 0,
-    paddingBottom: 16,
-  },
-  lyricsVersionDocumentFillEdit: {
-    paddingBottom: 0,
   },
   lyricsInput: {
     width: "100%",
@@ -68,18 +64,13 @@ export const lyricsStyles = {
     minHeight: 0,
   },
   lyricsPreviewWrapDocument: {
-    marginBottom: 16,
+    marginBottom: 0,
   },
   lyricsScrollableWrap: {
     flex: 1,
     minHeight: 0,
     position: "relative",
     marginBottom: 0,
-  },
-  // Chord view: drop the stacked bottom padding so the zoom bar sits at the screen
-  // bottom (above the safe-area inset).
-  lyricsVersionBodyFlush: {
-    paddingBottom: 0,
   },
   // Chord view: bleed the chart band to the screen edges (cancels the screen's
   // 16px horizontal padding) for maximum horizontal room, square corners.
