@@ -3625,7 +3625,7 @@ export const de = {
     renewNoteAndroid: "Jährlich und monatlich verlängern sich bis zur Kündigung. Kündigen im Google-Play-Konto.",
     usedTitle: "In deinem Gratismonat genutzt",
     used: { workspaces: "Arbeitsbereiche", wordFinder: "Wortfinder", lyricSpark: "Textfunke", practice: "Übungswerkzeuge", stage: "Bühnenwerkzeuge", send: "Send-Links", layers: "Spuren" },
-    also: "Auch mit Pro: Nach Gehör sortieren und Für DAW exportieren.",
+    also: "Auch mit Pro: Nach Gehör sortieren, ein Foto pro Idee, Wie du schreibst und Für DAW exportieren.",
     freeForGood: "Für immer kostenlos: Aufnehmen, deine Bibliothek, Texte, Akkorde, Backup.",
     features: {
       "0": { title: "Schreib dich aus der Blockade", body: "Textfunke gibt dir Schreibübungen zum Durcharbeiten, wenn du feststeckst. Der Wortfinder findet Reime, Synonyme und mehr." },

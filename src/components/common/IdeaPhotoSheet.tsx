@@ -3,10 +3,11 @@ import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native
 import { useTranslation } from "react-i18next";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
+import { useProLocked } from "./ProMark";
 import { colors, radii, spacing, text as textTokens } from "../../design/tokens";
 import { durations } from "../../design/motion";
 import { UserText } from "../../i18n";
-import { choosePhotoForIdea, removePhotoFromIdea } from "../../services/ideaPhotoActions";
+import { choosePhotoForIdea, mayChangePhoto, removePhotoFromIdea } from "../../services/ideaPhotoActions";
 import { findIdeaInLibrary, findWorkspaceOfIdea } from "../../state/librarySelectors";
 import { useIdeaPhotoStore } from "../../state/useIdeaPhotoStore";
 import { useStore } from "../../state/useStore";
@@ -32,6 +33,7 @@ function IdeaPhotoSheet({ ideaId }: { ideaId: string }) {
     const workspace = findWorkspaceOfIdea(s.workspaces, ideaId);
     return !workspace || isReadOnlyWorkspace(workspace);
   });
+  const changeIsPro = useProLocked("idea-photo");
   const [visible, setVisible] = useState(true);
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState<string | null>(null);
@@ -83,9 +85,14 @@ function IdeaPhotoSheet({ ideaId }: { ideaId: string }) {
             <Button
               variant="secondary"
               label={t("ideaPhoto.change")}
+              pro={changeIsPro}
               style={s.key}
               disabled={busy}
               onPress={() => {
+                if (!mayChangePhoto()) {
+                  setVisible(false);
+                  return;
+                }
                 setBusy(true);
                 void choosePhotoForIdea(ideaId).finally(() => setBusy(false));
               }}

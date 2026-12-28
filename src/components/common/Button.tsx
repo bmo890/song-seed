@@ -1,6 +1,7 @@
 import { Pressable, Text, PressableProps, StyleProp, ViewStyle, TextStyle } from "react-native";
 import { styles } from "../../styles";
 import { haptic } from "../../design/haptics";
+import { ProMarkText } from "./ProMark";
 
 type Variant =
     | "primary"
@@ -17,6 +18,8 @@ type Props = PressableProps & {
     textStyle?: StyleProp<TextStyle>;
     /** Buttons tick by default; pass false for presses that already buzz elsewhere. */
     hapticFeedback?: boolean;
+    /** The Pro mark after the word (the caller asks `useProLocked`, so mark and gate agree). */
+    pro?: boolean;
 };
 
 // Button language (locked 2026-07-24): color carries tier, all soft keys at r8.
@@ -29,7 +32,7 @@ const VARIANT_STYLES: Record<Variant, { container: ViewStyle; text: TextStyle }>
     quiet: { container: styles.quietBtn, text: styles.quietBtnText },
 };
 
-export function Button({ label, variant = "primary", style, textStyle, disabled, hapticFeedback = true, onPress, ...rest }: Props) {
+export function Button({ label, variant = "primary", style, textStyle, disabled, hapticFeedback = true, pro, onPress, ...rest }: Props) {
     const variantStyle = VARIANT_STYLES[variant];
 
     return (
@@ -49,6 +52,8 @@ export function Button({ label, variant = "primary", style, textStyle, disabled,
         >
             <Text style={[variantStyle.text, textStyle]}>
                 {label}
+                {pro ? "  " : null}
+                {pro ? <ProMarkText /> : null}
             </Text>
         </Pressable>
     );

@@ -14,6 +14,8 @@ import { useBrowseRootBackHandler } from "../../../hooks/useBrowseRootBackHandle
 import { useActivityScreenModel } from "../hooks/useActivityScreenModel";
 import { InkLink } from "../../common/InkLink";
 import { openHowYouWrite } from "../../../navigation";
+import { useProLocked } from "../../common/ProMark";
+import { ensurePro } from "../../common/proUpsell";
 import { colors } from "../../../design/tokens";
 import { useTranslation } from "react-i18next";
 
@@ -22,6 +24,7 @@ export function ActivityScreenContent() {
   useBrowseRootBackHandler();
   const navigation = useNavigation();
   const model = useActivityScreenModel();
+  const howYouWritePro = useProLocked("how-you-write");
   const [customizeOpen, setCustomizeOpen] = useState(false);
   // Root-pushed Activity (collection-scoped, or Revisit's "around this time") has
   // a back button where the hamburger would be, so the menu opens from the mark.
@@ -99,7 +102,10 @@ export function ActivityScreenContent() {
                 <InkLink
                   testID="activity-how-you-write"
                   label={t("howYouWrite.title")}
-                  onPress={() => openHowYouWrite(navigation)}
+                  pro={howYouWritePro}
+                  onPress={() => {
+                    if (ensurePro("how-you-write")) openHowYouWrite(navigation);
+                  }}
                 />
               ) : null
             }

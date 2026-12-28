@@ -1,0 +1,65 @@
+let mockAccess = false;
+let mockPhoto: { uri: string; thumbUri: string } | undefined;
+const mockUpsell = jest.fn();
+const mockPick = jest.fn(async () => null);
+const mockOpenSheet = jest.fn();
+const mockSetPhoto = jest.fn(() => true);
+jest.mock("../../domain/entitlements", () => ({ hasProAccess: () => mockAccess }));
+jest.mock("../../components/common/proUpsell", () => ({
+  ensurePro: (feature: string) => {
+    if (!mockAccess) mockUpsell(feature);
+    return mockAccess;
+  },
+}));
+jest.mock("../../components/common/AppAlert", () => ({ AppAlert: { error: jest.fn() } }));
+jest.mock("../../components/common/toastStore", () => ({ toast: jest.fn() }));
+jest.mock("../../design/haptics", () => ({ haptic: { success: jest.fn() } }));
+jest.mock("../../design/motion", () => ({ durations: { sheetExit: 10, base: 10 } }));
+jest.mock("../../domain/ideaPhoto", () => ({ ideaPhotoUris: () => [] }));
+jest.mock("../../i18n/instance", () => ({ i18n: { t: (key: string) => key } }));
+jest.mock("../../state/actions", () => ({ appActions: { setIdeaPhoto: mockSetPhoto } }));
+jest.mock("../../state/librarySelectors", () => ({ findIdeaInLibrary: () => ({ id: "a", photo: mockPhoto }) }));
+jest.mock("../../state/useIdeaPhotoStore", () => ({ useIdeaPhotoStore: { getState: () => ({ open: mockOpenSheet }) } }));
+jest.mock("../../state/useStore", () => ({ useStore: { getState: () => ({ workspaces: [] }) } }));
+jest.mock("../ideaPhotos", () => ({ pickPhotoFile: mockPick }));
+jest.mock("../managedMedia", () => ({}));
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const actions = require("../ideaPhotoActions") as typeof import("../ideaPhotoActions");
+
+describe("a photo per idea is Pro to give, free to keep (founder, 2026-12-28)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.clearAllMocks();
+    mockAccess = false;
+    mockPhoto = undefined;
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it("opens the Pro page instead of the gallery without Pro", () => {
+    actions.openIdeaPhoto("a");
+    jest.runAllTimers();
+    expect(mockUpsell).toHaveBeenCalledWith("idea-photo");
+    expect(mockPick).not.toHaveBeenCalled();
+  });
+
+  it("opens the gallery with Pro", () => {
+    mockAccess = true;
+    actions.openIdeaPhoto("a");
+    jest.runAllTimers();
+    expect(mockUpsell).not.toHaveBeenCalled();
+    expect(mockPick).toHaveBeenCalled();
+  });
+
+  it("shows and removes a photo that is there without Pro, and asks before a change", () => {
+    mockPhoto = { uri: "p", thumbUri: "t" };
+    actions.openIdeaPhoto("a");
+    actions.removePhotoFromIdea("a");
+    expect(mockOpenSheet).toHaveBeenCalledWith("a");
+    expect(mockSetPhoto).toHaveBeenCalledWith("a", undefined);
+    expect(mockUpsell).not.toHaveBeenCalled();
+    expect(actions.mayChangePhoto()).toBe(false);
+    jest.runAllTimers();
+    expect(mockUpsell).toHaveBeenCalledWith("idea-photo");
+  });
+});

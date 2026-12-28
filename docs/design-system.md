@@ -492,7 +492,7 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   - Every answer lands in the library at once. Leaving keeps it all; the summary offers the
     whole session back, and that is the one dialog.
 - `PopoverMenuRow` takes a `detail` line (what the row would act on) and `pro`.
-- **How you write** (`HowYouWriteScreen`, from the heatmap key's line in Activity) is a
+- **How you write** (Pro; `HowYouWriteScreen`, from the heatmap key's line in Activity) is a
   mirror, never a tracker: plain facts in Lora, one ink bar chart, no colour, no streaks,
   goals or scores, nothing sent. A fact without enough behind it is absent, never a zero
   (thresholds in `domain/howYouWrite.ts`), and the door shows only once the page has
@@ -507,7 +507,7 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   - Cards wear the collection card's waveform (`InlineIdeaCard waveform`) and say what
     happened and when: "Recorded 11:18 PM", "Edited…"; "Created" only for what nobody
     recorded. The day is named once: by the page for one day, by the cards across several.
-- **A photo per idea** (`domain/ideaPhoto.ts`; free): one photo, there to recognise an idea
+- **A photo per idea** (`domain/ideaPhoto.ts`; adding and changing are Pro, seeing and removing free): one photo, there to recognise an idea
   by, never decoration the app adds.
   - Always straight, centred and square, never tilted (founder). On `IdeaCard` it takes the
     play column (52 pt) under a see-through disc (`colors.photoDisc`), so a card with a

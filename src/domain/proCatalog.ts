@@ -26,6 +26,8 @@
 export type ProFeature =
     | "workspaces"
     | "sort-by-ear"
+    | "idea-photo"
+    | "how-you-write"
     | "overdub-layers"
     | "stereo-recording"
     | "full-editor"
@@ -61,6 +63,16 @@ export const PRO_CATALOG: Record<ProFeature, ProCatalogRow> = {
     "sort-by-ear": {
         pro: true, // Founder, 2026-12-26: a tidying tool; moving ideas by hand stays free.
         what: "Starting a Sort by ear session. Moving, naming, tagging, shelving and deleting ideas from the list stays free, and what a session did stays done.",
+    },
+
+    "idea-photo": {
+        pro: true, // Founder, 2026-12-28 (was free for two days, never shipped that way).
+        what: "Giving an idea a photo, or changing it. Seeing a photo that is there, removing it, and photos that come with a parcel, a backup or a sketch made from a clip stay free.",
+    },
+
+    "how-you-write": {
+        pro: true, // Founder, 2026-12-28.
+        what: "Opening the How you write page. Activity itself (the grid and its days) stays free.",
     },
 
     // ── Recording and the player ─────────────────────────────────────────────────────
@@ -195,4 +207,4 @@ export const PAYWALL_ROWS: ReadonlyArray<{ icon: string; features: ProFeature[] 
 ];
 
 /** The page's one quiet closing line (`pro.also`): Pro doors that are not a line of their own. */
-export const PAYWALL_ALSO: ReadonlyArray<ProFeature> = ["sort-by-ear", "daw-export"];
+export const PAYWALL_ALSO: ReadonlyArray<ProFeature> = ["sort-by-ear", "idea-photo", "how-you-write", "daw-export"];

@@ -14,6 +14,7 @@ import { openIdeaInCollection } from "../../../navigation";
 import { useSongScreen } from "../provider/SongScreenProvider";
 import { DockAddBadgeIcon } from "../../common/dockIcons";
 import { PopoverMenuRow, PopoverMenuRule } from "../../common/PopoverMenu";
+import { useProLocked } from "../../common/ProMark";
 import { getHierarchyIconName } from "../../../domain/hierarchy";
 
 // Nav-row height below the safe-area inset — drops the menu just under the ⋯
@@ -39,6 +40,7 @@ export function SongHeaderMenu() {
   // idea's collection — i.e. the sketch was opened from Activity, Search, the
   // Shelf, a playlist… From its own collection the chevron is that action.
   const originRoute = useOriginRoute();
+  const photoPro = useProLocked("idea-photo");
 
   const selectedIdea = screen.selectedIdea;
   if (!screen.headerMenuOpen || !selectedIdea) return null;
@@ -111,6 +113,7 @@ export function SongHeaderMenu() {
             testID="song-menu-photo"
             icon="image-outline"
             label={t(selectedIdea.photo ? "ideaPhoto.photo" : "ideaPhoto.add")}
+            pro={photoPro && !selectedIdea.photo}
             onPress={() => {
               close();
               openIdeaPhoto(selectedIdea.id);

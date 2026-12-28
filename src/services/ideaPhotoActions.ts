@@ -1,7 +1,9 @@
 import { AppAlert } from "../components/common/AppAlert";
+import { ensurePro } from "../components/common/proUpsell";
 import { toast } from "../components/common/toastStore";
 import { haptic } from "../design/haptics";
 import { durations } from "../design/motion";
+import { hasProAccess } from "../domain/entitlements";
 import { ideaPhotoUris } from "../domain/ideaPhoto";
 import { i18n } from "../i18n/instance";
 import { appActions } from "../state/actions";
@@ -54,13 +56,22 @@ export function openIdeaPhoto(ideaId: string): void {
     return;
   }
   setTimeout(() => {
+    if (!ensurePro("idea-photo")) return;
     void choosePhotoForIdea(ideaId).then((added) => {
       if (added) toast(i18n.t("ideaPhoto.added"), "image-outline");
     });
   }, MENU_GONE_MS);
 }
 
-/** Take the photo off. Its files wait in the trash, so Undo brings them back. */
+/** Change, from the photo's own sheet. False when the Pro page opens instead: the sheet
+ *  has to leave first (iOS shows one at a time), so the caller closes it. */
+export function mayChangePhoto(): boolean {
+  if (hasProAccess("idea-photo")) return ensurePro("idea-photo");
+  setTimeout(() => ensurePro("idea-photo"), MENU_GONE_MS);
+  return false;
+}
+
+/** Take the photo off. Free, like every way back. Its files wait in the trash, so Undo brings them back. */
 export function removePhotoFromIdea(ideaId: string): void {
   const photo = findIdeaInLibrary(useStore.getState().workspaces, ideaId)?.photo;
   if (!photo || !appActions.setIdeaPhoto(ideaId, undefined)) return;

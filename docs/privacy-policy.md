@@ -1,6 +1,6 @@
 # SongNook Privacy Policy
 
-**Effective date:** November 15, 2026
+**Effective date:** December 28, 2026
 
 SongNook is a songwriting app built on a simple promise: **your music stays yours, on your phone.** There are no accounts, no ads, no analytics and no tracking.
 
@@ -27,7 +27,7 @@ SongNook makes a few network requests. None of them carry your name, an account,
 
 Send hands clips or a whole sketch to someone with a link. Nothing uploads until you tap **Get a link**.
 
-- **What uploads:** only what you picked. Clips, or a sketch as one package, which includes its lyrics, notes, chords and marks, with file names and the optional title, name and message you add.
+- **What uploads:** only what you picked. Clips, or a sketch as one package, which includes its lyrics, notes, chords, marks and photo, with file names and the optional title, name and message you add.
 - **Sealed before it leaves.** Current versions of the app, and the Send web page, encrypt all of that on your device before upload, with a new key for every link. The key travels only in the link itself, in the part after "#", which browsers never send to a server. We store the encrypted files and cannot open them, and neither can Cloudflare. A link opened in the app is opened by the app itself. A link opened in a browser relies on the page our server sends, so for the strongest protection open links in the app. Older app versions that can't encrypt still send as before, protected by HTTPS and Cloudflare's encryption on disk.
 - **What we still see:** that a parcel exists, how many files it has and their sizes, what kind of parcel it is (for example clips or a setlist), when it was made and downloaded, and, briefly, the IP addresses involved (see Abuse prevention).
 - **Where:** a server we operate (send.songnook.app), hosted by Cloudflare. We don't open, listen to or analyze what you send; we deliver it.

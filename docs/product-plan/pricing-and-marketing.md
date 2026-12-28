@@ -90,7 +90,9 @@ The split lives in code: `src/domain/proCatalog.ts` (numbers and switches) and
   is); the editor's Speed & pitch tab (trimming and cutting into any number of parts are
   free); transpose, capo, making chart books and setlists (writing charts is free; a book
   that exists always opens in the stage reader); chart PDF; Export for DAW; Sort by ear
-  (2026-12-26; moving, naming and tagging by hand stay free); the whole
+  (2026-12-26; moving, naming and tagging by hand stay free); giving an idea a photo or
+  changing it, and the How you write page (both 2026-12-28; seeing or removing a photo
+  stays free); the whole
   Word Finder; a word game beyond 1 try of each game (a spark left with nothing written
   gives its try back); Send beyond 1 link per 30 days. Tempo detection (hidden) and
   archive offload (unreachable) are gated in code but named on no list of Pro tools.
@@ -419,4 +421,9 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
   loose piles) will be Pro too, and waits until the rest of the batch is done.
 - 2026-12-26 — **A photo per idea and How you write are free.** Neither was named Pro in the
   approved plan (only Sort by ear and The Table were), so they ship free; the founder can
-  still choose otherwise before release.
+  still choose otherwise before release. (Reversed 2026-12-28, below.)
+- 2026-12-28 — **A photo per idea and How you write are Pro** (founder: "no, pro feature").
+  The gate stops adding or changing a photo and opening How you write. Seeing a photo,
+  removing it, and photos arriving in a parcel, a backup or a sketch made from a clip stay
+  free, as does Activity itself. The Pro page's closing line names both, five languages.
+  The privacy policy's Send line now lists the photo (founder: "yes").

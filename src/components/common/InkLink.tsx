@@ -5,6 +5,7 @@ import { dirIcon } from "../../design/directionalIcons";
 import { haptic } from "../../design/haptics";
 import { colors } from "../../design/tokens";
 import { styles } from "../../styles";
+import { ProMarkText } from "./ProMark";
 
 type Props = {
   label: string;
@@ -12,6 +13,8 @@ type Props = {
   /** A leading glyph for a link that *does* something (play, write) rather than goes somewhere. */
   icon?: keyof typeof Ionicons.glyphMap;
   testID?: string;
+  /** The Pro mark after the words (the caller asks `useProLocked`, so mark and gate agree). */
+  pro?: boolean;
 };
 
 /**
@@ -19,7 +22,7 @@ type Props = {
  * "one primary + a quiet ink link"). Jakarta semibold in primaryDeep with a
  * trailing chevron; tap = `haptic.tap` (vocabulary row: tap, a control acted).
  */
-export function InkLink({ label, onPress, icon, testID }: Props) {
+export function InkLink({ label, onPress, icon, testID, pro }: Props) {
   return (
     <Press
       onPress={() => {
@@ -33,6 +36,7 @@ export function InkLink({ label, onPress, icon, testID }: Props) {
     >
       {icon ? <Ionicons name={dirIcon(icon)} size={14} color={colors.primaryDeep} /> : null}
       <Text style={s.text}>{label}</Text>
+      {pro ? <ProMarkText /> : null}
       <Ionicons name={dirIcon("chevron-forward")} size={14} color={colors.primaryDeep} />
     </Press>
   );
