@@ -118,6 +118,9 @@ The hard rules below are non-negotiable.
   everything dragging does; Shelf and Let go are never drag targets. Undo instead of a
   question; a toast there sits above the piles. "Unsorted" is not a place: an idea is
   "still where it landed" until someone places it (`placedAt`).
+- Activity (2026-12-28): one grid, no calendar view. Empty days are points; four fixed
+  shades by ideas a day, never relative to the busiest. An import never counts on the day
+  it arrived; one that kept its original date counts there. Cards say "Recorded", not "Created".
 - Photo per idea (2026-12-26, free): straight, centred, square, never tilted; on a card it
   sits in the play column under a see-through disc and never changes the card's height.
 

@@ -85,12 +85,9 @@ export function ActivityScreenContent() {
             currentYear={model.currentYear}
             scopeLabel={model.scopeLabel}
             selectedRange={model.normalizedRange}
-            selectedRangeLabel={model.selectedRangeLabel}
             monthMarkers={model.monthMarkers}
             weeks={model.weeks}
             countsByDay={model.countsByDay}
-            maxDailyCount={model.maxDailyCount}
-            legendSwatches={model.legendSwatches}
             onChangeYear={model.onChangeYear}
             onJumpToToday={model.onJumpToToday}
             onPressMonth={model.onPressMonth}
@@ -114,7 +111,6 @@ export function ActivityScreenContent() {
           singleDay={model.normalizedRange != null && model.normalizedRange.startTs === model.normalizedRange.endTs}
           itemResults={model.itemResults}
           onLayout={model.onResultsLayout}
-          onItemLayout={model.onItemLayout}
           onDayLayout={model.onDayLayout}
           canPlayItem={model.canPlayItem}
           isItemPlaying={model.isItemPlaying}

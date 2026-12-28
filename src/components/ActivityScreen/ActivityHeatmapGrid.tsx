@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { I18nManager, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
+import { I18nManager, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { dirIcon } from "../../design/directionalIcons";
 import { Press } from "../common/Press";
-import { startOfActivityDay } from "../../domain/activity";
+import { activityShade, startOfActivityDay } from "../../domain/activity";
 import { styles } from "../../styles";
-import { CELL_SIZE, CELL_STRIDE, getActivityCellBackground } from "./helpers";
+import { ACTIVITY_SHADES, CELL_GAP, firstColumnFor, fitWeeks } from "./helpers";
 import { haptic } from "../../design/haptics";
 import { durations } from "../../design/motion";
 import { colors, radii, spacing } from "../../design/tokens";
@@ -18,7 +25,7 @@ import { getWeekdayName } from "../../domain/dateNames";
  *  Apple's and Google's Hebrew calendars): the newest week sits at the left, the
  *  weekday labels at the right. The scroll view itself stays physically left to
  *  right (RTL horizontal scrolling differs by platform), so the order is drawn
- *  mirrored instead: week i lands at weekX(i). */
+ *  mirrored instead. */
 const RTL = I18nManager.isRTL;
 
 type ActivityHeatmapGridProps = {
@@ -26,12 +33,9 @@ type ActivityHeatmapGridProps = {
   currentYear: number;
   scopeLabel: string;
   selectedRange: { startTs: number; endTs: number } | null;
-  selectedRangeLabel: string | null;
   monthMarkers: Array<{ month: number; label: string; weekIndex: number }>;
   weeks: number[][];
   countsByDay: Map<number, number>;
-  maxDailyCount: number;
-  legendSwatches: string[];
   onChangeYear: (nextYear: number) => void;
   onJumpToToday: () => void;
   onPressMonth: (month: number) => void;
@@ -47,12 +51,9 @@ export function ActivityHeatmapGrid({
   currentYear,
   scopeLabel,
   selectedRange,
-  selectedRangeLabel,
   monthMarkers,
   weeks,
   countsByDay,
-  maxDailyCount,
-  legendSwatches,
   onChangeYear,
   onJumpToToday,
   onPressMonth,
@@ -61,10 +62,18 @@ export function ActivityHeatmapGrid({
   footLink,
 }: ActivityHeatmapGridProps) {
   const { t } = useTranslation();
-  const gridScrollRef = useRef<ScrollView>(null);
-  const [gridViewportWidth, setGridViewportWidth] = useState(0);
-  const gridWidth = Math.max(0, weeks.length * CELL_STRIDE - 4);
-  const weekX = (weekIndex: number) => (RTL ? weeks.length - 1 - weekIndex : weekIndex) * CELL_STRIDE;
+  const gridScrollRef = useAnimatedRef<Animated.ScrollView>();
+  // Right on the first frame (the page's own gutters), then as measured.
+  const windowWidth = useWindowDimensions().width;
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const viewportWidth = measuredWidth || windowWidth - spacing.lg * 2 - WEEKDAYS_WIDTH;
+  const { columns, stride } = fitWeeks(viewportWidth, weeks.length);
+  const cellSize = stride - CELL_GAP;
+  const gridWidth = Math.max(0, weeks.length * stride - CELL_GAP);
+  const scrollX = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollX.value = event.contentOffset.x;
+  });
   const { formatLocale } = useLocale();
   // One line, always (founder, 2026-10-16: the row was one line or two by the
   // length of the weekday): a day reads "Wed, Sep 16", the span's own style.
@@ -77,7 +86,10 @@ export function ActivityHeatmapGrid({
             month: "short",
             day: "numeric",
           })
-        : selectedRangeLabel?.replace(/, \d{4}/g, "") ?? t("activity.chooseRange");
+        : // The year stands beside it already, in every language.
+          [selectedRange.startTs, selectedRange.endTs]
+            .map((ts) => new Date(ts).toLocaleDateString(formatLocale, { month: "short", day: "numeric" }))
+            .join(" – ");
   const todayTs = useMemo(() => startOfActivityDay(Date.now()), []);
   const isSpan = selectedRange != null && selectedRange.endTs > selectedRange.startTs;
   // The weeks the selection covers, for the rule beneath the grid.
@@ -118,22 +130,15 @@ export function ActivityHeatmapGrid({
 
   useEffect(() => {
     const weekIndex = focusedWeekRef.current;
-    if (gridViewportWidth <= 0 || weekIndex < 0) return;
-
-    const maxOffset = Math.max(0, gridWidth - gridViewportWidth);
-    const focusedWeekX = (RTL ? weeks.length - 1 - weekIndex : weekIndex) * CELL_STRIDE;
-    // The focused week rides near the edge time is heading to, with the weeks before
-    // it in view: the right edge in English, the left in Hebrew.
-    const targetOffset = Math.min(
-      maxOffset,
-      Math.max(0, RTL ? focusedWeekX - CELL_STRIDE * 3 : focusedWeekX - gridViewportWidth + CELL_STRIDE * 3)
-    );
+    if (measuredWidth <= 0 || weekIndex < 0) return;
+    const column = RTL ? weeks.length - 1 - weekIndex : weekIndex;
+    const x = firstColumnFor(column, columns, weeks.length, RTL) * stride;
     const frame = requestAnimationFrame(() => {
-      gridScrollRef.current?.scrollTo({ x: targetOffset, animated: false });
+      gridScrollRef.current?.scrollTo({ x, animated: false });
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [gridViewportWidth, gridWidth, year, revealToken, weeks.length]);
+  }, [columns, gridScrollRef, measuredWidth, revealToken, stride, weeks.length, year]);
 
   return (
     // The heatmap on paper (2026-10-16, founder picked A): the chosen date is
@@ -198,25 +203,29 @@ export function ActivityHeatmapGrid({
       </View>
 
       <View style={[styles.activityGridRow, RTL ? { flexDirection: "row-reverse" } : null]}>
-        <View style={styles.activityWeekdayLabels}>
+        <View style={[styles.activityWeekdayLabels, { gap: CELL_GAP }]}>
           {[0, 1, 2, 3, 4, 5, 6].map((day) => getWeekdayName(formatLocale, day, "narrow")).map((label, index) => (
-            <Text key={`${label}-${index}`} style={styles.activityWeekdayLabel}>
+            <Text key={`${label}-${index}`} style={[styles.activityWeekdayLabel, { height: cellSize, lineHeight: cellSize }]}>
               {label}
             </Text>
           ))}
         </View>
 
-        <ScrollView
+        <Animated.ScrollView
           ref={gridScrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={local.gridScroll}
           contentContainerStyle={{ width: gridWidth }}
-          onLayout={(event) => setGridViewportWidth(event.nativeEvent.layout.width)}
-
+          onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          // Comes to rest on whole weeks.
+          snapToInterval={stride}
         >
           <View style={styles.activityHeatmapContent}>
             <View style={[styles.activityMonthRow, { width: gridWidth }]}>
-              {monthMarkers.map((marker) => {
+              {monthMarkers.map((marker, index) => {
                 // Underlined only when the whole month is the selection, not
                 // whenever the chosen day happens to fall inside it.
                 const rangeStart = selectedRange ? new Date(selectedRange.startTs) : null;
@@ -232,42 +241,29 @@ export function ActivityHeatmapGrid({
                   rangeEnd.getDate() === new Date(year, marker.month + 1, 0).getDate();
 
                 return (
-                  <Pressable
+                  <MonthLabel
                     key={`${marker.month}-${marker.weekIndex}`}
-                    style={({ pressed }) => [
-                      styles.activityMonthPressable,
-                      monthSelected ? styles.activityMonthPressableActive : null,
-                      // A month's label starts at its first week: that week's left
-                      // edge, or its right edge in Hebrew (the subtree is pinned LTR).
-                      RTL ? { right: marker.weekIndex * CELL_STRIDE } : { left: marker.weekIndex * CELL_STRIDE },
-                      pressed ? styles.pressDown : null,
-                    ]}
-                    onPress={() => {
-                      haptic.tap();
-                      onPressMonth(marker.month);
-                    }}
-                  >
-                    <Text
-                      style={[
-                        styles.activityMonthLabel,
-                        monthSelected ? styles.activityMonthLabelActive : null,
-                      ]}
-                    >
-                      {marker.label}
-                    </Text>
-                  </Pressable>
+                    label={marker.label}
+                    selected={monthSelected}
+                    start={marker.weekIndex * stride}
+                    end={(monthMarkers[index + 1]?.weekIndex ?? weeks.length) * stride}
+                    gridWidth={gridWidth}
+                    viewportWidth={viewportWidth}
+                    scrollX={scrollX}
+                    onPress={() => onPressMonth(marker.month)}
+                  />
                 );
               })}
             </View>
 
-            <View style={[styles.activityWeeksWrap, { width: gridWidth }]}>
+            <View style={[styles.activityWeeksWrap, { width: gridWidth, gap: CELL_GAP }]}>
               {(RTL ? weeks.map((week, weekIndex) => ({ week, weekIndex })).reverse() : weeks.map((week, weekIndex) => ({ week, weekIndex }))).map(({ week, weekIndex }) => (
                 <View key={`${year}-week-${weekIndex}`} style={styles.activityWeekColumn}>
                   {week.map((dayTs) => {
                     const normalizedDayTs = startOfActivityDay(dayTs);
                     const inYear = new Date(dayTs).getFullYear() === year;
-                    const count = countsByDay.get(normalizedDayTs) ?? 0;
-                    const backgroundColor = getActivityCellBackground(count, maxDailyCount, inYear);
+                    if (!inYear) return <View key={dayTs} style={{ width: cellSize, height: cellSize }} />;
+                    const shade = activityShade(countsByDay.get(normalizedDayTs) ?? 0);
                     const isToday = normalizedDayTs === todayTs;
                     const inSelectedRange =
                       selectedRange != null &&
@@ -284,30 +280,26 @@ export function ActivityHeatmapGrid({
                         key={dayTs}
                         style={({ pressed }) => [
                           styles.activityDayCell,
-                          { width: CELL_SIZE, height: CELL_SIZE },
-                          isToday ? styles.activityDayCellToday : null,
-                          inSelectedRange && !spanSelected ? styles.activityDayCellRangeSelected : null,
+                          { width: cellSize, height: cellSize },
+                          isToday ? local.todayRing : null,
+                          inSelectedRange && !spanSelected ? local.chosen : null,
                           outsideSpan ? local.outsideSpan : null,
-                          pressed && inYear ? styles.activityDayCellPressed : null,
+                          pressed ? styles.activityDayCellPressed : null,
                         ]}
                         // The gaps belong to the nearest day: a 15 pt square is a
                         // small target, so its touch reaches halfway to each neighbour.
                         hitSlop={CELL_HIT_SLOP}
                         onPress={() => {
-                          if (!inYear) return;
                           // Haptics vocabulary: tap, an acknowledged press.
                           haptic.tap();
                           onPressDay(dayTs);
                         }}
-
                       >
-                        <View
-                          style={[
-                            styles.activityDayCellFill,
-                            { backgroundColor },
-                            inSelectedRange && !spanSelected ? styles.activityDayCellFillSelected : null,
-                          ]}
-                        />
+                        {shade === 0 ? (
+                          <View style={[local.point, normalizedDayTs > todayTs ? local.pointAhead : null]} />
+                        ) : (
+                          <View style={[local.fill, { backgroundColor: ACTIVITY_SHADES[shade] }]} />
+                        )}
                       </Pressable>
                     );
                   })}
@@ -319,36 +311,116 @@ export function ActivityHeatmapGrid({
               startWeek={selectedWeeks?.start ?? -1}
               endWeek={selectedWeeks?.end ?? -1}
               weekCount={weeks.length}
+              stride={stride}
             />
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       </View>
 
       <View style={local.legendRow}>
         <View style={local.footLink}>{footLink}</View>
-        <Text style={local.legendLabel}>{t("activity.less")}</Text>
-        {legendSwatches.map((backgroundColor, index) => (
-          <View key={index} style={[local.swatch, { backgroundColor }]} />
+        {/* The scale's two ends, in ideas a day. */}
+        <Text style={local.legendLabel}>1</Text>
+        {ACTIVITY_SHADES.slice(1).map((backgroundColor) => (
+          <View key={backgroundColor} style={[local.swatch, { backgroundColor }]} />
         ))}
-        <Text style={local.legendLabel}>{t("activity.more")}</Text>
+        <Text style={local.legendLabel}>{EIGHT_AND_UP}</Text>
       </View>
     </View>
   );
 }
 
 const CELL_HIT_SLOP = { top: 2, bottom: 2, left: 2, right: 2 };
+/** The weekday letters and the space after them (styles/activity.ts). */
+const WEEKDAYS_WIDTH = 16 + spacing.sm;
+const MONTH_LABEL_SPACE = 6;
+/** Held left to right, or Hebrew reads it as "+8". */
+const EIGHT_AND_UP = "\u200E8+\u200E";
+
+/**
+ * A month's name over its first week. It holds the edge while its month runs past it,
+ * so the grid never opens on half a word, and gives way to the next month's.
+ */
+function MonthLabel({
+  label,
+  selected,
+  start,
+  end,
+  gridWidth,
+  viewportWidth,
+  scrollX,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  /** Where the month starts and ends along the year, before any mirroring. */
+  start: number;
+  end: number;
+  gridWidth: number;
+  viewportWidth: number;
+  scrollX: SharedValue<number>;
+  onPress: () => void;
+}) {
+  const width = useSharedValue(0);
+  const style = useAnimatedStyle(() => {
+    const room = Math.max(0, end - start - width.value - MONTH_LABEL_SPACE);
+    // How far the reading edge (the left, the right in Hebrew) has passed the month's start.
+    const passed = RTL ? gridWidth - (scrollX.value + viewportWidth) - start : scrollX.value - start;
+    const shift = Math.min(room, Math.max(0, passed));
+    // Out of room beside the next month: it bows out rather than show half a word.
+    // The same at the far edge, where a month may only just begin.
+    const cut = Math.max(0, passed - room, width.value - viewportWidth - passed);
+    return { opacity: 1 - Math.min(1, cut), transform: [{ translateX: RTL ? -shift : shift }] };
+  });
+  return (
+    <Animated.View
+      style={[styles.activityMonthPressable, RTL ? { right: start } : { left: start }, style]}
+      onLayout={(event) => {
+        width.value = event.nativeEvent.layout.width;
+      }}
+    >
+      <Pressable
+        style={({ pressed }) => [
+          selected ? styles.activityMonthPressableActive : null,
+          pressed ? styles.pressDown : null,
+        ]}
+        hitSlop={MONTH_HIT_SLOP}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        onPress={() => {
+          haptic.tap();
+          onPress();
+        }}
+      >
+        <Text style={[styles.activityMonthLabel, selected ? styles.activityMonthLabelActive : null]}>{label}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const MONTH_HIT_SLOP = { top: 8, bottom: 4, left: 4, right: 8 };
 
 /**
  * A 2 pt rule under the weeks the selection covers (2026-10-16, founder: "some
  * subtle line around the selected block"). The ink tabs' mark for "chosen",
  * so the heatmap speaks the same language; it glides between selections.
  */
-function SelectionRule({ startWeek, endWeek, weekCount }: { startWeek: number; endWeek: number; weekCount: number }) {
+function SelectionRule({
+  startWeek,
+  endWeek,
+  weekCount,
+  stride,
+}: {
+  startWeek: number;
+  endWeek: number;
+  weekCount: number;
+  stride: number;
+}) {
   const visible = startWeek >= 0;
   // The span's left edge: its first week in English, its last in Hebrew (mirrored order).
   const leftWeek = RTL ? weekCount - 1 - endWeek : startWeek;
-  const left = useSharedValue(Math.max(0, leftWeek) * CELL_STRIDE);
-  const width = useSharedValue(visible ? (endWeek - startWeek) * CELL_STRIDE + CELL_SIZE : 0);
+  const left = useSharedValue(Math.max(0, leftWeek) * stride);
+  const width = useSharedValue(visible ? (endWeek - startWeek) * stride + stride - CELL_GAP : 0);
   const opacity = useSharedValue(visible ? 1 : 0);
 
   useEffect(() => {
@@ -358,10 +430,10 @@ function SelectionRule({ startWeek, endWeek, weekCount }: { startWeek: number; e
     }
     // The ink tabs' own timing: the rule moves exactly as their rule does.
     const timing = { duration: durations.base };
-    left.value = withTiming(leftWeek * CELL_STRIDE, timing);
-    width.value = withTiming((endWeek - startWeek) * CELL_STRIDE + CELL_SIZE, timing);
+    left.value = withTiming(leftWeek * stride, timing);
+    width.value = withTiming((endWeek - startWeek) * stride + stride - CELL_GAP, timing);
     opacity.value = withTiming(1, { duration: durations.fast });
-  }, [endWeek, left, leftWeek, opacity, startWeek, width]);
+  }, [endWeek, left, leftWeek, opacity, startWeek, stride, width]);
 
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -377,6 +449,30 @@ function SelectionRule({ startWeek, endWeek, weekCount }: { startWeek: number; e
 }
 
 const local = StyleSheet.create({
+  gridScroll: { flex: 1 },
+  fill: { flex: 1, borderRadius: radii.sm },
+  // A day without ideas is a point on the paper, not a box. A day still to come, fainter.
+  point: {
+    width: 3,
+    height: 3,
+    borderRadius: radii.round,
+    margin: "auto",
+    backgroundColor: colors.borderStrong,
+  },
+  pointAhead: { opacity: 0.45 },
+  // Rings: today's is quiet, the chosen day's is terracotta and wins when they meet.
+  todayRing: {
+    borderRadius: radii.md,
+    borderColor: colors.textMuted,
+    borderWidth: 1,
+    padding: 1.5,
+  },
+  chosen: {
+    borderRadius: radii.md,
+    borderColor: colors.primaryDeep,
+    borderWidth: 1.5,
+    padding: 1.5,
+  },
   // The controls sit on the date's centre line, not its foot.
   headRow: {
     flexDirection: "row",

@@ -117,6 +117,12 @@ export const colors = {
    *  (founder, 2026-10-26). Grey, not the borders' blush. */
   waveSilent: "#D3CEC9",
 
+  /** Activity's grid: one idea, 2–3, 4–7, 8 and up (`activityShade`). One terracotta
+   *  gaining depth; the third step is `primaryDeep`. */
+  activityOne:  "#DDB5A8",
+  activityFew:  "#C08A79",
+  activityFull: "#4B2618",
+
   // Technical lines (graph paper feel)
   borderSubtle: "#E8E4DF",
   borderMuted:  "#D7C2BD",

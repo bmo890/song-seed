@@ -15,6 +15,7 @@ export type ActivityDayEntry = {
   updatedCount: number;
   latestAt: number;
   latestMetric: ActivityMetric;
+  latestSource: ActivitySource;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -137,6 +138,26 @@ export function getActivityEventsWithHistory(
   );
 }
 
+/** Bringing a file in is not writing (founder, 2026-12-28): an import never counts on
+ *  the day it arrived. One that kept the date it was recorded stays on that day,
+ *  because that is a day its writer played; an import date is the only date a file
+ *  without its own has, so `at` before `importedAt` is exactly "kept its own". */
+export function withoutImportArrivals(events: ActivityEvent[], workspaces: Workspace[]) {
+  const importedAtByIdea = new Map<string, number>();
+  for (const workspace of workspaces) {
+    for (const idea of workspace.ideas) {
+      if (idea.importedAt) importedAtByIdea.set(`${workspace.id}:${idea.id}`, idea.importedAt);
+    }
+  }
+  return events.filter((event) => {
+    const fromImport = event.source === "import";
+    if (event.metric === "updated") return !fromImport;
+    if (!fromImport && event.source !== HISTORY_SEED_SOURCE) return true;
+    const importedAt = importedAtByIdea.get(`${event.workspaceId}:${event.ideaId}`);
+    return importedAt === undefined ? !fromImport : event.at < importedAt;
+  });
+}
+
 export function filterActivityEvents(
   events: ActivityEvent[],
   workspaces: Workspace[],
@@ -195,13 +216,37 @@ export function filterActivityEvents(
   });
 }
 
+/** Ideas touched per day, the number the list under the grid gives. Never events: one
+ *  lyric saved eight times is one idea. */
 export function buildActivityCountsByDay(events: ActivityEvent[]) {
-  const counts = new Map<number, number>();
+  const ideasByDay = new Map<number, Set<string>>();
   for (const event of events) {
     const dayTs = startOfActivityDay(event.at);
-    counts.set(dayTs, (counts.get(dayTs) ?? 0) + 1);
+    const ideas = ideasByDay.get(dayTs) ?? new Set<string>();
+    ideas.add(`${event.workspaceId}:${event.ideaId}`);
+    ideasByDay.set(dayTs, ideas);
   }
-  return counts;
+  return new Map([...ideasByDay].map(([dayTs, ideas]) => [dayTs, ideas.size]));
+}
+
+/** The grid's four shades, each a fixed number of ideas (1, 2–3, 4–7, 8 and up), so a
+ *  day looks the same whatever the rest of the year held. 0 is a day without any. */
+export function activityShade(count: number): 0 | 1 | 2 | 3 | 4 {
+  if (count <= 0) return 0;
+  if (count < 2) return 1;
+  if (count < 4) return 2;
+  return count < 8 ? 3 : 4;
+}
+
+export type ActivityVerb = "recorded" | "edited" | "created";
+
+/** What happened, in the card's one word. A sketch or a clip made without playing was
+ *  created, never recorded; a new take in a sketch was recorded. */
+export function activityVerb(entry: Pick<ActivityDayEntry, "ideaKind" | "latestMetric" | "latestSource">): ActivityVerb {
+  if (entry.latestSource === "recording") return "recorded";
+  if (entry.latestMetric === "updated") return "edited";
+  if (entry.latestSource === "import") return "recorded";
+  return entry.latestSource === "history-seed" && entry.ideaKind === "clip" ? "recorded" : "created";
 }
 
 export function buildActivityRangeEntries(
@@ -222,6 +267,7 @@ export function buildActivityRangeEntries(
       if (event.at > existing.latestAt) {
         existing.latestAt = event.at;
         existing.latestMetric = event.metric;
+        existing.latestSource = event.source;
       }
       if (event.metric === "created") existing.createdCount += 1;
       if (event.metric === "updated") existing.updatedCount += 1;
@@ -238,6 +284,7 @@ export function buildActivityRangeEntries(
       updatedCount: event.metric === "updated" ? 1 : 0,
       latestAt: event.at,
       latestMetric: event.metric,
+      latestSource: event.source,
     });
   }
 
@@ -251,7 +298,8 @@ export function buildActivityHeatmapMatrix(year: number) {
 
   // Step by calendar day (not fixed 24h) so a DST transition can't drift a cell off local
   // midnight, which would duplicate one day and drop another on two weeks each year.
-  const weekCount = Math.round((end - start) / WEEK_MS) + 1;
+  // `end` is the last week's Saturday, so the span is a day short of whole weeks.
+  const weekCount = Math.round((end + DAY_MS - start) / WEEK_MS);
   const cursor = new Date(start);
   for (let weekIndex = 0; weekIndex < weekCount; weekIndex += 1) {
     const week: number[] = [];
@@ -275,15 +323,6 @@ export function buildActivityHeatmapMatrix(year: number) {
   }).filter((marker, index, items) => index === 0 || marker.weekIndex !== items[index - 1].weekIndex);
 
   return { weeks, monthMarkers };
-}
-
-export function formatActivityDayLabel(ts: number) {
-  return new Date(ts).toLocaleDateString(currentFormatLocale(), {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 export function getActivityCollectionPath(

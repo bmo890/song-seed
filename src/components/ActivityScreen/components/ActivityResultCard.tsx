@@ -1,5 +1,4 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { InlineIdeaCard } from "../../common/InlineIdeaCard";
 import { ViewInCollectionButton } from "../../common/ViewInCollectionButton";
 import { styles } from "../styles";
@@ -8,12 +7,15 @@ import { getDateBucket } from "../../../domain/dateBuckets";
 import { findIdeaInLibrary } from "../../../state/librarySelectors";
 import { useStore } from "../../../state/useStore";
 import { colors } from "../../../design/tokens";
+import { getPlayableClipForIdea, isClipWaveformSynthetic } from "../../../domain/clipPresentation";
 import { useTranslation } from "react-i18next";
 
 type ActivityResultCardProps = {
   result: ActivityItemResult;
   previousResult: ActivityItemResult | null;
-  onItemLayout: (y: number, height: number) => void;
+  /** Several days chosen: each day is named above its first card. One day is already
+   *  the page's own line. */
+  showDayNames: boolean;
   onDayLayout: (dayLabel: string, y: number, height: number) => void;
   playback: {
     canPlayItem: (item: ActivityItemResult) => boolean;
@@ -34,7 +36,7 @@ type ActivityResultCardProps = {
 export function ActivityResultCard({
   result,
   previousResult,
-  onItemLayout,
+  showDayNames,
   onDayLayout,
   playback,
   onOpenItem,
@@ -42,27 +44,21 @@ export function ActivityResultCard({
   onOpenMenu,
 }: ActivityResultCardProps) {
   const { t } = useTranslation();
-  const photoUri = useStore((s) => findIdeaInLibrary(s.workspaces, result.ideaId)?.photo?.thumbUri);
+  const idea = useStore((s) => findIdeaInLibrary(s.workspaces, result.ideaId));
+  const playClip = idea ? getPlayableClipForIdea(idea) : null;
   const isSong = result.ideaKind === "song";
   const canPlay = playback.canPlayItem(result);
   const isActive = playback.activeInlineItemId === result.ideaId && canPlay;
   const durationMs = playback.getItemDurationMs(result);
   const resultBucket = getDateBucket(result.latestAt);
   const previousBucket = previousResult ? getDateBucket(previousResult.latestAt) : null;
-  const showDayDivider = previousBucket?.key !== resultBucket.key;
-  const activityIcon =
-    result.latestMetric === "updated" ? "pencil-outline" : "bulb-outline";
+  const startsDay = previousBucket?.key !== resultBucket.key;
 
   const footerContent = (
     <View style={cardStyles.footer}>
-      {result.activityLabel ? (
-        <View style={cardStyles.action}>
-          <Ionicons name={activityIcon} size={12} color={colors.textSecondary} />
-          <Text style={cardStyles.actionLabel}>{result.activityLabel}</Text>
-        </View>
-      ) : (
-        <View />
-      )}
+      <Text style={cardStyles.actionLabel} numberOfLines={1}>
+        {result.activityLabel}
+      </Text>
       <ViewInCollectionButton
         testID="activity-view-in-collection"
         onPress={onViewInCollection}
@@ -76,17 +72,11 @@ export function ActivityResultCard({
       style={styles.ideasListItemWrap}
       onLayout={(event) => {
         const { y, height } = event.nativeEvent.layout;
-        onItemLayout(y, height);
+        if (startsDay) onDayLayout(resultBucket.label, y, height);
       }}
     >
-      {showDayDivider ? (
-        <View
-          style={styles.ideasDayDividerRow}
-          onLayout={(event) => {
-            const { y, height } = event.nativeEvent.layout;
-            onDayLayout(resultBucket.label, y, height);
-          }}
-        >
+      {startsDay && showDayNames ? (
+        <View style={styles.ideasDayDividerRow}>
           <View style={styles.ideasDayDividerLine} />
           <Text style={styles.ideasDayDividerText}>{resultBucket.label}</Text>
           <View style={styles.ideasDayDividerLine} />
@@ -99,7 +89,8 @@ export function ActivityResultCard({
         status={isSong ? result.ideaStatus : null}
         durationMs={durationMs}
         canPlay={canPlay}
-        photoUri={photoUri}
+        photoUri={idea?.photo?.thumbUri}
+        waveform={playClip ? { peaks: playClip.waveformPeaks ?? null, synthetic: isClipWaveformSynthetic(playClip) } : undefined}
         isActive={isActive}
         isPlaying={playback.isItemPlaying(result)}
         footerContent={footerContent}
@@ -123,15 +114,11 @@ const cardStyles = StyleSheet.create({
     gap: 8,
     minHeight: 16,
   },
-  action: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    flexShrink: 1,
-  },
   actionLabel: {
+    flexShrink: 1,
     fontSize: 11,
     fontFamily: "PlusJakartaSans_600SemiBold",
+    fontVariant: ["tabular-nums"],
     color: colors.textSecondary,
   },
 });

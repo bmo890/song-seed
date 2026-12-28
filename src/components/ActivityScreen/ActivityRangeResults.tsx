@@ -11,7 +11,6 @@ type ActivityRangeResultsProps = {
   singleDay: boolean;
   itemResults: ActivityItemResult[];
   onLayout?: (y: number, height: number) => void;
-  onItemLayout: (item: ActivityItemResult, y: number, height: number) => void;
   onDayLayout: (dayLabel: string, y: number, height: number) => void;
   canPlayItem: (item: ActivityItemResult) => boolean;
   isItemPlaying: (item: ActivityItemResult) => boolean;
@@ -30,7 +29,6 @@ type ActivityRangeResultsProps = {
 type ActivityResultsListProps = {
   results: ActivityItemResult[];
   singleDay: boolean;
-  onItemLayout: (item: ActivityItemResult, y: number, height: number) => void;
   onDayLayout: (dayLabel: string, y: number, height: number) => void;
   canPlayItem: (item: ActivityItemResult) => boolean;
   isItemPlaying: (item: ActivityItemResult) => boolean;
@@ -54,7 +52,6 @@ const MAX_RENDERED_RESULTS = 60;
 function ActivityResultsList({
   results,
   singleDay,
-  onItemLayout,
   onDayLayout,
   canPlayItem,
   isItemPlaying,
@@ -95,7 +92,7 @@ function ActivityResultsList({
             key={`${result.workspaceId}:${result.ideaId}`}
             result={result}
             previousResult={previousResult}
-            onItemLayout={(y, height) => onItemLayout(result, y, height)}
+            showDayNames={!singleDay}
             onDayLayout={onDayLayout}
             playback={{
               canPlayItem,
@@ -128,7 +125,6 @@ export function ActivityRangeResults({
   singleDay,
   itemResults,
   onLayout,
-  onItemLayout,
   onDayLayout,
   canPlayItem,
   isItemPlaying,
@@ -162,8 +158,7 @@ export function ActivityRangeResults({
       <ActivityResultsList {...{
         results: itemResults,
         singleDay,
-        onItemLayout,
-        onDayLayout,
+              onDayLayout,
         canPlayItem,
         isItemPlaying,
         getItemDurationMs,

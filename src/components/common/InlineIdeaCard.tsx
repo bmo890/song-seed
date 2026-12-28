@@ -1,5 +1,5 @@
 import { looksMachineNamed } from "../../domain/titleNaming";
-import React from "react";
+import React, { useState } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import { IdeaCard } from "./IdeaCard";
 import { ClipInlinePlayer } from "./ClipInlinePlayer";
@@ -7,7 +7,9 @@ import { IconButton } from "./IconButton";
 import { StageInk } from "./StageMark";
 import { styles } from "../../styles";
 import type { IdeaStatus } from "../../types";
-import { fmtDuration } from "../../utils";
+import { fmtCardDuration } from "../../utils";
+import { useStore } from "../../state/useStore";
+import { useMiniPlayerContext } from "../../hooks/FullPlayerProvider";
 import { colors } from "../../design/tokens";
 import { useTranslation } from "react-i18next";
 
@@ -25,6 +27,9 @@ export type InlineIdeaCardProps = {
   canPlay: boolean;
   /** The idea's photo, small copy (IdeaCard `photoUri`). */
   photoUri?: string | null;
+  /** Draws the collection card's waveform, which becomes the player while it sounds.
+   *  `peaks` null holds its place while they are pending; omit for no strip. */
+  waveform?: { peaks: number[] | null; synthetic?: boolean };
   /** This card is the active inline-player target. */
   isActive: boolean;
   isPlaying: boolean;
@@ -59,6 +64,7 @@ export function InlineIdeaCard({
   durationMs,
   canPlay,
   photoUri,
+  waveform,
   isActive,
   isPlaying,
   footer,
@@ -73,7 +79,14 @@ export function InlineIdeaCard({
   containerStyle,
 }: InlineIdeaCardProps) {
   const { t } = useTranslation();
-  const durationLabel = durationMs > 0 ? fmtDuration(durationMs) : "--:--";
+  const durationLabel = durationMs > 0 ? fmtCardDuration(durationMs) : "--:--";
+  const { clock } = useMiniPlayerContext();
+  const stripPlays = !!waveform && isActive;
+  // Only the sounding card follows the player, and only by the second it shows.
+  const elapsedSeconds = useStore((s) => (stripPlays ? Math.floor(s.inlinePositionMs / 1000) : 0));
+  const liveDurationMs = useStore((s) => (stripPlays ? s.inlineDurationMs : 0));
+  const [scrubSeconds, setScrubSeconds] = useState<number | null>(null);
+  const totalMs = liveDurationMs || durationMs;
 
   const trailing =
     onOpenMenu ? (
@@ -112,6 +125,20 @@ export function InlineIdeaCard({
       footerDate={footer}
       footerContent={footerContent}
       containerStyle={containerStyle}
+      {...(waveform
+        ? {
+            waveformPeaks: waveform.peaks,
+            waveformSynthetic: waveform.synthetic,
+            inlineClock: clock,
+            inlineElapsedLabel: fmtCardDuration((scrubSeconds ?? elapsedSeconds) * 1000),
+            onInlineScrub: (fraction: number) => onSeek(fraction * totalMs),
+            onInlineScrubStart: onSeekStart,
+            onInlineScrubCancel: onSeekCancel,
+            onInlineScrubPreview: (fraction: number | null) =>
+              setScrubSeconds(fraction == null ? null : Math.floor((fraction * totalMs) / 1000)),
+            onInlineClose: onStopPlay,
+          }
+        : null)}
       inlinePlayerContent={
         <ClipInlinePlayer
           fallbackDurationMs={durationMs}

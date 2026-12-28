@@ -497,6 +497,16 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   goals or scores, nothing sent. A fact without enough behind it is absent, never a zero
   (thresholds in `domain/howYouWrite.ts`), and the door shows only once the page has
   something to say. Imports without their own date never count towards a time of day.
+- **Activity's grid** (founder picked "cleaned-up grid", 2026-12-28; one view, no calendar
+  switch): a day without ideas is a point, a day with them a square in one of four fixed
+  shades (`activityShade`: 1, 2–3, 4–7, 8 and up), never measured against the busiest day.
+  - It counts ideas, not edits, and **an import never counts on the day it arrived**
+    (`withoutImportArrivals`). One brought in with its original date stays on that date.
+  - Whole weeks only (`fitWeeks`), and a month's name holds the edge while its month runs
+    past, so nothing is ever cut.
+  - Cards wear the collection card's waveform (`InlineIdeaCard waveform`) and say what
+    happened and when: "Recorded 11:18 PM", "Edited…"; "Created" only for what nobody
+    recorded. The day is named once: by the page for one day, by the cards across several.
 - **A photo per idea** (`domain/ideaPhoto.ts`; free): one photo, there to recognise an idea
   by, never decoration the app adds.
   - Always straight, centred and square, never tilted (founder). On `IdeaCard` it takes the

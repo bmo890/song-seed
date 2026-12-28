@@ -11,14 +11,13 @@ import {
   filterActivityEvents,
   getActivityEventsWithHistory,
   startOfActivityDay,
+  withoutImportArrivals,
 } from "../../../domain/activity";
 import { getCollectionById, getCollectionScopeIds, getCollectionAncestors } from "../../../utils";
 import { buildCollectionPathLabel } from "../../../domain/libraryNavigation";
 import { useActivityStore } from "../../../state/useActivityStore";
 import {
   buildActivityItemResults,
-  formatSelectedRangeLabel,
-  getActivityCellBackground,
   type ActivityItemResult,
 } from "../helpers";
 import { appActions } from "../../../state/actions";
@@ -114,7 +113,7 @@ export function useActivityScreenModel() {
   const activityDayLayoutsRef = useRef<Record<string, { y: number; height: number }>>({});
 
   const allActivityEvents = useMemo(
-    () => getActivityEventsWithHistory(workspaces, activityEvents),
+    () => withoutImportArrivals(getActivityEventsWithHistory(workspaces, activityEvents), workspaces),
     [activityEvents, workspaces]
   );
   const currentYear = new Date().getFullYear();
@@ -241,7 +240,6 @@ export function useActivityScreenModel() {
   }, [currentYear, effectiveCollectionFilterId, effectiveWorkspaceId, isRouteRangeActive, year]);
 
   const countsByDay = useMemo(() => buildActivityCountsByDay(filteredEvents), [filteredEvents]);
-  const maxDailyCount = useMemo(() => Math.max(0, ...Array.from(countsByDay.values())), [countsByDay]);
   const { weeks, monthMarkers } = useMemo(() => buildActivityHeatmapMatrix(year), [year]);
 
   const normalizedRange = useMemo(() => {
@@ -260,22 +258,10 @@ export function useActivityScreenModel() {
         : buildActivityRangeEntries(filteredEvents, normalizedRange.startTs, normalizedRange.endTs),
     [filteredEvents, normalizedRange]
   );
+  const isSingleDay = normalizedRange != null && normalizedRange.startTs === normalizedRange.endTs;
   const itemResults = useMemo(
-    () => buildActivityItemResults(selectedRangeEntries, workspaces),
-    [selectedRangeEntries, workspaces]
-  );
-  const selectedRangeLabel = useMemo(
-    () =>
-      normalizedRange == null
-        ? null
-        : formatSelectedRangeLabel(normalizedRange.startTs, normalizedRange.endTs, metricFilter),
-    [metricFilter, normalizedRange]
-  );
-  // The key is the scale itself, four steps, whatever the year holds: a quiet
-  // year used to show four identical squares (2026-10-16).
-  const legendSwatches = useMemo(
-    () => [25, 50, 75, 100].map((count) => getActivityCellBackground(count, 100, true)),
-    []
+    () => buildActivityItemResults(selectedRangeEntries, workspaces, isSingleDay),
+    [isSingleDay, selectedRangeEntries, workspaces]
   );
   const scopeLabel = useMemo(() => {
     if (collectionScope && collectionScopeWorkspace) {
@@ -295,7 +281,6 @@ export function useActivityScreenModel() {
   }, [collectionScope, collectionScopeWorkspace, excludedWorkspaceIds, excludedCollectionIds, t, workspaces]);
 
   useEffect(() => {
-    activityDayLayoutsRef.current = {};
     if (itemResults.length === 0) {
       setStickyDayLabel(null);
       return;
@@ -414,12 +399,9 @@ export function useActivityScreenModel() {
     currentYear,
     scopeLabel,
     normalizedRange,
-    selectedRangeLabel,
     monthMarkers,
     weeks,
     countsByDay,
-    maxDailyCount,
-    legendSwatches,
     selectedRangeEntries,
     itemResults,
     revealToken,
@@ -471,7 +453,6 @@ export function useActivityScreenModel() {
     onResultsLayout: (y: number) => {
       setResultsSectionTop((prev) => (Math.abs(prev - y) < 1 ? prev : y));
     },
-    onItemLayout: () => {},
     onDayLayout: (dayLabel: string, y: number, height: number) => {
       activityDayLayoutsRef.current[dayLabel] = { y, height };
     },

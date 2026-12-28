@@ -19,4 +19,15 @@ describe("activity heatmap month labels", () => {
       }
     }
   });
+
+  it("cover the year exactly, with no empty week at either end", () => {
+    for (let year = 2020; year <= 2034; year += 1) {
+      const { weeks } = buildActivityHeatmapMatrix(year);
+      const days = weeks.flat().filter((dayTs) => new Date(dayTs).getFullYear() === year);
+      expect(new Set(days).size).toBe(new Date(year, 1, 29).getMonth() === 1 ? 366 : 365);
+      for (const week of [weeks[0]!, weeks[weeks.length - 1]!]) {
+        expect(week.some((dayTs) => new Date(dayTs).getFullYear() === year)).toBe(true);
+      }
+    }
+  });
 });
