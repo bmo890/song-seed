@@ -77,7 +77,7 @@ export const PRO_CATALOG: Record<ProFeature, ProCatalogRow> = {
     },
 
     places: {
-        pro: true, // Assumed with its two siblings above (2026-12-28); the founder's to confirm.
+        pro: true,
         what: "Opening Places and keeping the place of new recordings. Turning it off and forgetting a place stay free.",
     },
 

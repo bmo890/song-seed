@@ -71,11 +71,8 @@ RevenueCat starts today even though every feature is still free (`App.tsx:1220`,
 - Location, while in use (2026-12-28; NOT released, needs new store builds): only if the person
   turns on Places. One reading as a recording starts; the phone's own service (Apple's or
   Google's) turns it into a neighborhood's name, and only the name is kept. We never receive
-  it, and it is left out of Send, shares and archives. Before release: the policy needs a
-  Location line, and both stores' location answers need a decision. Draft line: "**Location
-  (optional):** only if you turn on Places. As a recording starts, your phone's location is
-  read once and Apple's or Google's service turns it into a neighborhood name. SongNook keeps
-  only the name, on your phone and in your backups; we never receive it."
+  it, and it is left out of Send, shares and archives. The policy's
+  Location line is live (founder approved, 2026-12-28). Draft store answers: end of §4.
 - Face ID / fingerprint: only to confirm Erase everything.
 - Android: Bluetooth and USB (to use external microphones and interfaces), foreground
   services of type microphone and media playback, storage access for the file picker.
@@ -152,6 +149,16 @@ Functionality)
   functionality.
 - Deletion: parcels delete themselves after 7 days; by email sooner.
 - **Advertising ID:** No (after D3).
+
+**Location, for the first release that has Places** (DRAFT 2026-12-28, checked against both
+stores' own pages; not entered anywhere, needs the founder's yes):
+- **Apple:** no change, Location stays undeclared. Apple counts data as collected when we or
+  a partner of ours can reach it; the name lookup is Apple's own service, and Apple says
+  apps don't answer for data Apple collects.
+- **Google:** declare Location → **Approximate** and **Precise** (the app asks for both
+  permissions): collected, **optional**, App functionality. Google counts anything sent off
+  the phone, even when it never reaches us, and the name lookup may go to Google. Leave
+  "processed ephemerally" unticked: we can't vouch for how long Google's service keeps it.
 
 **Play foreground services:** microphone ("continues a recording while the app is in the
 background or the screen is locked") and media playback ("keeps playback and its lock-screen

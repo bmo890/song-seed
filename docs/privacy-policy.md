@@ -61,6 +61,7 @@ SongNook keeps a small record of when your free month of Pro began, and of how m
 - **Microphone:** to record, and for the tuner. Audio is captured only while you record or tune.
 - **Notifications:** for the notification that keeps a recording or playback going while the screen is locked.
 - **Photos:** the system picker hands SongNook only what you pick: a photo for an idea, or a video to take its sound. Both stay on your phone unless you send or share them.
+- **Location (optional):** only if you turn on Places. As a recording starts, your phone's location is read once and Apple's or Google's service turns it into a neighborhood name. SongNook keeps only the name, on your phone and in your backups; we never receive it.
 - **Face ID or fingerprint:** only to confirm Erase everything.
 - **Bluetooth and USB (Android):** to record from external microphones and interfaces.
 

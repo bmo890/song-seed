@@ -92,7 +92,7 @@ The split lives in code: `src/domain/proCatalog.ts` (numbers and switches) and
   that exists always opens in the stage reader); chart PDF; Export for DAW; Sort by ear
   (2026-12-26; moving, naming and tagging by hand stay free); giving an idea a photo or
   changing it, and the How you write page (both 2026-12-28; seeing or removing a photo
-  stays free); the whole
+  stays free); Places (2026-12-28; turning it off and forgetting a place stay free); the whole
   Word Finder; a word game beyond 1 try of each game (a spark left with nothing written
   gives its try back); Send beyond 1 link per 30 days. Tempo detection (hidden) and
   archive offload (unreachable) are gated in code but named on no list of Pro tools.
@@ -427,6 +427,5 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
   removing it, and photos arriving in a parcel, a backup or a sketch made from a clip stay
   free, as does Activity itself. The Pro page's closing line names both, five languages.
   The privacy policy's Send line now lists the photo (founder: "yes").
-- 2026-12-28 — **Places is built as Pro, awaiting the founder's confirmation** (assumed from
-  its two siblings). Gated: opening Places and keeping new places. Turning it off and
+- 2026-12-28 — **Places is Pro** (founder: "yes pro"). Gated: opening Places and keeping new places. Turning it off and
   forgetting a place stay free. One value in `domain/proCatalog.ts`.
