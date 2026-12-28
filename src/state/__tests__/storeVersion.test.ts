@@ -33,7 +33,7 @@ describe("the library's data version", () => {
         // A persisted-shape change bumps STORE_VERSION (state/storeVersion.ts) and this
         // pin. Nested reshapes count too (13: hiddenDays as calendar days, automaticBackup,
         // recentlyDeleted — all unshipped).
-        expect(STORE_VERSION).toBe(17);
+        expect(STORE_VERSION).toBe(18);
         expect(Object.keys(buildPersistedAppStoreSnapshot(useStore.getState())).sort()).toEqual([
             "activeWorkspaceId", "activityEvents", "automaticBackup", "backupReminderFrequency", "backupReminderLastPromptedAt",
             "bluetoothMonitoringCalibrations", "classicReel", "collectionLastOpenedAt", "cutUpSparks",
@@ -69,7 +69,8 @@ describe("the library's data version", () => {
         expect(canMergeStoreVersion(15)).toBe(true);
         expect(canMergeStoreVersion(16)).toBe(true);
         expect(canMergeStoreVersion(17)).toBe(true);
-        expect(canMergeStoreVersion(18)).toBe(false);
+        expect(canMergeStoreVersion(18)).toBe(true);
+        expect(canMergeStoreVersion(19)).toBe(false);
         expect(canMergeStoreVersion(11)).toBe(false);
     });
 

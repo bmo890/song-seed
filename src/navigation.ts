@@ -97,6 +97,10 @@ export type RootStackParamList = {
   SortByEar: { workspaceId: string; collectionId?: string };
   /** What the library says about its writer, opened from Activity. */
   HowYouWrite: undefined;
+  /** Where ideas happened, opened from Activity, and one place's ideas (no key = the
+   *  ones without a place). */
+  Places: undefined;
+  PlaceIdeas: { placeKey?: string };
   Activity: { workspaceId?: string; collectionId?: string } | undefined;
   Recording: undefined;
   BluetoothCalibration: undefined;
@@ -293,6 +297,14 @@ export function openAllIdeas(navigation: any, workspaceId: string) {
   const current = currentRootRoute(root);
   if (current?.name === "AllIdeas" && current.params?.workspaceId === workspaceId) return;
   root.dispatch(StackActions.push("AllIdeas", { workspaceId }));
+}
+
+/** Places, over the Activity page it belongs to. */
+export function openPlaces(navigation: any) {
+  const root = getRootNavigation(navigation);
+  if (!root?.dispatch) return;
+  if (currentRootRoute(root)?.name === "Places") return;
+  root.dispatch(StackActions.push("Places"));
 }
 
 /** "How you write", over the Activity page it belongs to. */

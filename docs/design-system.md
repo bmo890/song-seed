@@ -522,6 +522,17 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
     the small copy only. Stored copies are redrawn, so where a photo was taken is never kept
     or sent.
 
+- **Places** (Pro; `components/PlacesScreen`, from Activity's line beside How you write;
+  2026-12-28): a list of names, never a map. Off until someone turns it on there or in
+  Preferences ("Keep the place"); nothing else ever asks.
+  - One rough fix as a take starts (`services/recordedPlaces.ts`). The recorder never waits
+    for it and no failure is ever announced: such a take just has no place.
+  - Names only (`clip.place`): the neighborhood where the fix is sure of it (within 800 m),
+    otherwise the city. **Coordinates are never stored**, and a place never travels in Send,
+    a share or an exported archive; only a full backup carries it.
+  - An idea belongs to the place of its first placed take. Forgetting a place leaves the
+    ideas alone and has Undo.
+
 ### Selection controls (locked 2026-07-24)
 
 Two treatments, used everywhere so single vs. multi reads at a glance:

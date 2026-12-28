@@ -425,6 +425,36 @@ async function exportThenImport(preserveAllMetadata: boolean, overrides?: { incl
     return { parsed, workspace, merge };
 }
 
+describe("where a take was recorded", () => {
+    it("never travels in an archive, even one that keeps everything", async () => {
+        const { workspaces } = buildLibrary();
+        const placed = workspaces.map((workspace) => ({
+            ...workspace,
+            ideas: workspace.ideas.map((idea) => ({
+                ...idea,
+                clips: idea.clips.map((clip) => ({ ...clip, place: { area: "Florentin", city: "Tel Aviv" } })),
+            })),
+        }));
+        const prepared = await prepareLibraryExportArchive({
+            workspaces: placed,
+            notes: [],
+            format: "songnook-archive",
+            scope: { workspaceIds: ["ws-1"], collectionIds: [] },
+            options: {
+                includeFullSongHistory: true,
+                includeNotes: true,
+                includeLyrics: true,
+                includeHiddenItems: true,
+                preserveAllMetadata: true,
+            },
+            libraryPreferences: { primaryWorkspaceId: "ws-1", primaryCollectionIdByWorkspace: { "ws-1": "col-1" } },
+        });
+        const parsed = await readSongNookArchive(prepared.archiveUri, "archive.zip");
+        expect(JSON.stringify(parsed.manifest)).toContain("clips");
+        expect(JSON.stringify(parsed.manifest)).not.toContain("Florentin");
+    });
+});
+
 describe("an idea's photo in an archive", () => {
     const photoOf = (name: string) => ({
         uri: `file:///doc/songnook/audio/photos/${name}.jpg`,

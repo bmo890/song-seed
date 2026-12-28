@@ -567,6 +567,15 @@ export type ClipVersion = {
    *  saved, dropped once it has been listened to (services/heardTracker) or placed by
    *  hand. Absent on imports and on everything recorded before the app counted. */
   unheard?: true;
+  /** Where the take was recorded, when the musician asked for that (domain/places). */
+  place?: RecordedPlace;
+};
+
+/** A place by name only: never a position. At least one of the two is there. */
+export type RecordedPlace = {
+  /** Neighbourhood. */
+  area?: string;
+  city?: string;
 };
 
 export type CustomTagDefinition = {

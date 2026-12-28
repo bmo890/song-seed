@@ -19,5 +19,6 @@ export const styles = {
       alignItems: "center",
       justifyContent: "center",
     },
+    footLinks: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg },
   }),
 };

@@ -29,6 +29,7 @@ const EVERY_KEY: ProFeature[] = [
     "sort-by-ear",
     "idea-photo",
     "how-you-write",
+    "places",
     "overdub-layers",
     "stereo-recording",
     "full-editor",

@@ -427,3 +427,6 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
   removing it, and photos arriving in a parcel, a backup or a sketch made from a clip stay
   free, as does Activity itself. The Pro page's closing line names both, five languages.
   The privacy policy's Send line now lists the photo (founder: "yes").
+- 2026-12-28 — **Places is built as Pro, awaiting the founder's confirmation** (assumed from
+  its two siblings). Gated: opening Places and keeping new places. Turning it off and
+  forgetting a place stay free. One value in `domain/proCatalog.ts`.

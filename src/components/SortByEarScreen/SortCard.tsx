@@ -1,3 +1,4 @@
+import { ideaPlace } from "../../domain/places";
 import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -113,6 +114,7 @@ export function SortCard({
     collectionTitle,
     isSketch ? `${t("brand.sketch")}, ${t("brand.takeCount", { count: buildClipLineages(idea.clips).length })}` : formatClipCardTime(getIdeaCreatedAt(idea)),
     tags,
+    ideaPlace(idea)?.area ?? ideaPlace(idea)?.city,
   ]
     .filter(Boolean)
     .join("  ·  ");

@@ -27,6 +27,8 @@ import { getDateBucketLabel } from "../../../domain/dateBuckets";
 import { openShelf, visitCollection } from "../../../navigation";
 import { getPlayableClipForIdea } from "../../../domain/clipPresentation";
 import { hasEnoughForHowYouWrite, ideasForHowYouWrite } from "../../../domain/howYouWrite";
+import { ideaPlace } from "../../../domain/places";
+import { canKeepPlaces } from "../../../services/recordedPlaces";
 import { useTranslation } from "react-i18next";
 
 type ActivityItemRef = { workspaceId: string; ideaId: string; ideaKind: "song" | "clip" };
@@ -378,8 +380,17 @@ export function useActivityScreenModel() {
     [excludedCollectionIds, excludedWorkspaceIds, isCollectionScoped, workspaces]
   );
 
+  // Its own door too, wherever this build can read a place or the library holds one.
+  const showPlaces = useMemo(
+    () =>
+      !isCollectionScoped &&
+      (canKeepPlaces() || workspaces.some((workspace) => workspace.ideas.some((idea) => ideaPlace(idea)))),
+    [isCollectionScoped, workspaces]
+  );
+
   return {
     showHowYouWrite,
+    showPlaces,
     workspaces,
     collectionScope,
     isCollectionScoped,

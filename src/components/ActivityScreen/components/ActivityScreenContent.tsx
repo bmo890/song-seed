@@ -13,7 +13,7 @@ import { ActivityCustomizeSheet } from "./ActivityCustomizeSheet";
 import { useBrowseRootBackHandler } from "../../../hooks/useBrowseRootBackHandler";
 import { useActivityScreenModel } from "../hooks/useActivityScreenModel";
 import { InkLink } from "../../common/InkLink";
-import { openHowYouWrite } from "../../../navigation";
+import { openHowYouWrite, openPlaces } from "../../../navigation";
 import { useProLocked } from "../../common/ProMark";
 import { ensurePro } from "../../common/proUpsell";
 import { colors } from "../../../design/tokens";
@@ -25,6 +25,7 @@ export function ActivityScreenContent() {
   const navigation = useNavigation();
   const model = useActivityScreenModel();
   const howYouWritePro = useProLocked("how-you-write");
+  const placesPro = useProLocked("places");
   const [customizeOpen, setCustomizeOpen] = useState(false);
   // Root-pushed Activity (collection-scoped, or Revisit's "around this time") has
   // a back button where the hamburger would be, so the menu opens from the mark.
@@ -98,15 +99,29 @@ export function ActivityScreenContent() {
             revealToken={model.revealToken}
             // The page about all of it, once there is enough to say.
             footLink={
-              model.showHowYouWrite ? (
-                <InkLink
-                  testID="activity-how-you-write"
-                  label={t("howYouWrite.title")}
-                  pro={howYouWritePro}
-                  onPress={() => {
-                    if (ensurePro("how-you-write")) openHowYouWrite(navigation);
-                  }}
-                />
+              model.showHowYouWrite || model.showPlaces ? (
+                <View style={styles.footLinks}>
+                  {model.showHowYouWrite ? (
+                    <InkLink
+                      testID="activity-how-you-write"
+                      label={t("howYouWrite.title")}
+                      pro={howYouWritePro}
+                      onPress={() => {
+                        if (ensurePro("how-you-write")) openHowYouWrite(navigation);
+                      }}
+                    />
+                  ) : null}
+                  {model.showPlaces ? (
+                    <InkLink
+                      testID="activity-places"
+                      label={t("places.title")}
+                      pro={placesPro}
+                      onPress={() => {
+                        if (ensurePro("places")) openPlaces(navigation);
+                      }}
+                    />
+                  ) : null}
+                </View>
               ) : null
             }
           />

@@ -70,6 +70,7 @@ import { ReceivedScreen } from "./src/components/ReceivedScreen";
 import { TransferReceiveScreen } from "./src/components/TransferReceiveScreen";
 import { ActivityScreen } from "./src/components/ActivityScreen";
 import { HowYouWriteScreen } from "./src/components/HowYouWriteScreen";
+import { PlaceIdeasScreen, PlacesScreen } from "./src/components/PlacesScreen";
 import { GlobalMediaDock } from "./src/components/GlobalMediaDock";
 import { ImportProgressBanner } from "./src/components/ImportProgressBanner";
 import { PersistFailureBanner } from "./src/components/PersistFailureBanner";
@@ -125,6 +126,7 @@ import { recoverPendingRecordingSession } from "./src/services/recordingRecovery
 import { useLaunchSequence } from "./src/hooks/useLaunchSequence";
 import { cleanupStaleDisasterRecoveryBackupFiles } from "./src/services/disasterRecoveryBackup";
 import { startHeardTracker } from "./src/services/heardTracker";
+import { startPlaceNaming } from "./src/services/recordedPlaces";
 import { useAutomaticBackupScheduler } from "./src/hooks/useAutomaticBackupScheduler";
 import { cleanupInterruptedDisasterRecoveryRestores } from "./src/services/disasterRecoveryTemp";
 
@@ -652,7 +654,9 @@ function SideNavHost({
         ? "shelf"
       : deepestRouteName === "Activity" ||
           deepestRouteName === "ActivityHome" ||
-          deepestRouteName === "HowYouWrite"
+          deepestRouteName === "HowYouWrite" ||
+          deepestRouteName === "Places" ||
+          deepestRouteName === "PlaceIdeas"
         ? "activity"
       : deepestRouteName === "TunerHome"
         ? "tuner"
@@ -1288,6 +1292,8 @@ function AppContent() {
           <Stack.Screen name="AllIdeas" component={IdeaListScreen} />
           <Stack.Screen name="SortByEar" component={SortByEarScreen} />
           <Stack.Screen name="HowYouWrite" component={HowYouWriteScreen} />
+          <Stack.Screen name="Places" component={PlacesScreen} />
+          <Stack.Screen name="PlaceIdeas" component={PlaceIdeasScreen} />
           <Stack.Screen name="Recording" component={RecordingScreen} />
           <Stack.Screen name="BluetoothCalibration" component={BluetoothCalibrationScreen} />
           <Stack.Screen name="RecentlyDeleted" component={RecentlyDeletedScreen} />
@@ -1407,6 +1413,7 @@ export default function App() {
   const [hasHydrated, setHasHydrated] = useState(() => useStore.persist.hasHydrated());
   // A clip played for a few seconds is no longer unheard (Revisit).
   useEffect(() => startHeardTracker(), []);
+  useEffect(() => startPlaceNaming(), []);
   // Automatic backup (decision C): runs when due while the app is open and idle.
   useAutomaticBackupScheduler(hasHydrated);
   // Hydration can FAIL (disk unreadable — transient during dev reloads, rare in

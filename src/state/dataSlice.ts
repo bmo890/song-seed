@@ -12,6 +12,7 @@ import {
     ClipVersion,
     ClipGroup,
     ClipSectionKind,
+    RecordedPlace,
     EditRegion,
     CustomTagDefinition,
     ActivityEvent,
@@ -61,6 +62,7 @@ import { sanitizeChordSheet } from "../domain/chordSheet";
 import { isTonePresetNeutral, sanitizeTonePreset } from "../domain/overdub";
 import { normalizeKeptPractice } from "../domain/keptPractice";
 import { withClipHeard } from "../domain/unheard";
+import { normalizeRecordedPlace, withoutPlaces } from "../domain/places";
 import type { IdeasGroup } from "../domain/ideaGrouping";
 import { normalizeTempoMap, sanitizeTempoMap, tempoMapEquals, type TempoMap } from "../domain/tempoMap";
 import { genChildClipTitle, genId, genRootClipTitle, NAME_IDEA_LANGUAGES, type NameIdeaLanguage } from "../utils";
@@ -344,6 +346,10 @@ export type DataSlice = {
     toggleIdeaBookmark: (ideaId: string) => void;
     /** The take has been listened to: it leaves Revisit's Unheard. */
     markClipHeard: (ideaId: string, clipId: string) => void;
+    /** The clip's place has a name now; the clip may have moved since it was saved. */
+    setClipPlace: (clipId: string, place: RecordedPlace) => void;
+    /** These ideas no longer say where they were recorded. */
+    dropIdeaPlaces: (ideaIds: string[]) => void;
     /** The musician put these where they belong (filed, kept, shelved). */
     markIdeasPlaced: (ideaIds: string[], at?: number) => void;
     toggleClipBookmark: (ideaId: string, clipId: string) => void;
@@ -1035,6 +1041,7 @@ function normalizeClip(clip: ClipVersion): ClipVersion {
         overdub: cleanupClipOverdubState(clip.overdub),
         keptPractice: normalizeKeptPractice(clip.keptPractice),
         unheard: clip.unheard === true ? true : undefined,
+        place: normalizeRecordedPlace(clip.place),
     };
 }
 
@@ -2340,6 +2347,30 @@ export const createDataSlice: StateCreator<
 
     markClipHeard: (ideaId, clipId) => {
         set((state) => updateIdeaInState(state, ideaId, (idea) => withClipHeard(idea, clipId), { allowReadOnly: true }));
+    },
+
+    setClipPlace: (clipId, place) => {
+        set((state) => {
+            const holder = state.workspaces.flatMap((workspace) => workspace.ideas)
+                .find((idea) => idea.clips.some((clip) => clip.id === clipId));
+            if (!holder) return state;
+            return updateIdeaInState(state, holder.id, (idea) => ({
+                ...idea,
+                clips: idea.clips.map((clip) => (clip.id === clipId ? { ...clip, place } : clip)),
+            }));
+        });
+    },
+
+    dropIdeaPlaces: (ideaIds) => {
+        const ids = new Set(ideaIds);
+        set((state) => {
+            const workspaces = state.workspaces.map((workspace) => {
+                if (isReadOnlyWorkspace(workspace)) return workspace;
+                const ideas = workspace.ideas.map((idea) => (ids.has(idea.id) ? withoutPlaces(idea) : idea));
+                return ideas.every((idea, index) => idea === workspace.ideas[index]) ? workspace : { ...workspace, ideas };
+            });
+            return workspaces.every((workspace, index) => workspace === state.workspaces[index]) ? state : { workspaces };
+        });
     },
 
     markIdeasPlaced: (ideaIds, at = Date.now()) => {

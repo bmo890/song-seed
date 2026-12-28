@@ -1,4 +1,5 @@
 import { returnHome } from "../../../navigation";
+import { keepPlaceWithClip, notePlaceForTake } from "../../../services/recordedPlaces";
 import { useNavigation } from "@react-navigation/native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { audioDeviceManager, type AudioDevice } from "@siteed/audio-studio";
@@ -677,6 +678,7 @@ export function useRecordingScreenModel() {
       );
       // Refused (a read-only target): keep the take for recovery, never drop it.
       if (!attached) return false;
+      keepPlaceWithClip(clip.id);
 
       // The stamped grid is built from SCHEDULED click epochs; align it to the clicks the
       // mic actually recorded (device latency, or a failed record-time measurement). A take
@@ -719,6 +721,13 @@ export function useRecordingScreenModel() {
       },
     }
   );
+
+  // Where the take is being made, when that was asked for. A layer rides a take that
+  // has its own place.
+  useEffect(() => {
+    const startedAt = takeSession.facts.recordingStartedAt;
+    if (recording.isRecording && startedAt != null && !recordingOverdubClipId) notePlaceForTake(startedAt);
+  }, [recording.isRecording, recordingOverdubClipId, takeSession]);
 
   const addLivePin = useCallback(() => {
     if (!recording.isRecording || recording.isPaused) return;

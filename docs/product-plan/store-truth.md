@@ -68,6 +68,14 @@ RevenueCat starts today even though every feature is still free (`App.tsx:1220`,
   system picker hands over one file). Video never leaves the phone; only its sound is kept.
   The same picker hands over one photo for an idea (2026-12-26). It stays on the phone, in
   backups and in what the person chooses to send; its location is not kept.
+- Location, while in use (2026-12-28; NOT released, needs new store builds): only if the person
+  turns on Places. One reading as a recording starts; the phone's own service (Apple's or
+  Google's) turns it into a neighborhood's name, and only the name is kept. We never receive
+  it, and it is left out of Send, shares and archives. Before release: the policy needs a
+  Location line, and both stores' location answers need a decision. Draft line: "**Location
+  (optional):** only if you turn on Places. As a recording starts, your phone's location is
+  read once and Apple's or Google's service turns it into a neighborhood name. SongNook keeps
+  only the name, on your phone and in your backups; we never receive it."
 - Face ID / fingerprint: only to confirm Erase everything.
 - Android: Bluetooth and USB (to use external microphones and interfaces), foreground
   services of type microphone and media playback, storage access for the file picker.

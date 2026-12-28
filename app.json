@@ -167,6 +167,14 @@
           "microphonePermission": "SongNook needs microphone access so you can record song ideas and voice memos."
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SongNook keeps only the neighborhood’s name with each recording, never your exact location.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false
+        }
+      ],
       "./plugins/withSongNookAndroidVariants",
       "./plugins/withSongNookBackupRules",
       "./plugins/withSongNookPortraitOptional",

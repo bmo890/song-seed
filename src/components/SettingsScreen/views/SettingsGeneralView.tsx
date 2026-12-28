@@ -13,6 +13,9 @@ import { useHasProAccess } from "../../../domain/entitlements";
 import { openProUpsell } from "../../common/proUpsell";
 import { STEREO_WIDEST_SIDEWAYS, useStereoSupport } from "../../../services/stereoSupport";
 import { useTranslation } from "react-i18next";
+import { turnOnPlaces } from "../../../services/placeActions";
+import { canKeepPlaces } from "../../../services/recordedPlaces";
+import { usePlacePrefsStore } from "../../../state/usePlacePrefsStore";
 import { useMagpiePrefsStore } from "../../../state/useMagpiePrefsStore";
 
 /**
@@ -38,6 +41,8 @@ export function SettingsGeneralView() {
   const recordInStereo = useStore((s) => s.recordInStereo);
   const setRecordInStereo = useStore((s) => s.setRecordInStereo);
   const stereoAllowed = useHasProAccess("stereo-recording");
+  const keepPlaces = usePlacePrefsStore((s) => s.keepPlaces);
+  const placesOpen = useHasProAccess("places");
   // Shown wherever the phone's mics may do stereo; hidden only on a definite no.
   const stereoSupport = useStereoSupport();
 
@@ -141,6 +146,19 @@ export function SettingsGeneralView() {
                   return;
                 }
                 setRecordInStereo(true);
+              }}
+            />
+          ) : null}
+          {canKeepPlaces() ? (
+            <ToggleRow
+              flat
+              pro="places"
+              title={t("places.keep")}
+              subtitle={t("places.keepHint")}
+              value={keepPlaces && placesOpen}
+              onPress={() => {
+                if (keepPlaces && placesOpen) usePlacePrefsStore.getState().setKeepPlaces(false);
+                else void turnOnPlaces();
               }}
             />
           ) : null}

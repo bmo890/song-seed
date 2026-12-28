@@ -102,6 +102,8 @@ export function resolveOriginLabel(
     case "ActivityHome":
     case "Activity":
       return t("navigation.activity");
+    case "Places":
+      return t("places.title");
     case "LibraryHome":
       return t("navigation.compilations");
     case "SettingsHome":

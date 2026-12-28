@@ -10,14 +10,24 @@ const { withAndroidManifest } = require("@expo/config-plugins");
  * Lives in the Expo config so every prebuild keeps it.
  */
 const PORTRAIT_FEATURE = "android.hardware.screen.portrait";
+/** The same for Places (2026-12-28): the location permission reads as "needs location
+ *  hardware", and a tablet without it still records. */
+const OPTIONAL_FEATURES = [
+  PORTRAIT_FEATURE,
+  "android.hardware.location",
+  "android.hardware.location.gps",
+  "android.hardware.location.network",
+];
 
 function withSongNookPortraitOptional(config) {
   return withAndroidManifest(config, (mod) => {
     const manifest = mod.modResults.manifest;
     const features = (manifest["uses-feature"] ?? []).filter(
-      (feature) => feature.$?.["android:name"] !== PORTRAIT_FEATURE
+      (feature) => !OPTIONAL_FEATURES.includes(feature.$?.["android:name"])
     );
-    features.push({ $: { "android:name": PORTRAIT_FEATURE, "android:required": "false" } });
+    for (const name of OPTIONAL_FEATURES) {
+      features.push({ $: { "android:name": name, "android:required": "false" } });
+    }
     manifest["uses-feature"] = features;
     return mod;
   });

@@ -18,8 +18,9 @@
  *   17  2026-12-26 a clip not listened to yet (clip.unheard), when an idea was last
  *       placed by hand (idea.placedAt), what lists are grouped by (ideasGroup),
  *       when a sketch became a song (idea.finishedAt), an idea's photo (idea.photo)
+ *   18  2026-12-28 where a take was recorded, by name (clip.place)
  */
-export const STORE_VERSION = 17;
+export const STORE_VERSION = 18;
 
 /** The oldest backup data version Merge accepts: sanitizing on hydrate covers 12 → 14. */
 export const MERGE_MIN_STORE_VERSION = 12;
