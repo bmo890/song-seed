@@ -5,6 +5,8 @@ jest.mock("../../../domain/entitlements", () => ({
     usePlanState: () => mockPlan,
 }));
 jest.mock("../proUpsell", () => ({ isReceivedIdea: (id?: string | null) => id === "received" }));
+let mockTryOpen = false;
+jest.mock("../../../services/pageTries", () => ({ usePageTryOpen: () => mockTryOpen }));
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 import React from "react";
@@ -33,6 +35,17 @@ describe("the Pro mark", () => {
         mockPlan = { kind: "free" };
         mockAccess = false;
         expect(marked()).toBe(true);
+    });
+
+    it("waits while a page's one free try is left (founder, 2026-12-29), but not in the free month", () => {
+        mockTryOpen = true;
+        mockPlan = { kind: "free" };
+        mockAccess = false;
+        expect(marked()).toBe(false);
+        mockPlan = { kind: "freeMonth", daysLeft: 20 };
+        mockAccess = true;
+        expect(marked()).toBe(true);
+        mockTryOpen = false;
     });
 
     it("marks Pro doors in the free month too (founder, 2026-11-25), though they open", () => {

@@ -34,7 +34,7 @@ import { useWorkspaceCollectionSelection } from "../hooks/useWorkspaceCollection
 import { useWorkspaceCollectionImportFlow } from "../hooks/useWorkspaceCollectionImportFlow";
 import { InkLink } from "../../common/InkLink";
 import { openAllIdeas, openTable } from "../../../navigation";
-import { ensurePro } from "../../common/proUpsell";
+import { ensureProOrTry } from "../../common/proUpsell";
 import { useProLocked } from "../../common/ProMark";
 import { WorkspaceCollectionList } from "./WorkspaceCollectionList";
 import { WorkspaceAvatar } from "../../common/WorkspaceAvatar";
@@ -302,7 +302,7 @@ function WorkspaceBrowseInner() {
                   label={t("table.layOut")}
                   pro={tableIsPro}
                   onPress={() => {
-                    if (!ensurePro("table")) return;
+                    if (!ensureProOrTry("table")) return;
                     openTable(navigation, { kind: "workspace", id: collectionsModel.activeWorkspace!.id });
                   }}
                 />

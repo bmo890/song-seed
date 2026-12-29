@@ -63,6 +63,7 @@ export const PRO_CATALOG: Record<ProFeature, ProCatalogRow> = {
     },
 
     "sort-by-ear": {
+        freeLimit: 1, // Founder, 2026-12-29: one free try after the free month (services/pageTries.ts).
         pro: true, // Founder, 2026-12-26: a tidying tool; moving ideas by hand stays free.
         what: "Starting a Sort by ear session. Moving, naming, tagging, shelving and deleting ideas from the list stays free, and what a session did stays done.",
     },
@@ -81,6 +82,7 @@ export const PRO_CATALOG: Record<ProFeature, ProCatalogRow> = {
 
     table: {
         pro: true,
+        freeLimit: 1, // Founder, 2026-12-29: one free try after the free month (services/pageTries.ts).
         what: "Opening The Table: every idea laid out to sort by sight. What was moved or gathered there stays.",
     },
 

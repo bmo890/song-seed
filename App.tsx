@@ -161,6 +161,7 @@ import { ProUpsellHost } from "./src/components/common/ProUpsellSheet";
 import { FeedbackHost } from "./src/components/common/FeedbackSheet";
 import { FreeMonthNotices } from "./src/components/common/FreeMonthNotices";
 import { initBilling } from "./src/services/billing";
+import { loadPageTries } from "./src/services/pageTries";
 import { loadSparkTries } from "./src/services/sparkTries";
 import { loadProUse } from "./src/services/proUse";
 import { WelcomeBack, WelcomeFlow } from "./src/components/common/WelcomeFlow";
@@ -1411,6 +1412,7 @@ export default function App() {
     void initBilling();
     // The word games' free tries live beside the free month (services/sparkTries.ts).
     void loadSparkTries();
+    void loadPageTries();
     void loadProUse();
   }, []);
   const { t } = useTranslation();

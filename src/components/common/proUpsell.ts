@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { hasProAccess, isOnFreeMonth, type ProFeature } from "../../domain/entitlements";
+import { i18n } from "../../i18n/instance";
+import { pageTryOpen, spendPageTry, type TryPage } from "../../services/pageTries";
 import { noteProUse } from "../../services/proUse";
 import { useStore } from "../../state/useStore";
+import { toast } from "./toastStore";
 
 /**
  * Global visibility store for the single Pro page (ProUpsellSheet.tsx). Any gated call site calls
@@ -51,6 +54,16 @@ export function ensurePro(feature: ProFeature, allowed?: boolean): boolean {
     if (!ok) openProUpsell(feature);
     else countProUse(feature);
     return ok;
+}
+
+/**
+ * `ensurePro` for a page that opens once without Pro (services/pageTries.ts). The try
+ * says it is one as it begins, so its end is no surprise.
+ */
+export function ensureProOrTry(page: TryPage): boolean {
+    if (hasProAccess(page) || !pageTryOpen(page)) return ensurePro(page);
+    if (spendPageTry(page)) toast(i18n.t("pro.freeTry"));
+    return true;
 }
 
 /**

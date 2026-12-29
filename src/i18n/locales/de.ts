@@ -3676,7 +3676,7 @@ export const de = {
   pro: {
     eyebrow: "SongNook Pro",
     mark: "Pro",
-    markA11y: "Braucht Pro",
+    freeTry: "Einmal gratis testen", markA11y: "Braucht Pro",
     headline: "Mehr Songs fertig machen",
     subhead: "Deine Clips bleiben auf deinem Handy. Keine Werbung, kein KI-Training.",
     freeMonthLeft_one: "Gratismonat · noch 1 Tag",

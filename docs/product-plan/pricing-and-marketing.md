@@ -448,4 +448,7 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
 - 2026-12-29 — **The Table is built into the app, Pro** (founder: "Build it"; Pro since the
   "Finding your ideas" picks). Every idea laid out to sort by sight. Moving, making sketches
   and collections there are ordinary library changes and stay after Pro ends; only opening
-  the page is gated. Called "Table sort" in the app (founder, same day). Named in the Pro page's closing line, five languages.
+  the page is gated. After the free month, Table sort and Sort by ear each open once
+  without Pro, for one sitting of half an hour (founder, same day: "they should be able to
+  use it like one time ... that way they can see if it's a relevant feature that's worth
+  paying for"; `services/pageTries.ts`). Reinstalling gives no try back. Called "Table sort" in the app (founder, same day). Named in the Pro page's closing line, five languages.

@@ -66,6 +66,8 @@ The hard rules below are non-negotiable.
   In the free month (founder, 2026-11-25: "people need to know what will be pro") every
   Pro door wears the mark in grey (`textMuted`) and still opens; after the month it is
   terracotta and gates. Never shown to Pro members or founding installs.
+  Table sort and Sort by ear open once without Pro after the month (founder, 2026-12-29,
+  `ensureProOrTry`): no mark while the try is left.
   One exception (2026-11-16): a count door may pass `markInFreeMonth` so it wears the
   mark during the free month once past the free allowance (new workspace beyond 2);
   extras made then are kept for good, fully usable; only making more is gated.

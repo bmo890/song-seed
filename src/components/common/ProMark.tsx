@@ -2,6 +2,7 @@ import { StyleSheet, Text, type StyleProp, type TextStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useHasProAccess, usePlanState, type ProFeature } from "../../domain/entitlements";
 import { isProFeature } from "../../domain/proCatalog";
+import { usePageTryOpen } from "../../services/pageTries";
 import { isReceivedIdea } from "./proUpsell";
 import { colors, text as textTokens } from "../../design/tokens";
 
@@ -27,12 +28,14 @@ export function useProLocked(
 ): boolean {
   const allowed = useHasProAccess(feature);
   const plan = usePlanState();
+  const tryOpen = usePageTryOpen(feature);
   if (options.atLimit === false) return false;
   if (isReceivedIdea(options.ideaId)) return false;
   // The free month is the only reason this door opens: mark it anyway, quietly
   // (ProMarkText greys it), so the month shows what Pro is.
   if (plan.kind === "freeMonth") return isProFeature(feature);
-  return !allowed;
+  // A page with its free try left opens (services/pageTries.ts): no mark yet.
+  return !allowed && !tryOpen;
 }
 
 /** The mark itself, with no check: for a canon component whose caller already knows.

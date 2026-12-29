@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import { setDevFreeMonthStart, syncFreeMonth } from "../../../services/freeMonthClock";
 import { getDevProOverride, setDevProOverride } from "../../../domain/entitlements";
 import { setDevProUse } from "../../../services/proUse";
-import { ensurePro, openProUpsell } from "../../common/proUpsell";
+import { ensureProOrTry, openProUpsell } from "../../common/proUpsell";
 import { useProLocked } from "../../common/ProMark";
 import { ideasToSort } from "../../../domain/sortByEar";
 import { openSortByEar, openTable } from "../../../navigation";
@@ -102,7 +102,7 @@ export function CollectionHeaderMenu() {
             haptic="navigate"
             onPress={() => {
               screen.setHeaderMenuOpen(false);
-              if (!screen.activeWorkspace || !ensurePro("sort-by-ear")) return;
+              if (!screen.activeWorkspace || !ensureProOrTry("sort-by-ear")) return;
               openSortByEar(navigation, {
                 workspaceId: screen.activeWorkspace.id,
                 collectionId: screen.collectionId ?? undefined,
@@ -119,7 +119,7 @@ export function CollectionHeaderMenu() {
             haptic="navigate"
             onPress={() => {
               screen.setHeaderMenuOpen(false);
-              if (!screen.activeWorkspace || !ensurePro("table")) return;
+              if (!screen.activeWorkspace || !ensureProOrTry("table")) return;
               openTable(
                 navigation,
                 screen.collectionId && !screen.isAllIdeas
