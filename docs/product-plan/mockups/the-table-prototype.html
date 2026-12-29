@@ -87,7 +87,7 @@ let S,view={x:0,y:0,z:.8},opt={swipe:'view',n:200},sel=new Set,selecting=false,t
 const uid=()=>S.next++;
 /* ---------- example ideas ---------- */
 function seed(n){let r=7;const R=()=>(r=(r*16807)%2147483647)/2147483647,I=k=>Math.floor(R()*k);S={next:1,scope:null,cards:[],piles:[],mon:[]};
- const L=S.lib={ws:[],cols:[],ideas:[],takes:[],grps:[],lay:{},hn:{},v:3};
+ const L=S.lib={ws:[],cols:[],ideas:[],takes:[],grps:[],lay:{},hn:{},v:4};
  const W0=(n)=>{const w={id:uid(),n};L.ws.push(w);return w.id},C=(n,w,par)=>{const c={id:uid(),n,w,par:par||0};L.cols.push(c);return c.id};
  const face=(mo)=>{const named=R()<.45,m=mo??I(6),d=1+I(28);return{id:uid(),t:named?NAMES[I(NAMES.length)]:`${1+I(12)}:${String(I(60)).padStart(2,'0')} ${R()<.7?'PM':'AM'} ${MON[m]} ${d}`,named,sec:8+I(230),m,d:`${MON[m]} ${d}`,h:R()<.68?1:0}};
  const idea=(col,set,mo)=>{const i={...face(mo),col,set};i.sk=i.named&&R()<.4;if(i.sk)i.h=1;L.ideas.push(i);if(i.sk){const k=3+I(8),gs=k>5?['Verses','Chorus tries'].map(n=>{const x={id:uid(),n,of:i.id};L.grps.push(x);return x.id}):[];for(let q=0;q<k;q++){const t={...face(i.m),of:i.id,grp:gs.length&&R()<.6?gs[I(2)]:0};if(!t.named)t.t=`Take ${q+1}`;t.named=t.t.startsWith('Take')?false:true;L.takes.push(t)}}return i};
@@ -120,7 +120,7 @@ function build(){const s=S.scope,L=S.lib,lay=L.lay[skey(s)],old=lay||{c:{},p:{},
  let bottom=0;const done=S.piles.filter(p=>!p.neu);done.forEach(p=>{const m=mem(p);if(m.some(c=>c.neu)){const o=m.filter(c=>!c.neu),y=o.length?Math.max(...o.map(c=>c.y))+CH+10:p.y+34;m.filter(c=>c.neu).forEach((c,i)=>{c.x=p.x+(i%2)*(CW+12);c.y=y+Math.floor(i/2)*(CH+10)});tidy(p)}});
  S.cards.filter(c=>on(c)&&!c.neu).forEach(c=>bottom=Math.max(bottom,c.y+CH+60));done.forEach(p=>bottom=Math.max(bottom,box(p)[3]+50));
  let x=0,y=bottom,h=0,w=0;
- for(const p of S.piles.filter(p=>p.neu)){const m=mem(p),k=kOf(m.length,p.heap),pw=Math.max(p.heap?lw(p):CP,k*(CW+12)-12),ph=p.f?FH:34+Math.max(1,Math.ceil(m.length/k))*(CH+10);if(x&&(x+pw>1130||w!==p.w&&(s.k==='all'||p.heap))){x=0;y+=h+44+(w!==p.w?40:0);h=0}w=p.w;p.x=x;p.y=y;lay2(p,m);x+=pw+44;h=Math.max(h,ph)}
+ const wi=p=>p.heap?99:L.ws.findIndex(w=>w.id===p.w),none=p=>mem(p).length?0:1;for(const p of S.piles.filter(p=>p.neu).sort((a,b)=>wi(a)-wi(b)||none(a)-none(b))){const m=mem(p),k=kOf(m.length,p.heap),pw=Math.max(p.heap?lw(p):CP,k*(CW+12)-12),ph=p.f?FH:34+Math.max(1,Math.ceil(m.length/k))*(CH+10);if(x&&(x+pw>1130||w!==p.w&&(s.k==='all'||p.heap))){x=0;y+=h+44+(w!==p.w?40:0);h=0}w=p.w;p.x=x;p.y=y;lay2(p,m);x+=pw+44;h=Math.max(h,ph)}
  if(h)y+=h+70;const lo=S.cards.filter(c=>on(c)&&!c.p&&c.neu),n=Math.max(2,Math.min(6,Math.round(Math.sqrt(lo.length*.5)))),j=(a,b)=>lay||lo.length<12?0:(a*7919%97)/97*b;lo.forEach((c,i)=>{c.x=(i%n)*182+j(c.id,28);c.y=y+Math.floor(i/n)*84+j(c.id+31,32)});
  S.cards.forEach(c=>delete c.neu);S.piles.forEach(p=>delete p.neu);if(lay)settle(10);commit()}
 /* the Table writes straight into the library, so every view agrees */
@@ -133,7 +133,8 @@ function commit(){const s=S.scope,L=S.lib,by=new Map([...L.ideas,...L.takes].map
  L.lay[skey(s)]={v:view,mon:S.mon,b:S.base,c:Object.fromEntries(S.cards.map(c=>[c.id,[Math.round(c.x),Math.round(c.y),c.p]])),p:Object.fromEntries(S.piles.map(p=>[p.id,[Math.round(p.x),Math.round(p.y),p.f?1:0]]))}}
 let trail=[];
 function open(k,id,back){if(!back){commit();trail.push(S.scope)}S.scope={k,id};gl=vel=anim=null;const v=S.lib.lay[skey(S.scope)];build();view=v&&v.v?{...v.v}:home();closeFind();stopSel();toast('');save()}
-const home=()=>{const b=world(),z=Math.max(.34,Math.min(.8,(W-24)/(b[2]-b[0]-210)));return{x:b[0]+104,y:b[1]+110-(tray().length?168:86)/z-(S.scope.k==='all'?24:0),z}};
+/* close enough to read the titles, with the next collection showing at the edge */
+const home=(z=.85)=>{const b=world();return{x:b[0]+104,y:b[1]+110-(tray().length?168:86)/z-(S.scope.k==='all'?24:0),z}};
 function chooser(){const L=S.lib,s=S.scope,cur=s.k==='sk'?colOf(libOf(s.id).col):s.k==='col'?colOf(s.id):null,wid=cur?cur.w:s.id,cnt=f=>L.ideas.filter(f).length,ids=w=>new Set(L.cols.filter(c=>c.w===w).map(c=>c.id));
  const row=(t,n,k,id,o={})=>({t,s:s.k===k&&(s.id||0)===(id||0)?'On the Table':String(n),i:o.i,c:(o.in?'in ':'')+(s.k===k&&(s.id||0)===(id||0)?'now':''),f:()=>{if(!(s.k===k&&(s.id||0)===(id||0)))open(k,id)}});
  const rows=[row('All workspaces',L.ideas.length,'all',0,{i:'grid'})];L.ws.forEach(w=>{const set=ids(w.id);rows.push(row(w.n,cnt(i=>set.has(i.col)),'ws',w.id,{i:'group'}));
@@ -310,7 +311,7 @@ function folds(want){if(!S.base||S.base.h!==sig())S.base={c:S.cards.map(c=>[c.id
 const fmap=()=>new Map(S.piles.map(p=>[p.id,p.f]));
 function fold(p){mark();slide(()=>folds(fmap().set(p.id,!p.f)));buzz(6);bars()}
 const cols=()=>LP().filter(p=>!p.heap&&mem(p).length);
-function foldAll(){const ps=cols(),shutAll=ps.every(p=>!p.f);mark();slide(()=>{const m=fmap();ps.forEach(p=>m.set(p.id,shutAll));folds(m)});const h=home();fly(h.x,h.y,h.z);buzz(6);bars()}
+function foldAll(){const ps=cols(),shutAll=ps.every(p=>!p.f);mark();slide(()=>{const m=fmap();ps.forEach(p=>m.set(p.id,shutAll));folds(m)});const h=home(Math.max(.34,Math.min(.85,view.z)));fly(h.x,h.y,h.z);buzz(6);bars()}
 function into(cs,p){mark();if(p.heap&&!p.n)p.n=keepL(cs);const b0=box(p)[3],m=mem(p),y=m.length?Math.max(...m.map(c=>c.y)):p.y-24,x=m.length?Math.min(...m.map(c=>c.x)):p.x;slide(()=>{cs.forEach((c,i)=>{c.tray=false;c.p=p.id;c.x=x+(i%2)*(CW+12);c.y=y+(1+Math.floor(i/2))*(CH+10)});tidy(p);if(!p.f)stretch(p,b0);settle(10,new Set([p.id]))});stopSel();toast(p.heap?`Added to ${p.n||'the pile'}`:`Moved to ${p.n}`)}
 function pileUp(cs){mark();slide(()=>{const id=uid(),p={id,n:keepL(cs),heap:true,x:0,y:0,f:false};S.piles.push(p);cs.forEach(c=>{c.tray=false;c.p=id});tidy(p);seat(p);settle(16,new Set([id]))});stopSel();buzz(8)}
 function away(cs,c){mark();const ids=new Set(cs.map(q=>q.id));S.lib.ideas.forEach(i=>{if(ids.has(i.id)){i.col=c.id;i.set=1;i.fresh=0;i.heap=0}});S.cards=S.cards.filter(q=>!ids.has(q.id));stopSel();save();toast(`Moved to ${c.n}`)}
@@ -425,7 +426,7 @@ document.querySelectorAll('.opt[data-k] button').forEach(b=>b.onclick=()=>{const
 /* ---------- go ---------- */
 function size(){const r=phone.getBoundingClientRect();W=phone.clientWidth;H=phone.clientHeight;dpr=Math.min(3,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;dirty=true}
 const ro=new ResizeObserver(size);ro.observe(phone);size();
-let again=false;try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.S&&s.S.lib){S=s.S;if(!S.lib.hn)jot();if(S.lib.v!==3){S.lib.v=3;S.lib.lay={};again=true}S.cards.forEach(c=>c.cut=false);view=s.view;opt={...opt,...s.opt}}}catch(e){}
+let again=false;try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.S&&s.S.lib){S=s.S;if(!S.lib.hn)jot();if(S.lib.v!==4){S.lib.v=4;S.lib.lay={};again=true}S.cards.forEach(c=>c.cut=false);view=s.view;opt={...opt,...s.opt}}}catch(e){}
 if(!S)start(200);else if(again){S.cards=[];S.piles=[];build();view=home();save()}opts();bars();document.fonts.ready.then(()=>{cache.clear();dirty=true});document.fonts.load('600 14px Lora').then(()=>{cache.clear();dirty=true}).catch(()=>{});
 requestAnimationFrame(loop)}
 </script></body></html>
