@@ -1,5 +1,23 @@
+diff --git a/node_modules/expo-audio/android/src/main/AndroidManifest.xml b/node_modules/expo-audio/android/src/main/AndroidManifest.xml
+index 8c797aa..190d17a 100644
+--- a/node_modules/expo-audio/android/src/main/AndroidManifest.xml
++++ b/node_modules/expo-audio/android/src/main/AndroidManifest.xml
+@@ -13,6 +13,13 @@
+         <action android:name="androidx.media3.session.MediaSessionService" />
+       </intent-filter>
+     </service>
++    <receiver
++      android:name=".service.MediaPlayReceiver"
++      android:exported="true">
++      <intent-filter>
++        <action android:name="android.intent.action.MEDIA_BUTTON" />
++      </intent-filter>
++    </receiver>
+     <service
+       android:name=".service.AudioRecordingService"
+       android:exported="false"
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 49a53af..660d06e 100644
+index 49a53af..ab23aca 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -121,13 +121,15 @@ class AudioModule : Module() {
@@ -29,17 +47,18 @@ index 49a53af..660d06e 100644
        } else {
          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
        }
-@@ -178,6 +180,9 @@ class AudioModule : Module() {
+@@ -178,6 +180,10 @@ class AudioModule : Module() {
      Name("ExpoAudio")
  
      OnCreate {
 +      // A media card can outlive the process that posted it; clear it before
 +      // this process claims the lock screen with a card of its own.
 +      appContext.reactContext?.let { AudioControlsService.cancelStaleNotification(it) }
++      AudioControlsService.onSystemPlay = { if (audioEnabled) requestAudioFocus() }
        audioManager = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as AudioManager
      }
  
-@@ -190,6 +195,18 @@ class AudioModule : Module() {
+@@ -190,6 +196,18 @@ class AudioModule : Module() {
        recorders.values.forEach { recorder ->
          recorder.useForegroundService = allowsBackgroundRecording
        }
@@ -58,7 +77,7 @@ index 49a53af..660d06e 100644
      }
  
      AsyncFunction("setIsAudioActiveAsync") { enabled: Boolean ->
-@@ -215,6 +232,7 @@ class AudioModule : Module() {
+@@ -215,6 +233,7 @@ class AudioModule : Module() {
      }
  
      OnActivityEntersBackground {
@@ -66,7 +85,7 @@ index 49a53af..660d06e 100644
        if (!staysActiveInBackground) {
          releaseAudioFocus()
          players.values.forEach { player ->
-@@ -233,6 +251,10 @@ class AudioModule : Module() {
+@@ -233,6 +252,10 @@ class AudioModule : Module() {
      }
  
      OnActivityEntersForeground {
@@ -77,7 +96,15 @@ index 49a53af..660d06e 100644
        if (!staysActiveInBackground) {
          val hasPlayersToResume = players.values.any { it.isPaused }
          if (hasPlayersToResume) {
-@@ -428,6 +450,12 @@ class AudioModule : Module() {
+@@ -269,6 +292,7 @@ class AudioModule : Module() {
+           it.stopRecording()
+         }
+ 
++        AudioControlsService.onSystemPlay = null
+         AudioControlsService.clearSession()
+       }
+     }
+@@ -428,6 +452,12 @@ class AudioModule : Module() {
          }
        }
  
@@ -90,7 +117,7 @@ index 49a53af..660d06e 100644
        Function("updateLockScreenMetadata") { ref: AudioPlayer, metadata: Metadata ->
          runOnMain {
            ref.updateLockScreenMetadata(metadata)
-@@ -450,6 +478,13 @@ class AudioModule : Module() {
+@@ -450,6 +480,13 @@ class AudioModule : Module() {
          player.seekTo(seekTime)
        }.runOnQueue(Queues.MAIN)
  
@@ -104,7 +131,7 @@ index 49a53af..660d06e 100644
        Function("setPlaybackRate") { player: AudioPlayer, rate: Float ->
          appContext.mainQueue.launch {
            val playbackRate = if (rate <= 0) 0.1f else min(rate, 2.0f)
-@@ -604,6 +639,11 @@ class AudioModule : Module() {
+@@ -604,6 +641,11 @@ class AudioModule : Module() {
  
    @Suppress("DEPRECATION")
    private fun updatePlaySoundThroughEarpiece(playThroughEarpiece: Boolean) {
@@ -117,7 +144,7 @@ index 49a53af..660d06e 100644
      audioManager.setSpeakerphoneOn(!playThroughEarpiece)
    }
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
-index 320062e..9bcc7d0 100644
+index 320062e..620d392 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
 @@ -32,6 +32,7 @@ import java.util.UUID
@@ -155,7 +182,21 @@ index 320062e..9bcc7d0 100644
    // Lock screen controls
    var isActiveForLockScreen = false
    private var metadata: Metadata? = null
-@@ -122,12 +136,16 @@ class AudioPlayer(
+@@ -106,6 +120,8 @@ class AudioPlayer(
+       AudioControlsService.setActivePlayer(context, this, metadata, options)
+     } else if (isActiveForLockScreen) {
+       AudioControlsService.setActivePlayer(context, null)
++    } else {
++      AudioControlsService.forgetResumable(this)
+     }
+   }
+ 
+@@ -119,15 +135,21 @@ class AudioPlayer(
+   fun clearLockScreenControls() {
+     if (isActiveForLockScreen) {
+       AudioControlsService.setActivePlayer(context, null)
++    } else {
++      AudioControlsService.forgetResumable(this)
      }
    }
  
@@ -174,7 +215,7 @@ index 320062e..9bcc7d0 100644
        }
      }
        .onStart {
-@@ -141,9 +159,29 @@ class AudioPlayer(
+@@ -141,9 +163,29 @@ class AudioPlayer(
        .launchIn(playerScope)
    }
  
@@ -204,7 +245,7 @@ index 320062e..9bcc7d0 100644
        playerScope.launch {
          sendPlayerUpdate(mapOf("playing" to isPlaying))
        }
-@@ -222,6 +260,10 @@ class AudioPlayer(
+@@ -222,6 +264,10 @@ class AudioPlayer(
      )
    }
  
@@ -215,7 +256,15 @@ index 320062e..9bcc7d0 100644
    private suspend fun sendPlayerUpdate(map: Map<String, Any?>? = null) =
      withContext(Dispatchers.Main) {
        val data = currentStatus()
-@@ -290,5 +332,9 @@ class AudioPlayer(
+@@ -282,6 +328,7 @@ class AudioPlayer(
+       if (isActiveForLockScreen) {
+         AudioControlsService.clearSession()
+       }
++      AudioControlsService.forgetResumable(this@AudioPlayer)
+       playerScope.cancel()
+       visualizer?.release()
+       ref.release()
+@@ -290,5 +337,9 @@ class AudioPlayer(
  
    companion object {
      val TAG = AudioPlayer::class.simpleName
@@ -243,7 +292,7 @@ index 092af43..9f21b2f 100644
  
  enum class InterruptionMode(val value: String) : Enumerable {
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 04486e2..5e72743 100644
+index 04486e2..f243edf 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -17,11 +17,13 @@ import android.os.IBinder
@@ -274,8 +323,24 @@ index 04486e2..5e72743 100644
  
    private var playbackListener: Player.Listener? = null
  
-@@ -55,10 +62,27 @@ class AudioControlsService : MediaSessionService() {
+@@ -53,12 +60,43 @@ class AudioControlsService : MediaSessionService() {
+   }
+ 
    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
++    // SongNook: a headset's play reached MediaPlayReceiver after the session had
++    // ended. It started us with startForegroundService, so the card must go up now.
++    if (intent?.action == Intent.ACTION_MEDIA_BUTTON) {
++      if (mediaSession == null) reviveSession()
++      if (mediaSession == null) {
++        satisfyForegroundStartAndStop()
++        return START_NOT_STICKY
++      }
++      postOrStartForegroundNotification(startInForeground = true)
++      // Should the player not start after all, foreground is not kept.
++      idleHandler.postDelayed(leaveForegroundRunnable, RESUME_GRACE_MS)
++      return super.onStartCommand(intent, flags, startId)
++    }
++
      // Handle media button actions dispatched from notification
      when (intent?.action) {
 -      ACTION_PLAY -> withPlayerOnAppThread { it.play() }
@@ -305,7 +370,7 @@ index 04486e2..5e72743 100644
        }
  
        ACTION_SEEK_FORWARD -> withPlayerOnAppThread { player ->
-@@ -80,10 +104,15 @@ class AudioControlsService : MediaSessionService() {
+@@ -80,10 +118,17 @@ class AudioControlsService : MediaSessionService() {
      instance = this
      createNotificationChannelIfNeeded()
  
@@ -316,6 +381,8 @@ index 04486e2..5e72743 100644
        setActivePlayerInternal(player, pendingMetadata, pendingOptions)
 -      pendingPlayer = null
        pendingMetadata = null
++    } else if (resumable != null) {
++      // Started by a headset's play: onStartCommand brings the session back.
 +    } else {
 +      // Started with nothing to show: stop before the foreground-start deadline
 +      // instead of letting Android raise ForegroundServiceDidNotStartInTime.
@@ -323,7 +390,7 @@ index 04486e2..5e72743 100644
      }
    }
  
-@@ -102,6 +131,16 @@ class AudioControlsService : MediaSessionService() {
+@@ -102,6 +147,16 @@ class AudioControlsService : MediaSessionService() {
      }
    }
  
@@ -340,7 +407,7 @@ index 04486e2..5e72743 100644
    private fun buildContentIntent(): PendingIntent? {
      val appIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return null
      return PendingIntent.getActivity(
-@@ -122,6 +161,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -122,6 +177,7 @@ class AudioControlsService : MediaSessionService() {
        .setSubText(currentMetadata?.albumTitle)
        .setLargeIcon(currentArtwork)
        .setContentIntent(buildContentIntent())
@@ -348,7 +415,7 @@ index 04486e2..5e72743 100644
        .setAutoCancel(false)
        .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
  
-@@ -136,6 +176,9 @@ class AudioControlsService : MediaSessionService() {
+@@ -136,6 +192,9 @@ class AudioControlsService : MediaSessionService() {
      val session = mediaSession ?: return
      val customLayout = mutableListOf<CommandButton>()
  
@@ -358,7 +425,7 @@ index 04486e2..5e72743 100644
      // Add seek backward button if enabled
      if (currentOptions?.showSeekBackward == true) {
        customLayout.add(
-@@ -170,19 +213,34 @@ class AudioControlsService : MediaSessionService() {
+@@ -170,19 +229,34 @@ class AudioControlsService : MediaSessionService() {
      session.setCustomLayout(customLayout)
    }
  
@@ -401,7 +468,15 @@ index 04486e2..5e72743 100644
        }
      } else {
        notificationManager.notify(notificationId, notification)
-@@ -220,10 +278,17 @@ class AudioControlsService : MediaSessionService() {
+@@ -205,6 +279,7 @@ class AudioControlsService : MediaSessionService() {
+     }
+     playbackListener = null
+     currentPlayer?.isActiveForLockScreen = false
++    resumable = null
+     hideNotification()
+ 
+     currentPlayer = player
+@@ -220,10 +295,17 @@ class AudioControlsService : MediaSessionService() {
      player?.isActiveForLockScreen = true
  
      if (player != null) {
@@ -420,7 +495,7 @@ index 04486e2..5e72743 100644
          .build()
  
        addSession(session)
-@@ -238,7 +303,22 @@ class AudioControlsService : MediaSessionService() {
+@@ -238,7 +320,22 @@ class AudioControlsService : MediaSessionService() {
        val listener = object : Player.Listener {
          override fun onIsPlayingChanged(isPlaying: Boolean) {
            updateSessionCustomLayout(isPlaying)
@@ -444,7 +519,7 @@ index 04486e2..5e72743 100644
          }
  
          override fun onPlaybackStateChanged(playbackState: Int) {
-@@ -267,7 +347,57 @@ class AudioControlsService : MediaSessionService() {
+@@ -267,7 +364,81 @@ class AudioControlsService : MediaSessionService() {
      } ?: postOrStartForegroundNotification(startInForeground = false)
    }
  
@@ -494,7 +569,31 @@ index 04486e2..5e72743 100644
 +    idleHandler.removeCallbacks(idleTimeoutRunnable)
 +  }
 +
++  /** The session that ended by itself, put back as it was. */
++  private fun reviveSession() {
++    val last = resumable ?: return
++    setActivePlayerInternal(last.player, last.metadata, last.options)
++  }
++
++  // startForegroundService demands a startForeground, even with nothing to play:
++  // Android crashes an app that only stops.
++  private fun satisfyForegroundStartAndStop() {
++    try {
++      startForeground(
++        notificationId,
++        NotificationCompat.Builder(this, CHANNEL_ID)
++          .setSmallIcon(androidx.media3.session.R.drawable.media3_icon_circular_play)
++          .build()
++      )
++      stopForeground(STOP_FOREGROUND_REMOVE)
++    } catch (e: Exception) {
++      //
++    }
++    stopSelf()
++  }
++
    private fun clearSessionInternal() {
++    resumable = null
 +    cancelLeaveForeground()
 +    cancelIdleTimeout()
 +    isForeground = false
@@ -502,7 +601,7 @@ index 04486e2..5e72743 100644
      currentPlayer?.isActiveForLockScreen = false
      playbackListener?.let { listener ->
        currentPlayer?.ref?.removeListener(listener)
-@@ -275,15 +405,163 @@ class AudioControlsService : MediaSessionService() {
+@@ -275,15 +446,183 @@ class AudioControlsService : MediaSessionService() {
      playbackListener = null
      currentPlayer = null
      currentMetadata = null
@@ -539,26 +638,46 @@ index 04486e2..5e72743 100644
 +  // resumes what a system pause stopped (the engine checks that it was one).
 +  private fun broadcastSystemPlay() {
 +    try {
-+      sendBroadcast(Intent(ACTION_SYSTEM_PLAY).setPackage(packageName))
++      val muted = currentPlayer?.isMuted == true
++      // The headset may be taking the sound back from another app.
++      if (!muted) onSystemPlay?.invoke()
++      // Muted = the pitch engine is this player's voice, so it must start too,
++      // whoever paused it.
++      sendBroadcast(
++        Intent(ACTION_SYSTEM_PLAY)
++          .setPackage(packageName)
++          .putExtra(EXTRA_PLAYER_MUTED, muted)
++      )
 +    } catch (e: Exception) {
 +      //
 +    }
 +  }
 +
-+  private fun endSessionFromSystem() {
-+    if (currentPlayer == null && mediaSession == null) return
++  // `canResume`: what was playing is remembered, so a headset's play still finds it
++  // (MediaPlayReceiver) for as long as Android keeps the app in memory. Nothing is
++  // held awake for it: no service, no card, no timer. Android itself stops this
++  // service about a minute after a pause in the background, so this is the usual way
++  // for a paused session to end, not the half hour below.
++  private fun endSessionFromSystem(canResume: Boolean = true) {
++    if (currentPlayer == null && mediaSession == null) {
++      if (!canResume) resumable = null
++      return
++    }
++    val last = currentPlayer?.let { Resumable(it, currentMetadata, currentOptions) }
 +    isTearingDown = true
 +    broadcastSystemPause()
 +    currentPlayer?.emitLockScreenCommand("sessionEnded")
 +    withPlayerOnAppThread { it.pause() }
 +    clearSessionInternal()
++    if (canResume) resumable = last
 +  }
 +
 +  override fun onTaskRemoved(rootIntent: Intent?) {
 +    // The user swiped the app away: stop the audio and remove the card with it.
 +    // media3 would pause and stop us anyway, but its pause re-posts the card
 +    // through our listener and its stop never cancels a notify()-posted card.
-+    endSessionFromSystem()
++    // Swiped away is finished with: a headset does not bring it back.
++    endSessionFromSystem(canResume = false)
 +    super.onTaskRemoved(rootIntent)
    }
  
@@ -666,7 +785,7 @@ index 04486e2..5e72743 100644
    private fun withPlayerOnAppThread(block: (Player) -> Unit) {
      val player = currentPlayer?.ref ?: return
      val looper: Looper = player.applicationLooper
-@@ -320,23 +598,29 @@ class AudioControlsService : MediaSessionService() {
+@@ -320,23 +659,31 @@ class AudioControlsService : MediaSessionService() {
    }
  
    override fun onDestroy() {
@@ -689,20 +808,43 @@ index 04486e2..5e72743 100644
      private const val ACTION_PLAY = "expo.modules.audio.action.PLAY"
      private const val ACTION_PAUSE = "expo.modules.audio.action.PAUSE"
      private const val ACTION_TOGGLE = "expo.modules.audio.action.TOGGLE"
+-
 +    private const val ACTION_DISMISS = "expo.modules.audio.action.DISMISS"
 +    private const val PAUSED_SESSION_IDLE_MS = 30L * 60L * 1000L
 +    private const val LEAVE_FOREGROUND_GRACE_MS = 1500L
- 
++    private const val RESUME_GRACE_MS = 10_000L
++
 +    // Sent inside the app (package-scoped) when the system pauses or ends playback.
 +    const val ACTION_SYSTEM_PAUSE = "expo.modules.audio.action.SYSTEM_PAUSE"
 +    const val ACTION_SYSTEM_PLAY = "expo.modules.audio.action.SYSTEM_PLAY"
++    const val EXTRA_PLAYER_MUTED = "playerMuted"
      const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
      const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_REWIND"
  
-@@ -351,6 +635,10 @@ class AudioControlsService : MediaSessionService() {
+@@ -351,6 +698,30 @@ class AudioControlsService : MediaSessionService() {
  
      fun getInstance(): AudioControlsService? = instance
  
++    private class Resumable(
++      val player: AudioPlayer,
++      val metadata: Metadata?,
++      val options: AudioLockScreenOptions?
++    )
++
++    // What a headset's play would bring back. Main thread only.
++    private var resumable: Resumable? = null
++
++    /** Set by AudioModule: takes audio focus for a play that did not come from JS. */
++    var onSystemPlay: (() -> Unit)? = null
++
++    /** Would a headset's play find something to play? */
++    fun canAnswerPlay(): Boolean = resumable != null || instance?.mediaSession != null
++
++    /** JS is done with this player, or it is gone. */
++    fun forgetResumable(player: AudioPlayer) {
++      if (resumable?.player === player) resumable = null
++    }
++
 +    fun updateOptions(player: AudioPlayer, options: AudioLockScreenOptions?) {
 +      getInstance()?.updateOptionsInternal(player, options)
 +    }
@@ -710,13 +852,14 @@ index 04486e2..5e72743 100644
      fun setActivePlayer(
        context: Context,
        player: AudioPlayer?,
-@@ -360,12 +648,23 @@ class AudioControlsService : MediaSessionService() {
+@@ -360,12 +731,24 @@ class AudioControlsService : MediaSessionService() {
        val service = getInstance()
        if (service != null) {
          service.setActivePlayerInternal(player, metadata, options)
 +      } else if (player == null) {
 +        // Nothing is showing; starting a foreground service just to clear it
 +        // would trip the foreground-start deadline.
++        resumable = null
 +        return
        } else {
          val intent = Intent(context, AudioControlsService::class.java)
@@ -738,8 +881,11 @@ index 04486e2..5e72743 100644
          }
  
          pendingPlayer = player
-@@ -381,5 +680,13 @@ class AudioControlsService : MediaSessionService() {
+@@ -379,7 +762,16 @@ class AudioControlsService : MediaSessionService() {
+     }
+ 
      fun clearSession() {
++      resumable = null
        getInstance()?.clearSessionInternal()
      }
 +
@@ -782,6 +928,32 @@ index 839aaef..0efb6d3 100644
              .build()
          )
          .setAvailableSessionCommands(
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MediaPlayReceiver.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MediaPlayReceiver.kt
+new file mode 100644
+index 0000000..016b59a
+--- /dev/null
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MediaPlayReceiver.kt
+@@ -0,0 +1,20 @@
++package expo.modules.audio.service
++
++import android.content.Context
++import android.content.Intent
++import androidx.annotation.OptIn
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.session.MediaButtonReceiver
++
++/**
++ * SongNook: where Android sends a headset's play button once our media session is
++ * gone (it ends about a minute after a pause in the background). It wakes the
++ * service, which puts the session back and plays on. With nothing to play it does
++ * nothing: a foreground service started without a card would crash the app.
++ */
++@OptIn(UnstableApi::class)
++class MediaPlayReceiver : MediaButtonReceiver() {
++  override fun shouldStartForegroundService(context: Context, intent: Intent): Boolean {
++    return AudioControlsService.canAnswerPlay()
++  }
++}
 diff --git a/node_modules/expo-audio/build/AudioConstants.d.ts b/node_modules/expo-audio/build/AudioConstants.d.ts
 index a290f9a..f200c27 100644
 --- a/node_modules/expo-audio/build/AudioConstants.d.ts

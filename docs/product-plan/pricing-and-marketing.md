@@ -442,3 +442,6 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
   "Clips shouldnt have photos from now"). A clip shows only its play key; what plays shows
   the sketch's photo, else its collection's cover. A photo a clip already had is kept and
   can be viewed or removed in the player, and a sketch made from the clip takes it on.
+- 2026-12-29 — **Every collection has a cover, free** (founder: "with minimal friction"; "yes
+  to covers for existing collections"). 24 built-in covers, our own drawings, so nothing to
+  license; new and existing collections get one, never over a person's own photo.

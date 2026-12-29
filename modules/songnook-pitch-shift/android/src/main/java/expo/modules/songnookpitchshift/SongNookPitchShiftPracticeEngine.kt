@@ -475,14 +475,16 @@ class SongNookPitchShiftPracticeEngine(
   }
 
   /**
-   * A play the system asked for (the card, the lock screen, a headset). Only
-   * what the system itself paused comes back: an engine the app paused, or one
-   * still holding an earlier clip, stays silent and JS decides as before.
+   * A play the system asked for (the card, the lock screen, a headset). What the
+   * system paused comes back. So does what the app paused while the session's own
+   * player is muted (`isVoice`): then this engine is the only sound there is, and JS
+   * cannot start it, since its timers stand still while the app is off screen. Any
+   * other engine (one holding an earlier clip) stays silent.
    */
-  fun playFromSystem() {
+  fun playFromSystem(isVoice: Boolean) {
     runOnPlayerThreadSync {
       val target = player
-      if (pausedBySystem && target != null && !target.playWhenReady) {
+      if ((pausedBySystem || isVoice) && target != null && !target.playWhenReady) {
         pausedBySystem = false
         onStateChange(playUnsafe())
       }

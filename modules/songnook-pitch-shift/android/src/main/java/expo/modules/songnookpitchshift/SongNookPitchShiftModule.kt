@@ -41,7 +41,11 @@ class SongNookPitchShiftModule : Module() {
       override fun onReceive(context: Context?, intent: Intent?) {
         if (engineHolder.isInitialized()) {
           try {
-            if (intent?.action == SYSTEM_PLAY_ACTION) engine.playFromSystem() else engine.pauseFromSystem()
+            if (intent?.action == SYSTEM_PLAY_ACTION) {
+              engine.playFromSystem(isVoice = intent.getBooleanExtra(EXTRA_PLAYER_MUTED, false))
+            } else {
+              engine.pauseFromSystem()
+            }
           } catch (_: Exception) {
             // A pause that cannot land is not worth a crash.
           }
@@ -207,4 +211,5 @@ class SongNookPitchShiftModule : Module() {
 }
 
 private const val SYSTEM_PAUSE_ACTION = "expo.modules.audio.action.SYSTEM_PAUSE"
+private const val EXTRA_PLAYER_MUTED = "playerMuted"
 private const val SYSTEM_PLAY_ACTION = "expo.modules.audio.action.SYSTEM_PLAY"
