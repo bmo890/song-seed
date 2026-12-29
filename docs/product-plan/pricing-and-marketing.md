@@ -92,7 +92,7 @@ The split lives in code: `src/domain/proCatalog.ts` (numbers and switches) and
   that exists always opens in the stage reader); chart PDF; Export for DAW; Sort by ear
   (2026-12-26; moving, naming and tagging by hand stay free); giving an idea a photo or
   changing it, and the How you write page (both 2026-12-28; seeing or removing a photo
-  stays free); Places (2026-12-28; turning it off and forgetting a place stay free); the whole
+  stays free), and a collection's cover by the same rule (2026-12-29); Places (2026-12-28; turning it off and forgetting a place stay free); the whole
   Word Finder; a word game beyond 1 try of each game (a spark left with nothing written
   gives its try back); Send beyond 1 link per 30 days. Tempo detection (hidden) and
   archive offload (unreachable) are gated in code but named on no list of Pro tools.
@@ -429,3 +429,7 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
   The privacy policy's Send line now lists the photo (founder: "yes").
 - 2026-12-28 — **Places is Pro** (founder: "yes pro"). Gated: opening Places and keeping new places. Turning it off and
   forgetting a place stay free. One value in `domain/proCatalog.ts`.
+- 2026-12-29 — **A collection's cover follows the photo's rule.** Giving or changing one is
+  Pro through the same gate (`idea-photo`); seeing, removing, and a cover arriving in a
+  backup or a full copy stay free. Proposed with the feature and approved with it; the Pro
+  page's closing line still says "a photo per idea".

@@ -1,5 +1,5 @@
 import type { PersistedAppStore } from "../state/storeTypes";
-import type { ClipOverdubStem, ClipVersion, LyricsVersion, SongIdea, Workspace } from "../types";
+import type { ClipOverdubStem, ClipVersion, Collection, LyricsVersion, SongIdea, Workspace } from "../types";
 
 /**
  * Merge-restore ("keep newer items"): combine a restored backup snapshot with the CURRENT
@@ -134,16 +134,33 @@ function restorableWorkspace(workspace: Workspace, taken: LibraryIds): Workspace
     };
 }
 
+/** A cover removed since the backup comes back, as an idea's photo does; the one a
+ *  collection has now stands. Unchanged collections keep their identity. */
+function withRestoredCovers(collections: Collection[], restored: Collection[]): Collection[] {
+    const restoredById = new Map(restored.map((collection) => [collection.id, collection]));
+    let changed = false;
+    const next = collections.map((collection) => {
+        const photo = restoredById.get(collection.id)?.photo;
+        if (collection.photo || !photo) return collection;
+        changed = true;
+        return { ...collection, photo };
+    });
+    return changed ? next : collections;
+}
+
 function mergeWorkspaces(current: Workspace[], restored: Workspace[], taken: LibraryIds): Workspace[] {
     const restoredById = new Map(restored.map((workspace) => [workspace.id, workspace]));
     const merged = current.map((workspace) => {
         const restoredWorkspace = restoredById.get(workspace.id);
         if (!restoredWorkspace) return workspace;
-        const collections = unionById(
-            workspace.collections,
-            restoredWorkspace.collections.filter(
-                (collection) => !taken.collections.has(collection.id)
-            )
+        const collections = withRestoredCovers(
+            unionById(
+                workspace.collections,
+                restoredWorkspace.collections.filter(
+                    (collection) => !taken.collections.has(collection.id)
+                )
+            ),
+            restoredWorkspace.collections
         );
         const ideas = mergeIdeas(workspace.ideas, restoredWorkspace.ideas, taken);
         if (

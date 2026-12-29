@@ -515,7 +515,7 @@ export const de = {
     keep: "Behalten",
     sessionUndone: "Sitzung rückgängig gemacht",
   },
-  ideaPhoto: { add: "Foto hinzufügen", photo: "Foto", change: "Ändern", remove: "Entfernen", added: "Foto hinzugefügt", removed: "Foto entfernt", missing: "Fotodatei fehlt", failed: "Foto nicht hinzugefügt", failedBody: "Dieses Bild lässt sich nicht lesen. Versuch ein anderes." },
+  ideaPhoto: { addCover: "Cover hinzufügen", cover: "Cover", coverAdded: "Cover hinzugefügt", coverRemoved: "Cover entfernt", add: "Foto hinzufügen", photo: "Foto", change: "Ändern", remove: "Entfernen", added: "Foto hinzugefügt", removed: "Foto entfernt", missing: "Fotodatei fehlt", failed: "Foto nicht hinzugefügt", failedBody: "Dieses Bild lässt sich nicht lesen. Versuch ein anderes." },
   places: {
     title: "Orte",
     turnOn: "Einschalten",

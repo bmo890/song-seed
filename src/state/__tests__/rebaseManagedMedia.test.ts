@@ -73,6 +73,39 @@ describe("rebaseWorkspacesManagedMedia", () => {
     });
 });
 
+describe("a collection's cover", () => {
+    function withCover(base: string): Workspace[] {
+        const [workspace] = libraryWith(base);
+        return [
+            {
+                ...workspace!,
+                collections: [
+                    {
+                        id: "c",
+                        title: "Album",
+                        workspaceId: "ws-1",
+                        createdAt: 0,
+                        updatedAt: 0,
+                        ideasListState: { hiddenIdeaIds: [], hiddenDays: [] },
+                        photo: { uri: `${base}/photos/c.jpg`, thumbUri: `${base}/photos/c-small.jpg`, addedAt: 1 },
+                    },
+                ],
+            },
+        ];
+    }
+
+    it("heals onto the live container and relativizes for backup with the audio", () => {
+        expect(rebaseWorkspacesManagedMedia(withCover(OLD))[0]!.collections[0]!.photo).toEqual({
+            uri: `${NEW}/photos/c.jpg`,
+            thumbUri: `${NEW}/photos/c-small.jpg`,
+            addedAt: 1,
+        });
+        expect(toRelativeWorkspacesManagedMedia(withCover(NEW))[0]!.collections[0]!.photo!.uri).toBe(
+            "songnook/audio/photos/c.jpg"
+        );
+    });
+});
+
 describe("archived workspace package path", () => {
     function archivedWorkspace(archiveBase: string): Workspace {
         return {

@@ -281,6 +281,7 @@ function sumReferencedArchiveAudioBytes(parsed: ParsedSongNookArchive): number {
     };
     for (const workspace of parsed.manifest.workspaces) {
         for (const collection of workspace.collections) {
+            count(collection.photoPath);
             for (const song of collection.songs) {
                 song.clips.forEach(countClip);
                 count(song.photoPath);
@@ -614,6 +615,7 @@ async function materializeSongNookArchiveMergeUnguarded(
             description?: string;
             createdAt?: number;
             updatedAt?: number;
+            photoPath?: string;
         }> = [];
         const collections: Collection[] = [];
         const ideas: SongIdea[] = [];
@@ -636,10 +638,11 @@ async function materializeSongNookArchiveMergeUnguarded(
                 description: collectionManifest.description,
                 createdAt: collectionManifest.createdAt,
                 updatedAt: collectionManifest.updatedAt,
+                photoPath: collectionManifest.photoPath,
             });
         }
 
-        collectionDrafts.forEach((draft) => {
+        for (const draft of collectionDrafts) {
             collections.push({
                 id: draft.collectionId,
                 title: draft.title,
@@ -651,8 +654,16 @@ async function materializeSongNookArchiveMergeUnguarded(
                 createdAt: draft.createdAt ?? Date.now(),
                 updatedAt: draft.updatedAt ?? Date.now(),
                 ideasListState: createEmptyWorkspaceIdeasListState(),
+                photo: await materializeArchivePhoto(
+                    parsed,
+                    draft.photoPath,
+                    draft.collectionId,
+                    draft.title,
+                    warnings,
+                    written
+                ),
             });
-        });
+        }
 
         for (const collectionManifest of workspaceManifest.collections) {
             const collectionId = collectionIdMap.get(collectionManifest.id);

@@ -581,6 +581,7 @@ class Checker {
             createdAt: this.optionalDate(value.createdAt),
             updatedAt: this.optionalDate(value.updatedAt),
             ideasListState: this.ideasListState(value.ideasListState),
+            photoPath: this.optionalText(value.photoPath, 1024),
         }));
         // A parent the workspace doesn't carry, or a loop, makes the collection top level.
         const parentOf = new Map<string, string | null | undefined>(

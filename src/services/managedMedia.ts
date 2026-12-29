@@ -1,5 +1,5 @@
 import * as FileSystem from "expo-file-system/legacy";
-import type { ClipVersion, SongIdea, Workspace } from "../types";
+import type { ClipVersion, Collection, SongIdea, Workspace } from "../types";
 import { ideaPhotoUris } from "../domain/ideaPhoto";
 import { parseTrashName, planTrashRestores } from "../domain/trashRestore";
 import { persistLog } from "./persistLog";
@@ -51,8 +51,8 @@ export function collectManagedClipAudioUris(clip: ClipVersion) {
     return uris;
 }
 
-/** An idea's photo files, resolved. */
-export function collectManagedIdeaPhotoUris(idea: Pick<SongIdea, "photo">): string[] {
+/** A photo's files, resolved: an idea's photo or a collection's cover. */
+export function collectManagedIdeaPhotoUris(idea: Pick<SongIdea, "photo"> | Pick<Collection, "photo">): string[] {
     return ideaPhotoUris(idea).flatMap((uri) => {
         const path = toRelativeManagedPath(uri);
         return path ? [resolveManagedUri(path)] : [];
@@ -67,10 +67,15 @@ export function collectManagedIdeaAudioUris(idea: SongIdea) {
     return uris;
 }
 
+/** Every managed file a workspace holds: its ideas' audio and photos, and its
+ *  collections' covers. Whatever cleans up, packs or checks the library reads this. */
 export function collectManagedWorkspaceAudioUris(workspace: Workspace) {
     const uris = new Set<string>();
     workspace.ideas.forEach((idea) => {
         collectManagedIdeaAudioUris(idea).forEach((uri) => uris.add(uri));
+    });
+    (workspace.collections ?? []).forEach((collection) => {
+        collectManagedIdeaPhotoUris(collection).forEach((uri) => uris.add(uri));
     });
     return uris;
 }

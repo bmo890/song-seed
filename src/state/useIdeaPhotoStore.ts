@@ -1,20 +1,24 @@
 /**
- * The photo sheet's one open request: the player, a sketch's page and its menu all
- * open the same sheet (common/IdeaPhotoSheet). Transient, never persisted.
+ * The photo sheet's one open request: the player, a sketch's page, a collection's page
+ * and their menus all open the same sheet (common/IdeaPhotoSheet), for an idea's photo
+ * or a collection's cover. Transient, never persisted.
  */
 import { create } from "zustand";
 
+/** What wears the photo: an idea, or a collection (its cover). */
+export type PhotoTarget = { kind: "idea" | "collection"; id: string };
+
 type IdeaPhotoStore = {
-  ideaId: string | null;
-  /** Bumps per open so the host mounts a fresh sheet for the same idea twice. */
+  target: PhotoTarget | null;
+  /** Bumps per open so the host mounts a fresh sheet for the same target twice. */
   seq: number;
-  open: (ideaId: string) => void;
+  open: (target: PhotoTarget) => void;
   close: () => void;
 };
 
 export const useIdeaPhotoStore = create<IdeaPhotoStore>((set) => ({
-  ideaId: null,
+  target: null,
   seq: 0,
-  open: (ideaId) => set((state) => ({ ideaId, seq: state.seq + 1 })),
-  close: () => set({ ideaId: null }),
+  open: (target) => set((state) => ({ target, seq: state.seq + 1 })),
+  close: () => set({ target: null }),
 }));

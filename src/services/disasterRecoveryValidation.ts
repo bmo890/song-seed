@@ -411,6 +411,11 @@ export function prepareDisasterRecoverySnapshot(
                           )!,
                       }
                 : undefined,
+            collections: (workspace.collections ?? []).map((collection) =>
+                collection.photo
+                    ? { ...collection, photo: rewritePhoto(collection.photo, optionalDestination) }
+                    : collection
+            ),
             ideas: workspace.ideas.map((idea) => {
                 const hadPrimary = idea.clips.some((clip) => clip.isPrimary);
                 let clips = idea.clips.flatMap((clip) => {

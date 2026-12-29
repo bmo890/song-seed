@@ -53,6 +53,7 @@ import {
     ClipOverdubStem,
     ReceivedMeta,
     RecordingGrid,
+    IdeaPhoto,
 } from "../types";
 import { createWordLadderExercise } from "../domain/wordLadder";
 import { sanitizeIdeaPhoto } from "../domain/ideaPhoto";
@@ -74,6 +75,7 @@ import type { PlayerSlice } from "./playerSlice";
 import { buildRuntimeCleanupPatch } from "./runtimeCleanup";
 import {
     collectManagedIdeaAudioUris,
+    collectManagedIdeaPhotoUris,
     collectManagedWorkspaceAudioUris,
     deleteManagedArchiveUri,
     deleteManagedAudioUris,
@@ -340,6 +342,9 @@ export type DataSlice = {
         targetParentCollectionId?: string | null
     ) => { ok: boolean; error?: string };
     deleteCollection: (collectionId: string, opts?: DeleteOptions) => string[];
+    /** Give a collection its cover, change it, or (undefined) take it off. False when the
+     *  collection is gone or read-only. The caller trashes the files it left. */
+    setCollectionPhoto: (collectionId: string, photo: IdeaPhoto | undefined) => boolean;
     /** Title-only rename; naming counts as work, so it stamps the idea. */
     /** Renames the idea wherever it lives. False when refused (missing or read-only). */
     renameIdea: (ideaId: string, nextTitle: string) => boolean;
@@ -1619,8 +1624,10 @@ export function normalizeWorkspaces(workspaces: Workspace[]) {
             const collectionIdeas = ideaIdsByCollection.get(collection.id) ?? [];
             const sourceListState =
                 index === 0 && migratedDefaultCollection ? legacyWorkspaceListState : collection.ideasListState;
+            // An archived workspace's covers live in its package, like its ideas' photos.
             return {
                 ...collection,
+                photo: normalizedArchiveState ? undefined : sanitizeIdeaPhoto(collection.photo),
                 ideasListState: normalizeWorkspaceIdeasListState(sourceListState, collectionIdeas),
             };
         });
@@ -2105,6 +2112,24 @@ export const createDataSlice: StateCreator<
         return collection.id;
     },
 
+    setCollectionPhoto: (collectionId, photo) => {
+        const ownerId = collectionOwnerWorkspaceId(get().workspaces, collectionId);
+        if (!ownerId || !isWritableWorkspaceId(get().workspaces, ownerId)) return false;
+        // A cover is not work on the music: the collection keeps its date.
+        set((state) => ({
+            workspaces: state.workspaces.map((workspace) =>
+                workspace.id !== ownerId
+                    ? workspace
+                    : {
+                        ...workspace,
+                        collections: workspace.collections.map((collection) =>
+                            collection.id === collectionId ? { ...collection, photo } : collection
+                        ),
+                    }
+            ),
+        }));
+        return true;
+    },
     updateCollection: (workspaceId, collectionId, updates) => {
         const nextTitle = updates.title?.trim();
         if (!nextTitle) return;
@@ -2298,7 +2323,12 @@ export const createDataSlice: StateCreator<
             );
 
             audioUrisToDelete = filterUnreferencedManagedAudioUris(
-                deletedIdeas.flatMap((idea) => Array.from(collectManagedIdeaAudioUris(idea))),
+                [
+                    ...deletedIdeas.flatMap((idea) => Array.from(collectManagedIdeaAudioUris(idea))),
+                    ...sourceWorkspace.collections
+                        .filter((collection) => deleteScopeIds.has(collection.id))
+                        .flatMap(collectManagedIdeaPhotoUris),
+                ],
                 nextWorkspaces
             );
 

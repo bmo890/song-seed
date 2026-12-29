@@ -146,7 +146,12 @@ async function checkFiles(workspaces: Workspace[], issues: IntegrityIssue[]) {
         })
     );
     // A lost photo is not a lost recording, and must not read as one.
-    const photos = new Set(workspaces.flatMap((workspace) => workspace.ideas.flatMap(collectManagedIdeaPhotoUris)));
+    const photos = new Set(
+        workspaces.flatMap((workspace) => [
+            ...workspace.ideas.flatMap(collectManagedIdeaPhotoUris),
+            ...(workspace.collections ?? []).flatMap(collectManagedIdeaPhotoUris),
+        ])
+    );
     for (const uri of missingChecks) {
         if (!uri) continue;
         issues.push(photos.has(uri) ? { type: "missing-photo", path: uri } : { type: "missing-file", ref: "clip-audio", path: uri });

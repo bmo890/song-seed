@@ -4,6 +4,7 @@ import { colors } from "../design/tokens";
 import { useStore } from "../state/useStore";
 import type { IdeaPhoto } from "../types";
 import { writePhotoSquare } from "./ideaPhotos";
+import { artPhotoForIdea } from "../domain/ideaPhoto";
 
 // The native lock-screen surfaces (iOS MPNowPlayingInfoCenter, Android media
 // notification) load artwork through a plain URL connection, so the bundled
@@ -168,7 +169,8 @@ function warmWorkspaceArtwork(): void {
 }
 
 /**
- * The artwork for the card: the idea's photo, or its workspace colour when it has one and its
+ * The artwork for the card: the idea's photo, else its collection's cover (or the nearest
+ * one up its parents, domain/ideaPhoto artPhotoForIdea), else its workspace colour when it has one and its
  * file is ready, else the bundled artwork. Best-effort: undefined until the
  * prefetch (kicked off here or earlier) resolves.
  */
@@ -179,7 +181,8 @@ export function getLockScreenArtworkUrl(ideaId?: string | null): string | undefi
       const workspace = useStore
         .getState()
         .workspaces.find((candidate) => candidate.ideas.some((idea) => idea.id === ideaId));
-      const photo = workspace?.ideas.find((idea) => idea.id === ideaId)?.photo;
+      const idea = workspace?.ideas.find((candidate) => candidate.id === ideaId);
+      const photo = idea && workspace ? artPhotoForIdea(idea, workspace.collections) : undefined;
       if (photo) return photoArtwork(photo);
       const color = artworkColorForWorkspace(workspace?.color);
       if (color) {

@@ -5,11 +5,13 @@ import { haptic } from "../design/haptics";
 import { durations } from "../design/motion";
 import { hasProAccess } from "../domain/entitlements";
 import { ideaPhotoUris } from "../domain/ideaPhoto";
+import { locateCollection } from "../domain/itemLocator";
 import { i18n } from "../i18n/instance";
 import { appActions } from "../state/actions";
 import { findIdeaInLibrary } from "../state/librarySelectors";
-import { useIdeaPhotoStore } from "../state/useIdeaPhotoStore";
+import { useIdeaPhotoStore, type PhotoTarget } from "../state/useIdeaPhotoStore";
 import { useStore } from "../state/useStore";
+import type { IdeaPhoto } from "../types";
 import { discardPhotoFiles, discardPickedPhoto, makeIdeaPhoto, pickPhotoFile } from "./ideaPhotos";
 import { restoreFilesFromTrash } from "./managedMedia";
 
@@ -19,18 +21,37 @@ const MENU_GONE_MS = durations.sheetExit + durations.base;
 
 let picking = false;
 
-/** Pick a photo and give it to the idea (its first, or in place of the one it has).
- *  Resolves true when the idea wears it. */
-export async function choosePhotoForIdea(ideaId: string): Promise<boolean> {
+/** The photo a target wears now. */
+function photoOf(target: PhotoTarget): IdeaPhoto | undefined {
+  const workspaces = useStore.getState().workspaces;
+  return target.kind === "idea"
+    ? findIdeaInLibrary(workspaces, target.id)?.photo
+    : locateCollection(workspaces, target.id)?.collection.photo;
+}
+
+function exists(target: PhotoTarget): boolean {
+  const workspaces = useStore.getState().workspaces;
+  return target.kind === "idea" ? !!findIdeaInLibrary(workspaces, target.id) : !!locateCollection(workspaces, target.id);
+}
+
+function setPhotoOf(target: PhotoTarget, photo: IdeaPhoto | undefined): boolean {
+  return target.kind === "idea"
+    ? appActions.setIdeaPhoto(target.id, photo)
+    : appActions.setCollectionPhoto(target.id, photo);
+}
+
+/** Pick a photo and give it to the target (its first, or in place of the one it has).
+ *  Resolves true when the target wears it. */
+export async function choosePhoto(target: PhotoTarget): Promise<boolean> {
   if (picking) return false;
   picking = true;
   let picked: string | null = null;
   try {
     picked = await pickPhotoFile();
     if (!picked) return false;
-    const photo = await makeIdeaPhoto(picked, ideaId);
-    if (!appActions.setIdeaPhoto(ideaId, photo)) {
-      // The idea went away while the gallery was open.
+    const photo = await makeIdeaPhoto(picked, target.id);
+    if (!setPhotoOf(target, photo)) {
+      // The idea or collection went away while the gallery was open.
       await discardPhotoFiles(ideaPhotoUris({ photo }));
       return false;
     }
@@ -46,19 +67,18 @@ export async function choosePhotoForIdea(ideaId: string): Promise<boolean> {
   }
 }
 
-/** The one door every menu row opens: the gallery when the idea has no photo, its
+/** The one door every menu row opens: the gallery when the target has no photo, its
  *  photo when it has one. */
-export function openIdeaPhoto(ideaId: string): void {
-  const idea = findIdeaInLibrary(useStore.getState().workspaces, ideaId);
-  if (!idea) return;
-  if (idea.photo) {
-    useIdeaPhotoStore.getState().open(ideaId);
+export function openPhoto(target: PhotoTarget): void {
+  if (!exists(target)) return;
+  if (photoOf(target)) {
+    useIdeaPhotoStore.getState().open(target);
     return;
   }
   setTimeout(() => {
     if (!ensurePro("idea-photo")) return;
-    void choosePhotoForIdea(ideaId).then((added) => {
-      if (added) toast(i18n.t("ideaPhoto.added"), "image-outline");
+    void choosePhoto(target).then((added) => {
+      if (added) toast(i18n.t(target.kind === "idea" ? "ideaPhoto.added" : "ideaPhoto.coverAdded"), "image-outline");
     });
   }, MENU_GONE_MS);
 }
@@ -71,21 +91,31 @@ export function mayChangePhoto(): boolean {
   return false;
 }
 
-/** Take the photo off. Free, like every way back. Its files wait in the trash, so Undo brings them back. */
-export function removePhotoFromIdea(ideaId: string): void {
-  const photo = findIdeaInLibrary(useStore.getState().workspaces, ideaId)?.photo;
-  if (!photo || !appActions.setIdeaPhoto(ideaId, undefined)) return;
-  toast(i18n.t("ideaPhoto.removed"), "image-outline", {
+/** Take the photo off. Free, like every way back. Its files wait in the trash, so Undo
+ *  brings them back. */
+export function removePhoto(target: PhotoTarget): void {
+  const photo = photoOf(target);
+  if (!photo || !setPhotoOf(target, undefined)) return;
+  toast(i18n.t(target.kind === "idea" ? "ideaPhoto.removed" : "ideaPhoto.coverRemoved"), "image-outline", {
     action: {
       label: i18n.t("recentlyDeleted.undo"),
       onPress: () => {
         // A photo added since then stays.
-        const current = findIdeaInLibrary(useStore.getState().workspaces, ideaId);
-        if (!current || current.photo) return;
+        if (!exists(target) || photoOf(target)) return;
         void restoreFilesFromTrash(ideaPhotoUris({ photo })).then(() => {
-          appActions.setIdeaPhoto(ideaId, photo);
+          setPhotoOf(target, photo);
         });
       },
     },
   });
 }
+
+// ── An idea's photo ──────────────────────────────────────────────────────────
+
+export const choosePhotoForIdea = (ideaId: string) => choosePhoto({ kind: "idea", id: ideaId });
+export const openIdeaPhoto = (ideaId: string) => openPhoto({ kind: "idea", id: ideaId });
+export const removePhotoFromIdea = (ideaId: string) => removePhoto({ kind: "idea", id: ideaId });
+
+// ── A collection's cover (founder, 2026-12-29: a collection can be an album) ──
+
+export const openCollectionCover = (collectionId: string) => openPhoto({ kind: "collection", id: collectionId });

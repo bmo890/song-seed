@@ -123,6 +123,9 @@ The hard rules below are non-negotiable.
   it arrived; one that kept its original date counts there. Cards say "Recorded", not "Created".
 - Photo per idea (2026-12-26; adding or changing is Pro since 2026-12-28, seeing and removing free): straight, centred, square, never tilted; on a card it
   sits in the play column under a see-through disc and never changes the card's height.
+- Collection cover (2026-12-29, same rule and gate): beside the collection's title, never in
+  a list of collections. What plays shows one picture: its photo, else its collection's
+  cover (nearest up the parents), else the workspace art (`artPhotoForIdea`).
 - Places (2026-12-28, Pro): names in a list, never a map; off until turned on. Never store
   coordinates, never let a place leave in Send, a share or an archive.
 

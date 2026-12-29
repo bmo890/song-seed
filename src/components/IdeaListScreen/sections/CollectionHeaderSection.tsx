@@ -23,11 +23,14 @@ import { styles } from "../../../styles";
 import { useCollectionScreen } from "../provider/CollectionScreenProvider";
 import { appActions } from "../../../state/actions";
 import { useStore } from "../../../state/useStore";
-import { colors } from "../../../design/tokens";
+import { colors, spacing } from "../../../design/tokens";
 import { formatLastEdited } from "../../../utils";
 import { getCollectionLastWorkedAt } from "../../../domain/libraryNavigation";
 import { UserText } from "../../../i18n";
 import { useTranslation } from "react-i18next";
+import { Press } from "../../common/Press";
+import { IdeaPhotoThumb, useShownPhoto } from "../../common/IdeaPhotoThumb";
+import { openCollectionCover } from "../../../services/ideaPhotoActions";
 
 /**
  * Fixed nav row: back/hamburger, compact workspace identity (fades in as the
@@ -235,6 +238,7 @@ export function CollectionCollapsibleIdentity() {
     );
   }, [workspace, collection]);
   const [keepOpen, setKeepOpen] = useState(false);
+  const cover = useShownPhoto(collection?.photo?.thumbUri);
   if (screen.isAllIdeas) {
     return (
       <View style={collStyles.identityBlock} pointerEvents="none">
@@ -265,10 +269,27 @@ export function CollectionCollapsibleIdentity() {
       ) : pickingSongTarget ? (
         <PickerEyebrow testID="picker-eyebrow" icon="document-text-outline" label={pickingSongLabel} />
       ) : null}
-      <UserText value={collection.title} style={collStyles.collectionTitle} numberOfLines={2}>
-        {collection.title}
-      </UserText>
-      <Text style={collStyles.meta}>{metaLine}</Text>
+      {/* The cover sits beside the title and its meta line, like an album's art beside
+          its name (founder, 2026-12-29); a tap opens it whole. Never in a list of
+          collections: structure stays rows on paper. */}
+      <View style={cover.shown ? coverStyles.row : null} pointerEvents="box-none">
+        <View style={cover.shown ? coverStyles.words : null} pointerEvents="none">
+          <UserText value={collection.title} style={collStyles.collectionTitle} numberOfLines={2}>
+            {collection.title}
+          </UserText>
+          <Text style={collStyles.meta}>{metaLine}</Text>
+        </View>
+        {cover.shown ? (
+          <Press
+            onPress={() => openCollectionCover(collection.id)}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={t("ideaPhoto.cover")}
+            testID="collection-cover"
+          >
+            <IdeaPhotoThumb uri={cover.shown} size={COVER_SIZE} onMissing={cover.onMissing} />
+          </Press>
+        ) : null}
+      </View>
       {/* An archive reads only; a parcel says the same through its Keep link below. */}
       {screen.readOnlyReason === "archived" ? <ReadOnlyLine reason="archived" style={collStyles.meta} /> : null}
       {collection.description ? (
@@ -456,5 +477,20 @@ const collStyles = StyleSheet.create({
     lineHeight: 20,
     color: "#524440",
     marginTop: 2,
+  },
+});
+
+/** Beside a two-line Lora title and its meta line: present, never a hero. */
+const COVER_SIZE = 72;
+
+const coverStyles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  words: {
+    flex: 1,
+    minWidth: 0,
   },
 });

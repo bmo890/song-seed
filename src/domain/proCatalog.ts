@@ -68,7 +68,7 @@ export const PRO_CATALOG: Record<ProFeature, ProCatalogRow> = {
 
     "idea-photo": {
         pro: true, // Founder, 2026-12-28 (was free for two days, never shipped that way).
-        what: "Giving an idea a photo, or changing it. Seeing a photo that is there, removing it, and photos that come with a parcel, a backup or a sketch made from a clip stay free.",
+        what: "Giving an idea a photo or a collection a cover, or changing either. Seeing a photo or cover that is there, removing it, and photos that come with a parcel, a backup or a sketch made from a clip stay free.",
     },
 
     "how-you-write": {

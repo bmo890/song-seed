@@ -158,6 +158,8 @@ const FILES: Record<string, string> = {
     [`${PREVIEW}/clip-1-mix.m4a`]: "rendered mix bytes",
     [`${AUDIO}/photos/idea-1.jpg`]: "photo bytes",
     [`${AUDIO}/photos/idea-1-small.jpg`]: "small photo bytes",
+    [`${AUDIO}/photos/col-1.jpg`]: "cover bytes",
+    [`${AUDIO}/photos/col-1-small.jpg`]: "small cover bytes",
 };
 const SATELLITES = { schemaVersion: 1, stores: { shelf: { name: "songnook-shelf-store", version: 1, state: { entries: [] } } } };
 
@@ -169,7 +171,7 @@ function libraryState() {
                 title: "Main",
                 color: "#824f3f",
                 collections: [
-                    { id: "col-1", title: "Songs", workspaceId: "ws-1", createdAt: 1, updatedAt: 2, ideasListState: { hiddenIdeaIds: ["idea-2"], hiddenDays: [] } },
+                    { id: "col-1", title: "Songs", workspaceId: "ws-1", createdAt: 1, updatedAt: 2, ideasListState: { hiddenIdeaIds: ["idea-2"], hiddenDays: [] }, photo: { uri: `${AUDIO}/photos/col-1.jpg`, thumbUri: `${AUDIO}/photos/col-1-small.jpg`, addedAt: 7 } },
                 ],
                 ideas: [
                     {

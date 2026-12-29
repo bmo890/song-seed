@@ -1,11 +1,11 @@
-import type { ClipOverdubState, ClipVersion, DeletedItem, IdeaPhoto, SongIdea, Workspace } from "../types";
+import type { ClipOverdubState, ClipVersion, Collection, DeletedItem, IdeaPhoto, SongIdea, Workspace } from "../types";
 import { rebaseManagedUri, toRelativeManagedPath } from "../services/storagePaths";
 
 /** Transforms a single managed audio URI. Returning the same string leaves it unchanged. */
 type UriMapper = <T extends string | undefined | null>(uri: T) => T;
 
 /**
- * Applies `mapUri` to every managed media reference in the library — an idea's photo, clip `audioUri`,
+ * Applies `mapUri` to every managed media reference in the library — an idea's photo, a collection's cover, clip `audioUri`,
  * `sourceAudioUri`, overdub `renderedMixUri`, and each overdub stem's `audioUri` — and
  * only reallocates objects along paths whose URIs actually changed (so it's a cheap no-op
  * when nothing moves). Shared by hydration rebasing and backup relativization.
@@ -20,6 +20,13 @@ export function mapWorkspacesManagedMedia(workspaces: Workspace[], mapUri: UriMa
             return nextIdea;
         });
 
+        let collectionsChanged = false;
+        const nextCollections = (workspace.collections ?? []).map((collection) => {
+            const nextCollection = mapCollectionManagedMedia(collection, mapUri);
+            if (nextCollection !== collection) collectionsChanged = true;
+            return nextCollection;
+        });
+
         // Archived workspaces hold their only copy of audio inside a managed package whose
         // path is also container-dependent — it must be healed/relativized too.
         let nextArchiveState = workspace.archiveState;
@@ -31,11 +38,12 @@ export function mapWorkspacesManagedMedia(workspaces: Workspace[], mapUri: UriMa
         }
 
         const archiveChanged = nextArchiveState !== workspace.archiveState;
-        if (!ideasChanged && !archiveChanged) return workspace;
+        if (!ideasChanged && !archiveChanged && !collectionsChanged) return workspace;
         workspacesChanged = true;
         return {
             ...workspace,
             ...(ideasChanged ? { ideas: nextIdeas } : null),
+            ...(collectionsChanged ? { collections: nextCollections } : null),
             ...(archiveChanged ? { archiveState: nextArchiveState } : null),
         };
     });
@@ -52,6 +60,12 @@ function mapIdeaManagedMedia(idea: SongIdea, mapUri: UriMapper): SongIdea {
     const photo = idea.photo ? mapPhotoManagedMedia(idea.photo, mapUri) : idea.photo;
     if (!clipsChanged && photo === idea.photo) return idea;
     return { ...idea, clips: clipsChanged ? nextClips : idea.clips, ...(photo ? { photo } : null) };
+}
+
+function mapCollectionManagedMedia(collection: Collection, mapUri: UriMapper): Collection {
+    if (!collection.photo) return collection;
+    const photo = mapPhotoManagedMedia(collection.photo, mapUri);
+    return photo === collection.photo ? collection : { ...collection, photo };
 }
 
 function mapPhotoManagedMedia(photo: IdeaPhoto, mapUri: UriMapper): IdeaPhoto {
@@ -114,10 +128,12 @@ function mapDeletedItemsManagedMedia(items: DeletedItem[], mapUri: UriMapper): D
     let changed = false;
     const next = items.map((item) => {
         const ideas = item.ideas?.map((idea) => mapIdeaManagedMedia(idea, mapUri));
+        const collections = item.collections?.map((collection) => mapCollectionManagedMedia(collection, mapUri));
         const clips = item.clips?.map((clip) => mapClipManagedMedia(clip, mapUri));
         const workspace = item.workspace ? mapWorkspacesManagedMedia([item.workspace], mapUri)[0] : undefined;
         const same =
             (ideas ?? []).every((idea, index) => idea === item.ideas![index]) &&
+            (collections ?? []).every((collection, index) => collection === item.collections![index]) &&
             (clips ?? []).every((clip, index) => clip === item.clips![index]) &&
             workspace === item.workspace;
         if (same) return item;
@@ -125,6 +141,7 @@ function mapDeletedItemsManagedMedia(items: DeletedItem[], mapUri: UriMapper): D
         return {
             ...item,
             ...(ideas ? { ideas } : null),
+            ...(collections ? { collections } : null),
             ...(clips ? { clips } : null),
             ...(workspace ? { workspace } : null),
         };

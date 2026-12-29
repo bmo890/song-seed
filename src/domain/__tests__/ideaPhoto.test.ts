@@ -1,4 +1,5 @@
 import {
+  artPhotoForIdea,
   centredSquare,
   fitWithin,
   ideaPhotoUris,
@@ -37,5 +38,41 @@ describe("an idea's photo", () => {
     expect(fitWithin(4000, 3000, 1600)).toEqual({ width: 1600, height: 1200 });
     expect(fitWithin(640, 480, 1600)).toEqual({ width: 640, height: 480 });
     expect(fitWithin(9000, 2, 1600)).toEqual({ width: 1600, height: 1 });
+  });
+});
+
+describe("the art that stands for an idea", () => {
+  const cover = photo("cover");
+  const parentCover = photo("parent");
+  const collections = [
+    { id: "top", parentCollectionId: null, photo: parentCover },
+    { id: "album", parentCollectionId: "top", photo: cover },
+    { id: "bare", parentCollectionId: "top" },
+    { id: "loose", parentCollectionId: null },
+  ];
+
+  it("is the idea's own photo first", () => {
+    expect(artPhotoForIdea({ photo: photo("own"), collectionId: "album" }, collections)).toEqual(photo("own"));
+  });
+
+  it("else its collection's cover", () => {
+    expect(artPhotoForIdea({ collectionId: "album" }, collections)).toBe(cover);
+  });
+
+  it("else the nearest cover up the parents", () => {
+    expect(artPhotoForIdea({ collectionId: "bare" }, collections)).toBe(parentCover);
+  });
+
+  it("else nothing, so the workspace art shows", () => {
+    expect(artPhotoForIdea({ collectionId: "loose" }, collections)).toBeUndefined();
+    expect(artPhotoForIdea({ collectionId: "gone" }, collections)).toBeUndefined();
+  });
+
+  it("never loops on a broken parent chain", () => {
+    const looped = [
+      { id: "a", parentCollectionId: "b" },
+      { id: "b", parentCollectionId: "a" },
+    ];
+    expect(artPhotoForIdea({ collectionId: "a" }, looped)).toBeUndefined();
   });
 });

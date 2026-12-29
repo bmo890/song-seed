@@ -531,6 +531,7 @@ function buildSongNookArchive(args: Extract<ExportLibraryArgs, { format: "songno
                           createdAt: collection.createdAt,
                           updatedAt: collection.updatedAt,
                           ideasListState: collection.ideasListState,
+                          photoPath: attachPhoto(collection, `${collectionFolderPath}/Cover`, context),
                       }
                     : null),
             };
@@ -741,8 +742,13 @@ function attachSourceAudio(
     manifest.sourceAudioPath = sourcePath;
 }
 
-/** Pack the idea's photo (full fidelity) and return where it is in the archive. */
-function attachPhoto(idea: SongIdea, photoStemPath: string, context: ExportBuildContext): string | undefined {
+/** Pack an idea's photo or a collection's cover (full fidelity) and return where it is
+ *  in the archive. */
+function attachPhoto(
+    idea: Pick<SongIdea, "photo" | "title">,
+    photoStemPath: string,
+    context: ExportBuildContext
+): string | undefined {
     if (!idea.photo) return undefined;
     return addFileEntry(context, `${photoStemPath}.${getArchiveFileExtension(idea.photo.uri)}`, idea.photo.uri, {
         code: "missingPhoto",

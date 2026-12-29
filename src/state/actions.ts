@@ -2834,6 +2834,18 @@ export const appActions = {
         return written;
     },
 
+    /** The same for a collection's cover: the files it leaves go to the trash once the
+     *  change is durable. */
+    setCollectionPhoto: (collectionId: string, photo: IdeaPhoto | undefined): boolean => {
+        const state = useStore.getState();
+        const found = locateCollection(state.workspaces, collectionId);
+        if (!found) return false;
+        const dropped = collectManagedIdeaPhotoUris(found.collection);
+        const written = state.setCollectionPhoto(collectionId, photo);
+        if (written) trashFilesNoLongerUsed(dropped, "cover changed");
+        return written;
+    },
+
     dissolveSketch: (ideaId: string): string[] => {
         const state = useStore.getState();
         const workspace = state.workspaces.find((w) => w.ideas.some((i) => i.id === ideaId));

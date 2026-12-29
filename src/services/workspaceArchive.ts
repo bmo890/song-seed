@@ -107,7 +107,13 @@ async function collectWorkspaceMediaFiles(workspace: Workspace) {
     const missingFileUris: string[] = [];
     const seenUris = new Set<string>();
 
-    for (const idea of workspace.ideas) {
+    // The collections' covers first, then every idea. A collection is a holder with one
+    // photo and no clips.
+    const holders = [
+        ...(workspace.collections ?? []).map((collection) => ({ photo: collection.photo, clips: [] })),
+        ...workspace.ideas,
+    ];
+    for (const idea of holders) {
         // Every file-backed URI the idea references: its photo, then for each clip the
         // master + source take, overdub layer recordings, and the rendered mix. Anything
         // skipped here would survive on disk unpacked, silently voiding the archive's
@@ -179,6 +185,7 @@ function stripWorkspaceMedia(workspace: Workspace, archiveState: WorkspaceArchiv
         ...workspace,
         isArchived: true,
         archiveState,
+        collections: workspace.collections.map((collection) => ({ ...collection, photo: undefined })),
         ideas: workspace.ideas.map((idea) => ({
             ...idea,
             photo: undefined,

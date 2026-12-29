@@ -547,7 +547,7 @@ export const pt = {
     keep: "Manter",
     sessionUndone: "Sessão desfeita",
   },
-  ideaPhoto: { add: "Adicionar foto", photo: "Foto", change: "Trocar", remove: "Remover", added: "Foto adicionada", removed: "Foto removida", missing: "Falta o arquivo da foto", failed: "Não foi possível adicionar a foto", failedBody: "Esta imagem não pode ser lida. Tente outra." },
+  ideaPhoto: { addCover: "Adicionar capa", cover: "Capa", coverAdded: "Capa adicionada", coverRemoved: "Capa removida", add: "Adicionar foto", photo: "Foto", change: "Trocar", remove: "Remover", added: "Foto adicionada", removed: "Foto removida", missing: "Falta o arquivo da foto", failed: "Não foi possível adicionar a foto", failedBody: "Esta imagem não pode ser lida. Tente outra." },
   places: {
     title: "Lugares",
     turnOn: "Ativar",

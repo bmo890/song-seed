@@ -347,6 +347,31 @@ describe("archiveWorkspaceToDevice (v2)", () => {
     });
 });
 
+describe("a collection's cover in an archived workspace", () => {
+    const COVER = "file:///doc/songnook/audio/photos/col-1.jpg";
+    const COVER_SMALL = "file:///doc/songnook/audio/photos/col-1-small.jpg";
+    function withCover(): Workspace {
+        const workspace = buildWorkspace();
+        workspace.collections[0]!.photo = { uri: COVER, thumbUri: COVER_SMALL, addedAt: 1 };
+        return workspace;
+    }
+
+    it("is packed, taken off the stub, and comes back byte-for-byte", async () => {
+        seedAudioFile(COVER, 90);
+        seedAudioFile(COVER_SMALL, 91);
+        const coverBytes = Buffer.from(mockFiles.get(COVER)!);
+        const result = await archiveWorkspaceToDevice(withCover());
+
+        expect(result.originalAudioUris).toEqual(expect.arrayContaining([COVER, COVER_SMALL]));
+        expect(result.archivedWorkspace.collections[0]!.photo).toBeUndefined();
+
+        [...ALL_MEDIA_URIS, COVER, COVER_SMALL].forEach((uri) => mockFiles.delete(uri));
+        const restore = await restoreWorkspaceFromDevice(result.archivedWorkspace);
+        expect(restore.restoredWorkspace.collections[0]!.photo).toEqual({ uri: COVER, thumbUri: COVER_SMALL, addedAt: 1 });
+        expect(Buffer.from(mockFiles.get(COVER)!)).toEqual(coverBytes);
+    });
+});
+
 describe("offloaded package restore (user-picked file)", () => {
     it("restores from a picked package copy at a different uri", async () => {
         const originalBytes = new Map(ALL_MEDIA_URIS.map((uri) => [uri, mockFiles.get(uri)!]));

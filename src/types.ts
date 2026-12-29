@@ -735,6 +735,8 @@ export type Collection = {
   createdAt: number;
   updatedAt: number;
   ideasListState: IdeasListState;
+  /** The collection's cover, like an album's: the same two files an idea's photo has. */
+  photo?: IdeaPhoto;
 };
 
 /** What a shared SongNook file declares itself to be — stamped at export in

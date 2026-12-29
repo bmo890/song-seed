@@ -237,6 +237,12 @@ function collectMediaRefs(workspaces: Workspace[]): MediaRef[] {
                 `workspace:${workspace.id}`
             );
         }
+        // A collection's cover, like a photo: never critical.
+        for (const collection of workspace.collections ?? []) {
+            for (const uri of ideaPhotoUris(collection)) {
+                pushManagedRef(refs, uri, "idea-photo", false, `collection:${collection.id}/photo`);
+            }
+        }
         for (const idea of workspace.ideas) {
             // A lost photo never makes a backup of the music "incomplete".
             for (const uri of ideaPhotoUris(idea)) {

@@ -221,6 +221,8 @@ export type ArchiveCollectionManifest = {
     updatedAt?: number;
     /** Hidden ideas / hidden days on this collection's list (idea ids remapped on import). */
     ideasListState?: IdeasListState;
+    /** The collection's cover, larger copy; the small one is made again on arrival. */
+    photoPath?: string;
 };
 
 export type ArchiveWorkspaceManifest = {

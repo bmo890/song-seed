@@ -1,45 +1,70 @@
 import { useEffect, useState } from "react";
 import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
 import { useProLocked } from "./ProMark";
 import { colors, radii, spacing, text as textTokens } from "../../design/tokens";
 import { durations } from "../../design/motion";
 import { UserText } from "../../i18n";
-import { choosePhotoForIdea, mayChangePhoto, removePhotoFromIdea } from "../../services/ideaPhotoActions";
+import { choosePhoto, mayChangePhoto, removePhoto } from "../../services/ideaPhotoActions";
 import { findIdeaInLibrary, findWorkspaceOfIdea } from "../../state/librarySelectors";
-import { useIdeaPhotoStore } from "../../state/useIdeaPhotoStore";
+import { useIdeaPhotoStore, type PhotoTarget } from "../../state/useIdeaPhotoStore";
+import { locateCollection } from "../../domain/itemLocator";
 import { useStore } from "../../state/useStore";
 import { isIdeaTitleAutoNamed } from "../../utils";
 import { isReadOnlyWorkspace } from "../../domain/workspaceVisibility";
 
-/** Root-mounted: the one photo sheet, for whichever idea was asked for. */
+/** Root-mounted: the one photo sheet, for whichever idea or collection was asked for. */
 export function IdeaPhotoHost() {
-  const ideaId = useIdeaPhotoStore((s) => s.ideaId);
+  const target = useIdeaPhotoStore((s) => s.target);
   const seq = useIdeaPhotoStore((s) => s.seq);
-  if (!ideaId) return null;
-  return <IdeaPhotoSheet key={seq} ideaId={ideaId} />;
+  if (!target) return null;
+  return <IdeaPhotoSheet key={seq} target={target} />;
 }
 
-/** An idea's photo, whole, with the two things to do to it. In a parcel or an archive
- *  it can only be looked at. */
-function IdeaPhotoSheet({ ideaId }: { ideaId: string }) {
+/** What the sheet shows for its target: the name, whether it was typed, the photo,
+ *  and the workspace it lives in. */
+function usePhotoHolder(target: PhotoTarget) {
+  return useStore(
+    useShallow((s) => {
+      if (target.kind === "idea") {
+        const idea = findIdeaInLibrary(s.workspaces, target.id);
+        return {
+          title: idea?.title ?? "",
+          autoNamed: !!idea && isIdeaTitleAutoNamed(idea),
+          photo: idea?.photo,
+          workspace: findWorkspaceOfIdea(s.workspaces, target.id),
+        };
+      }
+      const found = locateCollection(s.workspaces, target.id);
+      return {
+        title: found?.collection.title ?? "",
+        autoNamed: false,
+        photo: found?.collection.photo,
+        workspace: found?.workspace ?? null,
+      };
+    })
+  );
+}
+
+/** An idea's photo or a collection's cover, whole, with the two things to do to it. In
+ *  a parcel or an archive it can only be looked at. */
+function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const close = useIdeaPhotoStore((s) => s.close);
-  const idea = useStore((s) => findIdeaInLibrary(s.workspaces, ideaId));
-  const readOnly = useStore((s) => {
-    const workspace = findWorkspaceOfIdea(s.workspaces, ideaId);
-    return !workspace || isReadOnlyWorkspace(workspace);
-  });
+  const holder = usePhotoHolder(target);
+  const readOnly = !holder.workspace || isReadOnlyWorkspace(holder.workspace);
   const changeIsPro = useProLocked("idea-photo");
   const [visible, setVisible] = useState(true);
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState<string | null>(null);
   // Held while the sheet leaves, so Remove doesn't empty it on the way out.
-  const [photo, setPhoto] = useState(idea?.photo);
-  if (idea?.photo && idea.photo !== photo) setPhoto(idea.photo);
+  const [photo, setPhoto] = useState(holder.photo);
+  if (holder.photo && holder.photo !== photo) setPhoto(holder.photo);
+  const photoLabel = t(target.kind === "idea" ? "ideaPhoto.photo" : "ideaPhoto.cover");
 
   // The host unmounts once the sheet is off the screen.
   useEffect(() => {
@@ -51,8 +76,8 @@ function IdeaPhotoSheet({ ideaId }: { ideaId: string }) {
   return (
     <BottomSheet visible={visible} onClose={() => setVisible(false)}>
       <View style={s.content}>
-        <UserText value={idea?.title ?? ""} style={idea && isIdeaTitleAutoNamed(idea) ? s.titleAuto : s.title} numberOfLines={1}>
-          {idea?.title ?? ""}
+        <UserText value={holder.title} style={holder.autoNamed ? s.titleAuto : s.title} numberOfLines={1}>
+          {holder.title}
         </UserText>
         <View style={[s.stage, { height: Math.round(height * 0.5) }]}>
           {photo && photo.uri !== missing ? (
@@ -63,7 +88,7 @@ function IdeaPhotoSheet({ ideaId }: { ideaId: string }) {
               onError={() => setMissing(photo.uri)}
               accessible
               accessibilityRole="image"
-              accessibilityLabel={t("ideaPhoto.photo")}
+              accessibilityLabel={photoLabel}
               accessibilityIgnoresInvertColors
             />
           ) : (
@@ -79,7 +104,7 @@ function IdeaPhotoSheet({ ideaId }: { ideaId: string }) {
               disabled={busy}
               onPress={() => {
                 setVisible(false);
-                removePhotoFromIdea(ideaId);
+                removePhoto(target);
               }}
             />
             <Button
@@ -94,7 +119,7 @@ function IdeaPhotoSheet({ ideaId }: { ideaId: string }) {
                   return;
                 }
                 setBusy(true);
-                void choosePhotoForIdea(ideaId).finally(() => setBusy(false));
+                void choosePhoto(target).finally(() => setBusy(false));
               }}
             />
           </View>

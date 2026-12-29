@@ -1,4 +1,4 @@
-import type { IdeaPhoto, SongIdea } from "../types";
+import type { Collection, IdeaPhoto, SongIdea } from "../types";
 
 /**
  * A photo per idea (founder, 2026-12-26): the napkin, the room, the guitar, kept
@@ -25,10 +25,32 @@ export function sanitizeIdeaPhoto(value: unknown): IdeaPhoto | undefined {
   };
 }
 
-/** The files an idea's photo holds. */
-export function ideaPhotoUris(idea: Pick<SongIdea, "photo">): string[] {
-  if (!idea.photo) return [];
-  return Array.from(new Set([idea.photo.uri, idea.photo.thumbUri]));
+/** The files a photo holds: an idea's, or a collection's cover. */
+export function ideaPhotoUris(holder: { photo?: IdeaPhoto }): string[] {
+  if (!holder.photo) return [];
+  return Array.from(new Set([holder.photo.uri, holder.photo.thumbUri]));
+}
+
+/**
+ * The picture that stands for an idea while it plays (founder, 2026-12-29), like an
+ * album's art: its own photo, else its collection's cover, else the nearest cover up
+ * the parent collections. None means the workspace's own artwork. One picture, never
+ * two: a playlist has no art of its own and follows whatever is playing.
+ */
+export function artPhotoForIdea(
+  idea: Pick<SongIdea, "photo" | "collectionId">,
+  collections: readonly Pick<Collection, "id" | "parentCollectionId" | "photo">[]
+): IdeaPhoto | undefined {
+  if (idea.photo) return idea.photo;
+  const byId = new Map(collections.map((collection) => [collection.id, collection]));
+  const seen = new Set<string>();
+  let current = idea.collectionId ? byId.get(idea.collectionId) : undefined;
+  while (current && !seen.has(current.id)) {
+    if (current.photo) return current.photo;
+    seen.add(current.id);
+    current = current.parentCollectionId ? byId.get(current.parentCollectionId) : undefined;
+  }
+  return undefined;
 }
 
 /** Ideas becoming one sketch keep one photo: the sketch's own, else the first there is. */

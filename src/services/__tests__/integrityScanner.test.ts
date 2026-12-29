@@ -191,6 +191,24 @@ describe("scanLibraryIntegrity", () => {
     });
 });
 
+describe("a collection's cover", () => {
+    it("is the library's own file, and a lost one reads as a photo", async () => {
+        const audio = "file:///doc/songnook/audio/clip-1.m4a";
+        const uri = "file:///doc/songnook/audio/photos/col-1-a.jpg";
+        const thumbUri = "file:///doc/songnook/audio/photos/col-1-a-small.jpg";
+        mockFiles.add(audio);
+        mockFiles.add(thumbUri);
+        const ws = workspace(
+            [idea("idea-1", [clip("c1", { isPrimary: true, audioUri: audio })])],
+            [{ id: "col-1", title: "Album", workspaceId: "ws-1", createdAt: 0, updatedAt: 0, ideasListState: { hiddenIdeaIds: [], hiddenDays: [] }, photo: { uri, thumbUri, addedAt: 1 } }]
+        );
+
+        const report = await scanLibraryIntegrity([ws], []);
+
+        expect(report.issues).toEqual([{ type: "missing-photo", path: uri }]);
+    });
+});
+
 describe("summarizeIntegrityReport", () => {
     beforeEach(() => {
         mockFiles.clear();

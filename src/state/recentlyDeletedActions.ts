@@ -26,7 +26,7 @@ import { flushPersistedSnapshot, useStore } from "./useStore";
  * delete their files for good, never a file the library or another record uses.
  */
 
-/** Every managed file a record holds: its clips' audio, its ideas' photos, and an archived workspace's package. */
+/** Every managed file a record holds: its clips' audio, its ideas' photos, its collections' covers, and an archived workspace's package. */
 export function deletedItemMediaUris(item: DeletedItem): string[] {
     const uris = new Set<string>();
     for (const clip of deletedItemClips(item)) {
@@ -34,6 +34,9 @@ export function deletedItemMediaUris(item: DeletedItem): string[] {
     }
     for (const idea of [...(item.ideas ?? []), ...(item.workspace?.ideas ?? [])]) {
         for (const uri of collectManagedIdeaPhotoUris(idea)) uris.add(uri);
+    }
+    for (const collection of [...(item.collections ?? []), ...(item.workspace?.collections ?? [])]) {
+        for (const uri of collectManagedIdeaPhotoUris(collection)) uris.add(uri);
     }
     const archivePath = toRelativeManagedPath(item.workspace?.archiveState?.archiveUri);
     if (archivePath) uris.add(resolveManagedUri(archivePath));

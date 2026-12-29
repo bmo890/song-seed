@@ -26,6 +26,7 @@ import { useTranslation } from "react-i18next";
 import { setRecorderCapturing } from "../services/audioForegroundActivity";
 import { UserText } from "../i18n";
 import { durations } from "../design/motion";
+import { artPhotoForIdea } from "../domain/ideaPhoto";
 
 type GlobalMediaDockProps = {
   activeRouteName: string;
@@ -261,7 +262,9 @@ export function GlobalMediaDock({
         idea.kind === "project"
           ? [idea.title, collectionTitle].filter(Boolean).join(" · ")
           : collectionTitle ?? idea.title;
-      return { ideaId: idea.id, clipId: clip.id, title: clip.title, subtitle, durationMs: clip.durationMs || 0, photoUri: idea.photo?.thumbUri ?? null };
+      // The art that stands for it while it plays: its photo, else its album's cover.
+      const photoUri = artPhotoForIdea(idea, workspace.collections)?.thumbUri ?? null;
+      return { ideaId: idea.id, clipId: clip.id, title: clip.title, subtitle, durationMs: clip.durationMs || 0, photoUri };
     })
   );
 

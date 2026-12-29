@@ -17,8 +17,9 @@ jest.mock("../../design/haptics", () => ({ haptic: { success: jest.fn() } }));
 jest.mock("../../design/motion", () => ({ durations: { sheetExit: 10, base: 10 } }));
 jest.mock("../../domain/ideaPhoto", () => ({ ideaPhotoUris: () => [] }));
 jest.mock("../../i18n/instance", () => ({ i18n: { t: (key: string) => key } }));
-jest.mock("../../state/actions", () => ({ appActions: { setIdeaPhoto: mockSetPhoto } }));
+jest.mock("../../state/actions", () => ({ appActions: { setIdeaPhoto: mockSetPhoto, setCollectionPhoto: mockSetPhoto } }));
 jest.mock("../../state/librarySelectors", () => ({ findIdeaInLibrary: () => ({ id: "a", photo: mockPhoto }) }));
+jest.mock("../../domain/itemLocator", () => ({ locateCollection: () => ({ collection: { id: "c", photo: mockPhoto } }) }));
 jest.mock("../../state/useIdeaPhotoStore", () => ({ useIdeaPhotoStore: { getState: () => ({ open: mockOpenSheet }) } }));
 jest.mock("../../state/useStore", () => ({ useStore: { getState: () => ({ workspaces: [] }) } }));
 jest.mock("../ideaPhotos", () => ({ pickPhotoFile: mockPick }));
@@ -55,11 +56,24 @@ describe("a photo per idea is Pro to give, free to keep (founder, 2026-12-28)", 
     mockPhoto = { uri: "p", thumbUri: "t" };
     actions.openIdeaPhoto("a");
     actions.removePhotoFromIdea("a");
-    expect(mockOpenSheet).toHaveBeenCalledWith("a");
+    expect(mockOpenSheet).toHaveBeenCalledWith({ kind: "idea", id: "a" });
     expect(mockSetPhoto).toHaveBeenCalledWith("a", undefined);
     expect(mockUpsell).not.toHaveBeenCalled();
     expect(actions.mayChangePhoto()).toBe(false);
     jest.runAllTimers();
     expect(mockUpsell).toHaveBeenCalledWith("idea-photo");
+  });
+
+  it("gates a collection's cover the same way", () => {
+    actions.openCollectionCover("c");
+    jest.runAllTimers();
+    expect(mockUpsell).toHaveBeenCalledWith("idea-photo");
+    expect(mockPick).not.toHaveBeenCalled();
+
+    mockPhoto = { uri: "p", thumbUri: "t" };
+    actions.openCollectionCover("c");
+    actions.removePhoto({ kind: "collection", id: "c" });
+    expect(mockOpenSheet).toHaveBeenCalledWith({ kind: "collection", id: "c" });
+    expect(mockSetPhoto).toHaveBeenCalledWith("c", undefined);
   });
 });

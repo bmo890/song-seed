@@ -22,6 +22,7 @@ import { ideasToSort } from "../../../domain/sortByEar";
 import { openSortByEar } from "../../../navigation";
 import { useShelfStore } from "../../../state/useShelfStore";
 import { useNavigation } from "@react-navigation/native";
+import { openCollectionCover } from "../../../services/ideaPhotoActions";
 import { stageStoreLibrary } from "../../../dev/storeLibrary";
 
 // Nav-row height below the safe-area inset — drops the menu just under the ⋯.
@@ -33,6 +34,7 @@ export function CollectionHeaderMenu() {
   const navigation = useNavigation();
   const { screen, inlinePlayer, importFlow, management } = useCollectionScreen();
   const sortIsPro = useProLocked("sort-by-ear");
+  const coverIsPro = useProLocked("idea-photo");
 
   if (!screen.headerMenuOpen) return null;
 
@@ -132,6 +134,21 @@ export function CollectionHeaderMenu() {
               }}
             />
           </>
+        ) : null}
+        {/* The collection's cover, like an album's: seen and removed by anyone, given
+            with Pro. Organise, so after making and before how the page looks. */}
+        {screen.currentCollection && !screen.isAllIdeas && (!screen.isReadOnly || screen.currentCollection.photo) ? (
+          <PopoverMenuRow
+            testID="collection-menu-cover"
+            icon="image-outline"
+            label={t(screen.currentCollection.photo ? "ideaPhoto.cover" : "ideaPhoto.addCover")}
+            pro={coverIsPro && !screen.currentCollection.photo}
+            onPress={() => {
+              const collectionId = screen.currentCollection?.id;
+              screen.setHeaderMenuOpen(false);
+              if (collectionId) openCollectionCover(collectionId);
+            }}
+          />
         ) : null}
         <PopoverMenuRow
           icon="reorder-four-outline"

@@ -455,6 +455,49 @@ describe("where a take was recorded", () => {
     });
 });
 
+describe("a collection's cover in an archive", () => {
+    const cover = {
+        uri: "file:///doc/songnook/audio/photos/album.jpg",
+        thumbUri: "file:///doc/songnook/audio/photos/album-small.jpg",
+        addedAt: 1,
+    };
+    async function sendWithCover(preserveAllMetadata: boolean) {
+        const { workspaces } = buildLibrary();
+        workspaces[0]!.collections[0]!.photo = cover;
+        const prepared = await prepareLibraryExportArchive({
+            workspaces,
+            notes: [],
+            format: "songnook-archive",
+            scope: { workspaceIds: ["ws-1"], collectionIds: [] },
+            options: {
+                includeFullSongHistory: true,
+                includeNotes: true,
+                includeLyrics: true,
+                includeHiddenItems: true,
+                preserveAllMetadata,
+            },
+        });
+        const parsed = await readSongNookArchive(prepared.archiveUri, "archive.zip");
+        const merge = await materializeSongNookArchiveMerge(parsed, [], null);
+        const [workspace] = normalizeWorkspaces(merge.importedWorkspaces);
+        return { merge, collection: workspace!.collections[0]! };
+    }
+
+    it("travels with its collection in a full copy, as files of its own", async () => {
+        mockFiles.set(cover.uri, utf8("album art"));
+        const { merge, collection } = await sendWithCover(true);
+        expect(Buffer.from(mockFiles.get(collection.photo!.uri)!).toString("utf8")).toBe("album art");
+        expect(collection.photo!.uri).not.toBe(cover.uri);
+        expect(merge.warnings).toEqual([]);
+    });
+
+    it("stays home in a standard copy", async () => {
+        mockFiles.set(cover.uri, utf8("album art"));
+        const { collection } = await sendWithCover(false);
+        expect(collection.photo).toBeUndefined();
+    });
+});
+
 describe("an idea's photo in an archive", () => {
     const photoOf = (name: string) => ({
         uri: `file:///doc/songnook/audio/photos/${name}.jpg`,
