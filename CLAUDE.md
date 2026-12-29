@@ -126,6 +126,10 @@ The hard rules below are non-negotiable.
 - Collection cover (2026-12-29, same rule and gate): beside the collection's title, never in
   a list of collections. What plays shows one picture: its photo, else its collection's
   cover (nearest up the parents), else the workspace art (`artPhotoForIdea`).
+- Listening page (2026-12-29): the player sheet has two faces. Now playing is the dock at
+  full size (the lock screen's picture, title, one line of time, transport, up next) and stays
+  listen-only; anything to work with is behind its one key, Tools. The dock opens the face
+  last used; no Settings toggle. Single clips, takes and setlists open the tools.
 - Places (2026-12-28, Pro): names in a list, never a map; off until turned on. Never store
   coordinates, never let a place leave in Send, a share or an archive.
 

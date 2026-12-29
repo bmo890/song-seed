@@ -136,6 +136,7 @@ const navigationRef = createNavigationContainerRef<RootStackParamList>();
 // back to this container.
 registerRootNavigation(navigationRef);
 import { onHydrationResult, useStore } from "./src/state/useStore";
+import { openLastPlayerView } from "./src/state/playerView";
 import {
   getHydrationDegradedWorkspaceIds,
   getHydrationReadOutcome,
@@ -244,7 +245,7 @@ const renderDrawerContent = (props: DrawerContentComponentProps) => <DrawerConte
 const openPlayerSheet = () => {
   // Expanding is a state change, not navigation: the PlayerSheet mounts over
   // whatever screen is showing.
-  useStore.getState().setPlayerScreenMounted(true);
+  openLastPlayerView();
 };
 const openRecordingFromDock = () => {
   if (!navigationRef.isReady()) return;

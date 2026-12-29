@@ -1,6 +1,7 @@
 import { StateCreator } from "zustand";
 import { PlayerTarget, InlineTarget, PlaybackQueueItem } from "../types";
 import { randomQueueStart, shuffleQueue, unshuffleQueue } from "../domain/queueShuffle";
+import type { PlayerView } from "../domain/listeningView";
 
 export type PlayerSlice = {
     playerTarget: PlayerTarget;
@@ -21,7 +22,9 @@ export type PlayerSlice = {
     setPlayerQueueForScreen: (
         queue: PlaybackQueueItem[],
         startIndex: number,
-        shouldAutoplay?: boolean
+        shouldAutoplay?: boolean,
+        /** Which face the sheet opens in. The tools, unless the caller plays to be heard. */
+        view?: PlayerView
     ) => void;
     clearPlayerQueue: () => void;
     /** Append items to the end of the running queue (the "Add to queue" action). */
@@ -45,6 +48,11 @@ export type PlayerSlice = {
      *  to the dock), the root provider drives queue auto-advance + source loading. */
     isPlayerScreenMounted: boolean;
     setPlayerScreenMounted: (mounted: boolean) => void;
+    /** True while the sheet is up showing the listening page. Never together with
+     *  `isPlayerScreenMounted`: the page is the dock at full size, so the root provider
+     *  goes on driving the queue and the full player stays as it is when docked. */
+    isListeningOpen: boolean;
+    setListeningOpen: (open: boolean) => void;
     /** What the full player should open into once it mounts — "write" lands it in
      *  the lyrics writer against the slim reel (the sketch's Lyrics tab asks for
      *  this, 2026-10-03). The player clears it on consumption. */
@@ -138,7 +146,7 @@ export const createPlayerSlice: StateCreator<PlayerSlice> = (set) => ({
             playerQueueUnshuffled: queue === state.playerQueue ? state.playerQueueUnshuffled : null,
         }));
     },
-    setPlayerQueueForScreen: (queue, startIndex, shouldAutoplay = false) => {
+    setPlayerQueueForScreen: (queue, startIndex, shouldAutoplay = false, view = "tools") => {
         const clampedIndex = Math.max(0, Math.min(startIndex, Math.max(queue.length - 1, 0)));
         const nextTarget = queue[clampedIndex] ?? null;
         set((state) => ({
@@ -148,7 +156,8 @@ export const createPlayerSlice: StateCreator<PlayerSlice> = (set) => ({
             playerTarget: nextTarget,
             playerShouldAutoplay: shouldAutoplay && queue.length > 0,
             playerQueueUnshuffled: queue === state.playerQueue ? state.playerQueueUnshuffled : null,
-            isPlayerScreenMounted: true,
+            isPlayerScreenMounted: view === "tools",
+            isListeningOpen: view === "listening",
             playerDockPresentationHold: false,
         }));
     },
@@ -297,7 +306,20 @@ export const createPlayerSlice: StateCreator<PlayerSlice> = (set) => ({
     setPlayerOpenIntent: (intent) =>
         set((state) => (state.playerOpenIntent === intent ? state : { playerOpenIntent: intent })),
     setPlayerScreenMounted: (mounted) =>
-        set((state) => (state.isPlayerScreenMounted === mounted ? state : { isPlayerScreenMounted: mounted })),
+        set((state) => {
+            const isListeningOpen = mounted ? false : state.isListeningOpen;
+            return state.isPlayerScreenMounted === mounted && state.isListeningOpen === isListeningOpen
+                ? state
+                : { isPlayerScreenMounted: mounted, isListeningOpen };
+        }),
+    isListeningOpen: false,
+    setListeningOpen: (open) =>
+        set((state) => {
+            const isPlayerScreenMounted = open ? false : state.isPlayerScreenMounted;
+            return state.isListeningOpen === open && state.isPlayerScreenMounted === isPlayerScreenMounted
+                ? state
+                : { isListeningOpen: open, isPlayerScreenMounted };
+        }),
     playerDockHeight: 0,
     setPlayerDockHeight: (height) =>
         set((state) => (state.playerDockHeight === height ? state : { playerDockHeight: height })),

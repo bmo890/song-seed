@@ -3059,6 +3059,7 @@ export const de = {
     capoForPlaybackA11y: "Griffe behalten, mit Kapo im {{fret}}. Bund",
     moveChordsA11y: "Akkorde in die Tonart der Wiedergabe verschieben",
   },
+  nowPlaying: { open: "Aktuelle Wiedergabe", upNext: "Als Nächstes", position: "Position" },
   mediaDock: {
     queue: "Warteschlange",
     shuffle: "Zufällig",

@@ -5,6 +5,14 @@ import { useStore } from "../state/useStore";
 import type { IdeaPhoto } from "../types";
 import { writePhotoSquare } from "./ideaPhotos";
 import { artPhotoForIdea } from "../domain/ideaPhoto";
+import {
+  WORKSPACE_ART_LEAVES,
+  WORKSPACE_ART_MARK_BOX,
+  WORKSPACE_ART_MARK_LEFT,
+  WORKSPACE_ART_MARK_TOP,
+  WORKSPACE_ART_MARK_UNITS,
+  WORKSPACE_ART_SIZE,
+} from "../domain/workspaceArt";
 
 // The native lock-screen surfaces (iOS MPNowPlayingInfoCenter, Android media
 // notification) load artwork through a plain URL connection, so the bundled
@@ -40,19 +48,6 @@ export function prefetchLockScreenArtwork(): void {
 // folder (founder, 2026-12-26). A workspace with no colour of its own, or the
 // app's terracotta, uses the bundled file.
 
-const ARTWORK_SIZE = 512;
-/** The bundled artwork's geometry at 1024 (a 320 box, 15 from the right, 47 below
- *  the bottom edge), halved. The mark is drawn in the SVG's own 120 units. */
-const MARK_BOX = 160;
-const MARK_LEFT = ARTWORK_SIZE - 7.5 - MARK_BOX;
-const MARK_TOP = ARTWORK_SIZE + 23.5 - MARK_BOX;
-const MARK_UNITS = 120;
-/** assets/brand/songnook-mark.svg: the two leaves. Stem and stand are drawn as rects. */
-const MARK_LEAVES = [
-  "M60 32 A25 25 0 0 0 23 59 A25 25 0 0 0 60 32 Z",
-  "M60 32 A25 25 0 0 1 97 59 A25 25 0 0 1 60 32 Z",
-];
-
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const renderedByColor = new Map<string, string>();
 const rendering = new Set<string>();
@@ -74,7 +69,7 @@ function drawArtwork(color: string): string | null {
   // needed the first time a coloured workspace plays.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Skia, ImageFormat, PaintStyle, StrokeJoin } = require("@shopify/react-native-skia");
-  const surface = Skia.Surface.Make(ARTWORK_SIZE, ARTWORK_SIZE);
+  const surface = Skia.Surface.Make(WORKSPACE_ART_SIZE, WORKSPACE_ART_SIZE);
   if (!surface) return null;
   const canvas = surface.getCanvas();
   canvas.clear(Skia.Color(color));
@@ -87,13 +82,13 @@ function drawArtwork(color: string): string | null {
   outline.setStrokeWidth(3);
   outline.setStrokeJoin(StrokeJoin.Round);
 
-  const scale = MARK_BOX / MARK_UNITS;
+  const scale = WORKSPACE_ART_MARK_BOX / WORKSPACE_ART_MARK_UNITS;
   canvas.save();
-  canvas.translate(MARK_LEFT, MARK_TOP);
+  canvas.translate(WORKSPACE_ART_MARK_LEFT, WORKSPACE_ART_MARK_TOP);
   canvas.scale(scale, scale);
   canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(57.5, 42, 5, 44), 2.5, 2.5), fill);
   canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(41, 84, 38, 5), 2.5, 2.5), fill);
-  for (const d of MARK_LEAVES) {
+  for (const d of WORKSPACE_ART_LEAVES) {
     const leaf = Skia.Path.MakeFromSVGString(d);
     if (!leaf) continue;
     canvas.drawPath(leaf, fill);
@@ -144,7 +139,7 @@ function photoArtwork(photo: IdeaPhoto): string {
     void (async () => {
       try {
         const info = await FileSystem.getInfoAsync(path);
-        if (!info.exists) await writePhotoSquare(photo.uri, path, ARTWORK_SIZE);
+        if (!info.exists) await writePhotoSquare(photo.uri, path, WORKSPACE_ART_SIZE);
         photoSquares.set(photo.uri, path);
       } catch {
         // Decorative: the small copy goes on standing in.

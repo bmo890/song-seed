@@ -4,6 +4,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { styles } from "../../../styles";
 import { useCollectionScreen } from "../provider/CollectionScreenProvider";
 import { useStore } from "../../../state/useStore";
+import { playCollectionQueue } from "../../../state/playerView";
 import { appActions } from "../../../state/actions";
 import { buildPlayableQueueFromIdeas } from "../../../domain/clipPresentation";
 import { getHierarchyIconName } from "../../../domain/hierarchy";
@@ -59,7 +60,7 @@ export function CollectionHeaderMenu() {
     const queue = buildPlayableQueueFromIdeas(playableIdeas);
     if (queue.length === 0) return;
     await inlinePlayer.resetInlinePlayer();
-    useStore.getState().setPlayerQueueForScreen(queue, 0, true);
+    playCollectionQueue(queue);
   };
 
   return (

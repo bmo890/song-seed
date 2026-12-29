@@ -21,6 +21,7 @@ import { authorizeIntentionalEmptyStateWrite } from "../../../services/stateInte
 import { buildDefaultIdeaTitle, ensureUniqueIdeaTitle, getBaseClipTitle } from "../../../utils";
 import type { ActivityEvent, IdeasListState, Playlist, Setlist, SongIdea, Songbook, Workspace } from "../../../types";
 import { useStore } from "../../../state/useStore";
+import { playCollectionQueue } from "../../../state/playerView";
 import { normalizeHiddenDays } from "../../../domain/hiddenDayGroups";
 import { buildPlayableQueueFromIdeas } from "../../../domain/clipPresentation";
 import { haptic } from "../../../design/haptics";
@@ -187,7 +188,7 @@ export function CollectionFloatingActions() {
   const playQueueInPlayer = async (queue: Array<{ ideaId: string; clipId: string }>) => {
     if (queue.length === 0) return;
     await inlinePlayer.resetInlinePlayer();
-    useStore.getState().setPlayerQueueForScreen(queue, 0, true);
+    playCollectionQueue(queue);
   };
 
   const deleteSelectedIdeasWithUndo = async () => {

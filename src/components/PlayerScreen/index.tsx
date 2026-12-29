@@ -40,6 +40,7 @@ import { appActions } from "../../state/actions";
 import { saveClipTextEdits } from "../../state/clipTextEdits";
 import { layerAffordances } from "../../domain/layerAffordances";
 import { useStore } from "../../state/useStore";
+import { switchPlayerView } from "../../state/playerView";
 import { openIdeaPhoto } from "../../services/ideaPhotoActions";
 import { isPlaybackNearEnd } from "../../services/transportPlayback";
 import { PlayerTimeline } from "./components/PlayerTimeline";
@@ -93,6 +94,8 @@ const PRACTICE_SPEED_MAX = 1.5;
 const KEEP_SETTLE_MS = 700;
 /** How much song plays before a layer comes in when its sheet plays it. */
 const LAYER_RUN_UP_MS = 2000;
+
+const openListening = () => switchPlayerView("listening");
 
 // Stable empty arrays so hiding reel markers doesn't churn the memoized timeline.
 const EMPTY_MARKERS: PracticeMarker[] = [];
@@ -1704,6 +1707,7 @@ function PlayerScreenInner({
             dragGesture={dismissGesture}
             onDismiss={runMinimize}
             onOverflow={lifecycle.handleOverflowMenu}
+            onListen={openListening}
           />
         }
         stickyTop={

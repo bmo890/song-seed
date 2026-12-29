@@ -4,6 +4,7 @@ import { useActivityStore } from "../state/useActivityStore";
 import { useChartPrefsStore } from "../state/useChartPrefsStore";
 import { useLayerPrefsStore } from "../state/useLayerPrefsStore";
 import { useMagpiePrefsStore } from "../state/useMagpiePrefsStore";
+import { usePlayerViewPrefsStore } from "../state/usePlayerViewPrefsStore";
 import { usePracticePrefsStore } from "../state/usePracticePrefsStore";
 import { useReceivedPrefsStore } from "../state/useReceivedPrefsStore";
 import { useSendPrefsStore } from "../state/useSendPrefsStore";
@@ -54,6 +55,8 @@ const SATELLITE_STORES = {
     receivedPrefs: useReceivedPrefsStore,
     sendPrefs: useSendPrefsStore,
     sparkPrefs: useSparkPrefsStore,
+    // Which face the player sheet opens in (2026-12-29).
+    playerViewPrefs: usePlayerViewPrefsStore,
 } as const satisfies Record<string, SatellitePersistStore>;
 
 export type SatelliteStoreKey = keyof typeof SATELLITE_STORES;
@@ -212,6 +215,7 @@ export function mergeSatelliteState(
         case "receivedPrefs":
         case "sendPrefs":
         case "sparkPrefs":
+        case "playerViewPrefs":
             // Plain preferences: the phone's own choice wins.
             return { ...current };
     }

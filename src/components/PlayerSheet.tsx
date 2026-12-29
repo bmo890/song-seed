@@ -11,7 +11,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { PlayerScreen, type PlayerSheetNavigation } from "./PlayerScreen";
+import { ListeningView } from "./ListeningView";
 import { useStore } from "../state/useStore";
+import { usePlayerViewPrefsStore } from "../state/usePlayerViewPrefsStore";
 import { usePlayerSheetPosition } from "../hooks/PlayerSheetPositionProvider";
 import { colors, radii } from "../design/tokens";
 import { haptic } from "../design/haptics";
@@ -40,10 +42,18 @@ type PlayerSheetProps = {
  * there's an active queue. Vertical position is the shared `dragY` (0 = fully
  * open, screenHeight = docked) — shared with the dock so drag-up (dock) and
  * drag-down (header) move one value.
+ *
+ * It has two faces (2026-12-29): the full player, and the listening page laid over it.
+ * While the listening page is up the full player behaves exactly as it does docked.
  */
 export function PlayerSheet({ activeRouteName, isDrawerOpen, navigateRoot }: PlayerSheetProps) {
   const { t } = useTranslation();
-  const expanded = useStore((s) => s.isPlayerScreenMounted);
+  const toolsOpen = useStore((s) => s.isPlayerScreenMounted);
+  const listeningOpen = useStore((s) => s.isListeningOpen);
+  const lastView = usePlayerViewPrefsStore((s) => s.lastView);
+  const expanded = toolsOpen || listeningOpen;
+  // Docked, the sheet already wears the face a swipe-up would open.
+  const showsListening = listeningOpen || (!toolsOpen && lastView === "listening");
   const hasSession = useStore((s) => !!s.playerTarget && s.playerQueue.length > 0);
   const present = expanded || hasSession;
   const { dragY, dockedY, openedByDrag, inMotion, setInMotion, sheetTopInset } =
@@ -69,10 +79,11 @@ export function PlayerSheet({ activeRouteName, isDrawerOpen, navigateRoot }: Pla
   // The reel inside only runs its frame loop while some of the sheet shows: risen
   // above its docked rest (open, opening or mid-drag) and not hidden under an
   // editing route or the drawer. Read on the UI thread — see reelStage.ts.
-  const obscuredValue = useSharedValue(obscured);
+  const reelCovered = obscured || showsListening;
+  const obscuredValue = useSharedValue(reelCovered);
   useEffect(() => {
-    obscuredValue.value = obscured;
-  }, [obscured, obscuredValue]);
+    obscuredValue.value = reelCovered;
+  }, [reelCovered, obscuredValue]);
   const reelStageVisible = useDerivedValue(
     () => !obscuredValue.value && dragY.value < dockedY.value - 1
   );
@@ -108,7 +119,11 @@ export function PlayerSheet({ activeRouteName, isDrawerOpen, navigateRoot }: Pla
   const sheetNavigation = useMemo<PlayerSheetNavigation>(() => {
     // Plain JS callbacks so the withTiming worklet only ever calls runOnJS(these),
     // never touches the store from the UI thread.
-    const collapse = () => useStore.getState().setPlayerScreenMounted(false);
+    const collapse = () => {
+      const state = useStore.getState();
+      state.setPlayerScreenMounted(false);
+      state.setListeningOpen(false);
+    };
     const clearMotion = () => setInMotion(false);
     return {
       // Collapse animates the sheet down to docked, THEN clears the expanded
@@ -132,6 +147,12 @@ export function PlayerSheet({ activeRouteName, isDrawerOpen, navigateRoot }: Pla
       navigate: (routeName, params) => navigateRoot(routeName, params),
     };
   }, [dragY, dockedY, navigateRoot, setInMotion]);
+
+  // A session that ends under the listening page (its ✕, the queue emptied, the clip
+  // deleted) leaves nothing to show: the sheet goes down the way it always does.
+  useEffect(() => {
+    if (listeningOpen && !hasSession) sheetNavigation.goBack();
+  }, [hasSession, listeningOpen, sheetNavigation]);
 
   const translateStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: dragY.value }],
@@ -178,12 +199,19 @@ export function PlayerSheet({ activeRouteName, isDrawerOpen, navigateRoot }: Pla
           <ReelStageVisibleContext.Provider value={reelStageVisible}>
             <PlayerScreen
               navigation={sheetNavigation}
-              isActive={isActive}
+              isActive={toolsOpen && !obscured}
               audioYielded={AUDIO_TAKING_ROUTES.has(activeRouteName)}
               dragY={dragY}
               sheetInMotion={inMotion}
             />
           </ReelStageVisibleContext.Provider>
+          {showsListening ? (
+            <ListeningView
+              navigation={sheetNavigation}
+              isActive={listeningOpen && !obscured}
+              live={!obscured && (listeningOpen || inMotion)}
+            />
+          ) : null}
         </Animated.View>
       ) : null}
     </View>

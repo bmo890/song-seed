@@ -33,6 +33,8 @@ type PlayerHeaderSectionProps = {
   /** Tapping the grabber closes the sheet — the card's handle is also its exit. */
   onDismiss: () => void;
   onOverflow: () => void;
+  /** To the listening page: the picture and the transport, no tools. */
+  onListen: () => void;
 };
 
 export function PlayerHeaderSection({
@@ -49,6 +51,7 @@ export function PlayerHeaderSection({
   dragGesture,
   onDismiss,
   onOverflow,
+  onListen,
 }: PlayerHeaderSectionProps) {
   const { t } = useTranslation();
   const photo = useShownPhoto(photoUri);
@@ -111,7 +114,18 @@ export function PlayerHeaderSection({
           <Text style={[playerScreenStyles.title, playerScreenStyles.titleFlex]}>
             {clipTitle}
           </Text>
-          {overflowMenuButton}
+          <View style={headerKeyStyles.keys}>
+            {/* A door to the same clip's other face; its pair is Tools on that page. */}
+            <IconButton
+              icon="disc-outline"
+              tone="muted"
+              size={20}
+              onPress={onListen}
+              accessibilityLabel={t("nowPlaying.open")}
+              testID="player-listen"
+            />
+            {overflowMenuButton}
+          </View>
         </View>
         <View style={playerScreenStyles.metaRow}>
           {projectTitle ? (
@@ -156,6 +170,15 @@ const artStyles = StyleSheet.create({
   words: {
     flex: 1,
     minWidth: 0,
+  },
+});
+
+const headerKeyStyles = StyleSheet.create({
+  // Far enough apart that the two touch areas don't overlap.
+  keys: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xxl,
   },
 });
 

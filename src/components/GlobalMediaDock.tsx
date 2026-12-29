@@ -15,18 +15,19 @@ import { useFullPlayerControls } from "../hooks/FullPlayerProvider";
 import { usePlayerSheetPosition } from "../hooks/PlayerSheetPositionProvider";
 import { shouldLiftDockAboveSelectionBar } from "./playerSheetVisibility";
 import { useStore } from "../state/useStore";
-import { useShallow } from "zustand/react/shallow";
-import { findClipInIdea, findIdeaInLibrary, findWorkspaceOfIdea } from "../state/librarySelectors";
+import { findIdeaInLibrary } from "../state/librarySelectors";
 import { resolvePreviousAction } from "../domain/transportPrevious";
 import { styles } from "../styles";
 import { colors } from "../design/tokens";
-import { fmtDuration, getCollectionById } from "../utils";
+import { fmtDuration } from "../utils";
 import { haptic } from "../design/haptics";
 import { useTranslation } from "react-i18next";
 import { setRecorderCapturing } from "../services/audioForegroundActivity";
 import { UserText } from "../i18n";
 import { durations } from "../design/motion";
-import { artPhotoForIdea } from "../domain/ideaPhoto";
+import { useNowPlayingLabels } from "../hooks/useNowPlayingLabels";
+import { openLastPlayerView } from "../state/playerView";
+import { usePlayerViewPrefsStore } from "../state/usePlayerViewPrefsStore";
 
 type GlobalMediaDockProps = {
   activeRouteName: string;
@@ -113,7 +114,9 @@ export function GlobalMediaDock({
   // scroll / drawer animation. The live progress bar is isolated into the
   // DockProgressTrack leaf so only it re-renders on each tick.
   const playerIsPlaying = useStore((s) => s.playerIsPlaying);
-  const isPlayerScreenMounted = useStore((s) => s.isPlayerScreenMounted);
+  // Up in either face: the full player, or the listening page.
+  const sheetExpanded = useStore((s) => s.isPlayerScreenMounted || s.isListeningOpen);
+  const lastView = usePlayerViewPrefsStore((s) => s.lastView);
   const inlineTarget = useStore((s) => s.inlineTarget);
   const inlineIsPlaying = useStore((s) => s.inlineIsPlaying);
   // The dock is always mounted and the shared recorder outlives the recorder screen
@@ -143,6 +146,7 @@ export function GlobalMediaDock({
 
   const { dragY, dockedY, openedByDrag, setInMotion, screenHeight, inMotion } = usePlayerSheetPosition();
 
+  // The full player or the listening page, whichever was up last.
   const openFullPlayer = () => {
     useStore.getState().requestInlineStop();
     onOpenPlayer();
@@ -159,7 +163,7 @@ export function GlobalMediaDock({
     setInMotion(true);
   }, [setInMotion]);
   const finishSwipeUpOpen = useCallback(() => {
-    useStore.getState().setPlayerScreenMounted(true);
+    openLastPlayerView();
     setInMotion(false);
   }, [setInMotion]);
   const endSwipeUpCancel = useCallback(() => setInMotion(false), [setInMotion]);
@@ -247,26 +251,7 @@ export function GlobalMediaDock({
 
   // The strings the dock shows, selected shallowly: an unrelated library write
   // leaves them equal and the dock does not re-render.
-  const dockLabels = useStore(
-    useShallow((s) => {
-      const target = s.playerTarget;
-      if (!target) return null;
-      const workspace = findWorkspaceOfIdea(s.workspaces, target.ideaId);
-      const idea = workspace ? findIdeaInLibrary([workspace], target.ideaId) : null;
-      const clip = findClipInIdea(idea, target.clipId);
-      if (!workspace || !idea || !clip) return null;
-      // Context line (the "artist" slot): song title when the clip belongs to
-      // a song project, then the collection — so standalone clips aren't bare.
-      const collectionTitle = getCollectionById(workspace, idea.collectionId)?.title;
-      const subtitle =
-        idea.kind === "project"
-          ? [idea.title, collectionTitle].filter(Boolean).join(" · ")
-          : collectionTitle ?? idea.title;
-      // The art that stands for it while it plays: its photo, else its album's cover.
-      const photoUri = artPhotoForIdea(idea, workspace.collections)?.thumbUri ?? null;
-      return { ideaId: idea.id, clipId: clip.id, title: clip.title, subtitle, durationMs: clip.durationMs || 0, photoUri };
-    })
-  );
+  const dockLabels = useNowPlayingLabels();
 
   const dockPhoto = useShownPhoto(dockLabels?.photoUri);
 
@@ -276,7 +261,7 @@ export function GlobalMediaDock({
     // The dock shows whenever the sheet is docked (not expanded). During a
     // swipe-up drag "expanded" stays false until release, so the dock naturally
     // stays mounted behind the rising sheet, keeping its gesture alive.
-    const shouldShowPlaybackDock = !isPlayerScreenMounted;
+    const shouldShowPlaybackDock = !sheetExpanded;
     if (playerTarget && playerQueue.length > 0 && shouldShowPlaybackDock && dockLabels) {
       return {
         ideaId: dockLabels.ideaId,
@@ -404,7 +389,7 @@ export function GlobalMediaDock({
   const liftAboveSelectionBar = shouldLiftDockAboveSelectionBar({
     selectionDockHeight: activeSelectionDockHeight,
     sheetInMotion: inMotion,
-    sheetExpanded: isPlayerScreenMounted,
+    sheetExpanded,
   });
   const dockBottomOffset = liftAboveSelectionBar ? { bottom: activeSelectionDockHeight } : null;
   // This wins over miniMediaDockSurface's own paddingBottom (later in the style
@@ -489,7 +474,7 @@ export function GlobalMediaDock({
               openFullPlayer();
             }}
             accessibilityRole="button"
-            accessibilityLabel={t("mediaDock.openPlayer")}
+            accessibilityLabel={t(lastView === "listening" ? "nowPlaying.open" : "mediaDock.openPlayer")}
           >
             <UserText style={styles.miniMediaDockTitle} numberOfLines={1}>
               {activePlayback.title}

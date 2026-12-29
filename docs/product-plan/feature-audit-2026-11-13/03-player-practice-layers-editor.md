@@ -36,6 +36,14 @@ How the gates in this area work, in one place:
 | Recording pill: Save take | Stops the take and opens the recorder to save it. | Free | components/GlobalMediaDock.tsx |
 | Recording pill: reopen recorder | Tapping the pill returns to the recorder. | Free | components/GlobalMediaDock.tsx |
 
+### Now playing (listening page, added 2026-12-29)
+
+| Feature | What it does | Status | Where |
+|---|---|---|---|
+| Listening page | A quiet page for a playlist or queue: a big picture, the title, one line of time, previous / play / next and up to three clips that come next. | Free | components/ListeningView.tsx |
+| Switch to it, and back | The disc glyph beside the full player's "…" opens it; "Tools" on the page goes back. The sound carries on. | Free | state/playerView.ts |
+| Remembers the last view | Tapping or swiping up the dock, or playing a whole collection, opens whichever of the two was last used. | Free | state/usePlayerViewPrefsStore.ts |
+
 ### Full player sheet
 
 | Feature | What it does | Status | Where |
