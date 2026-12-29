@@ -4,6 +4,7 @@ import { toast } from "../components/common/toastStore";
 import { haptic } from "../design/haptics";
 import { durations } from "../design/motion";
 import { hasProAccess } from "../domain/entitlements";
+import type { CollectionCoverName } from "../domain/collectionCovers";
 import { ideaPhotoUris } from "../domain/ideaPhoto";
 import { locateCollection } from "../domain/itemLocator";
 import { i18n } from "../i18n/instance";
@@ -73,11 +74,11 @@ export async function choosePhoto(target: PhotoTarget): Promise<boolean> {
   }
 }
 
-/** The one door every menu row opens: the gallery when the target has no photo, its
- *  photo when it has one. */
+/** The one door every menu row opens: a collection's cover sheet, a sketch's photo, or
+ *  the gallery when a sketch has none. */
 export function openPhoto(target: PhotoTarget): void {
   if (!exists(target)) return;
-  if (photoOf(target)) {
+  if (target.kind === "collection" || photoOf(target)) {
     useIdeaPhotoStore.getState().open(target);
     return;
   }
@@ -85,7 +86,7 @@ export function openPhoto(target: PhotoTarget): void {
   setTimeout(() => {
     if (!ensurePro("idea-photo")) return;
     void choosePhoto(target).then((added) => {
-      if (added) toast(i18n.t(target.kind === "idea" ? "ideaPhoto.added" : "ideaPhoto.coverAdded"), "image-outline");
+      if (added) toast(i18n.t("ideaPhoto.added"), "image-outline");
     });
   }, MENU_GONE_MS);
 }
@@ -103,7 +104,7 @@ export function mayChangePhoto(): boolean {
 export function removePhoto(target: PhotoTarget): void {
   const photo = photoOf(target);
   if (!photo || !setPhotoOf(target, undefined)) return;
-  toast(i18n.t(target.kind === "idea" ? "ideaPhoto.removed" : "ideaPhoto.coverRemoved"), "image-outline", {
+  toast(i18n.t("ideaPhoto.removed"), "image-outline", {
     action: {
       label: i18n.t("recentlyDeleted.undo"),
       onPress: () => {
@@ -115,6 +116,13 @@ export function removePhoto(target: PhotoTarget): void {
       },
     },
   });
+}
+
+/** Wear a built-in cover. Over one's own photo it takes the photo's place, and the toast's
+ *  Undo brings the photo back. */
+export function chooseCover(collectionId: string, cover: CollectionCoverName): void {
+  if (!useStore.getState().setCollectionCover(collectionId, cover)) return;
+  removePhoto({ kind: "collection", id: collectionId });
 }
 
 // ── An idea's photo ──────────────────────────────────────────────────────────

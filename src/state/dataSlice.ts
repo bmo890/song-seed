@@ -1,3 +1,4 @@
+import { nextCover, withCovers, type CollectionCoverName } from "../domain/collectionCovers";
 import { DEFAULT_AUTOMATIC_BACKUP, type AutomaticBackupPrefs } from "../domain/automaticBackupPrefs";
 import { isPracticeMode, isRandomSilence, sanitizePractice, type MetronomePractice, type PracticeMode, type RandomSilence } from "../domain/metronomePractice";
 import { StateCreator } from "zustand";
@@ -330,7 +331,7 @@ export type DataSlice = {
     ) => { workspaceId: string; collectionId: string };
     archiveWorkspace: (id: string, isArchived: boolean) => void;
     /** Null when the workspace is gone or read-only (a parcel, an archive). */
-    addCollection: (workspaceId: string, title: string, parentCollectionId?: string | null, description?: string) => string | null;
+    addCollection: (workspaceId: string, title: string, parentCollectionId?: string | null, description?: string, cover?: string) => string | null;
     updateCollection: (
         workspaceId: string,
         collectionId: string,
@@ -345,6 +346,8 @@ export type DataSlice = {
     /** Give a collection its cover, change it, or (undefined) take it off. False when the
      *  collection is gone or read-only. The caller trashes the files it left. */
     setCollectionPhoto: (collectionId: string, photo: IdeaPhoto | undefined) => boolean;
+    /** The built-in cover a collection wears under its photo. */
+    setCollectionCover: (collectionId: string, cover: CollectionCoverName) => boolean;
     /** Title-only rename; naming counts as work, so it stamps the idea. */
     /** Renames the idea wherever it lives. False when refused (missing or read-only). */
     renameIdea: (ideaId: string, nextTitle: string) => boolean;
@@ -653,6 +656,7 @@ export const createCollection = (
     title: string,
     parentCollectionId: string | null = null,
     description?: string,
+    cover: string = nextCover([], workspaceId),
 ): Collection => {
     const now = Date.now();
     return {
@@ -664,6 +668,7 @@ export const createCollection = (
         createdAt: now,
         updatedAt: now,
         ideasListState: createEmptyWorkspaceIdeasListState(),
+        cover,
     };
 };
 
@@ -1646,7 +1651,7 @@ export function normalizeWorkspaces(workspaces: Workspace[]) {
             color,
             isArchived: Boolean(workspace.isArchived || normalizedArchiveState),
             archiveState: normalizedArchiveState,
-            collections: normalizedCollections,
+            collections: withCovers(normalizedCollections, workspace.id),
             ideas: archivedIdeas,
             origin,
             received:
@@ -2088,12 +2093,19 @@ export const createDataSlice: StateCreator<
         get().markRecentlyAdded([workspaceId]);
     },
 
-    addCollection: (workspaceId, title, parentCollectionId = null, description) => {
+    addCollection: (workspaceId, title, parentCollectionId = null, description, cover) => {
         if (!isWritableWorkspaceId(get().workspaces, workspaceId)) {
             warnReadOnlyWrite("new collection", workspaceId);
             return null;
         }
-        const collection = createCollection(workspaceId, title, parentCollectionId, description);
+        const siblings = get().workspaces.find((workspace) => workspace.id === workspaceId)?.collections ?? [];
+        const collection = createCollection(
+            workspaceId,
+            title,
+            parentCollectionId,
+            description,
+            cover ?? nextCover(siblings.map((entry) => entry.cover), workspaceId)
+        );
         set((state) => {
             const nextWorkspaces = state.workspaces.map((workspace) =>
                 workspace.id === workspaceId
@@ -2112,6 +2124,23 @@ export const createDataSlice: StateCreator<
         return collection.id;
     },
 
+    setCollectionCover: (collectionId, cover) => {
+        const ownerId = collectionOwnerWorkspaceId(get().workspaces, collectionId);
+        if (!ownerId || !isWritableWorkspaceId(get().workspaces, ownerId)) return false;
+        set((state) => ({
+            workspaces: state.workspaces.map((workspace) =>
+                workspace.id !== ownerId
+                    ? workspace
+                    : {
+                        ...workspace,
+                        collections: workspace.collections.map((collection) =>
+                            collection.id === collectionId ? { ...collection, cover } : collection
+                        ),
+                    }
+            ),
+        }));
+        return true;
+    },
     setCollectionPhoto: (collectionId, photo) => {
         const ownerId = collectionOwnerWorkspaceId(get().workspaces, collectionId);
         if (!ownerId || !isWritableWorkspaceId(get().workspaces, ownerId)) return false;

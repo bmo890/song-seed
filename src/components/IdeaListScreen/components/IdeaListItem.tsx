@@ -31,6 +31,7 @@ const EMPTY_ITEM_META: IdeaListItemMeta = {
 import { useStore } from "../../../state/useStore";
 import { useFullPlayerControls } from "../../../hooks/FullPlayerProvider";
 import { appActions } from "../../../state/actions";
+import { useWorkspaceTheme } from "../../../context/WorkspaceThemeContext";
 import { StageInk } from "../../common/StageMark";
 import { IdeaCard } from "../../common/IdeaCard";
 import { AppAlert } from "../../common/AppAlert";
@@ -90,6 +91,7 @@ function IdeaListItemInner({
     onRowHeight,
     listScrubbing = false,
 }: IdeaListItemProps) {
+    const workspaceAccent = useWorkspaceTheme().accent;
     const { t } = useTranslation();
     // Null only for the frame between a deletion and the list dropping the row.
     const item = useStore((s) => selectIdeaById(s.workspaces, ideaId, s.activeWorkspaceId));
@@ -394,6 +396,7 @@ function IdeaListItemInner({
                             pickNote={pickNote}
                             highlightValue={highlightMapRef.current[ideaId] ?? null}
                             canPlay={!!playClip}
+                            sketchColor={item.kind === "project" ? workspaceAccent : undefined}
                             photoUri={shownPhotoOf(item)?.thumbUri}
                             sessionLead={sessionOnPlayClip ? (sessionPlaying ? "playing" : "paused") : null}
                             durationLabel={item.kind === "project" ? projectPrimaryDurationLabel : clipDurationLabel}

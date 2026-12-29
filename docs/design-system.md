@@ -541,16 +541,26 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   - A sketch made from a clip takes that clip's photo if it has none of its own. Lists draw
     the small copy only. Stored copies are redrawn, so where a photo was taken is never kept
     or sent.
-- **A collection's cover** (2026-12-29, the photo's rule and files): a collection can be an
-  album. It sits at 72 pt beside the collection's title and meta line; a tap opens the same
-  sheet with Change and Remove. The door is one row in the collection's "…" ("Add cover",
-  then "Cover"). Never in a list of collections: structure stays rows on paper.
-  - **One picture stands for what is playing** (`artPhotoForIdea`): a sketch's own photo,
-    else its collection's cover, else the nearest cover up its parents, else the
-    workspace's artwork. Never two at once. A playlist has no art of its own; it follows
-    whatever plays. The dock, Now playing, the full player's header and the lock screen use
-    this order, so a take wears its sketch's picture. Cards show a sketch's own photo only,
-    so a collection's cards never repeat its cover.
+- **A sketch without a photo** wears the workspace's artwork at its quietest (founder's pick
+  4B, 2026-12-29): the theme's pale tint with a small accent mark, in the photo's place and
+  under the same disc (`WorkspaceArt quiet`). So a card with a picture is a sketch and a card
+  with a bare play key is a clip.
+- **A collection's cover** (founder, 2026-12-29): every collection has one, with nothing to do.
+  - A new collection gets one of 24 built-in covers, the first not yet used in its workspace
+    (`nextCover`); the dialog shows it with "Another". Collections from before get theirs on
+    load (`withCovers`). The collection stores a name (`cover`), never a file.
+  - A person's own photo (`photo`) sits over the built-in one and is never replaced; removing
+    it brings the built-in one back.
+  - It sits at 72 pt beside the title, 44 pt in the workspace's list and 28 pt in nested rows,
+    where it replaces the folder glyph. A tap beside the title, or "Cover" in the "…", opens
+    the sheet: the cover, the 24, and "Your photos".
+  - The built-in covers are simple, bold shapes on flat colour: no nature, nothing specific,
+    not busy. Drawn in `scripts/covers/covers.html`, exported by `render-covers.mjs`. A name
+    in use is never renamed; one that is retired falls back to another by the collection's id.
+  - **One picture stands for what is playing** (`artForIdea`): a sketch's own photo, else its
+    collection's cover, else the workspace's artwork. Never two at once. A playlist has no
+    art of its own; it follows whatever plays. The dock, Now playing, the full player's header
+    and the lock screen use this order, so a take wears its sketch's picture.
 
 - **Places** (Pro; `components/PlacesScreen`, from Activity's line beside How you write;
   2026-12-28): a list of names, never a map. Off until someone turns it on there or in

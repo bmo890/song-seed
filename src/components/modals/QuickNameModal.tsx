@@ -9,7 +9,11 @@ import { Button } from "../common/Button";
 import { InkOption } from "../common/InkOption";
 import { Press } from "../common/Press";
 import { fmtDuration, genIdea } from "../../utils";
-import { colors, radii, text } from "../../design/tokens";
+import { colors, radii, spacing, text } from "../../design/tokens";
+import { coverUris } from "../../design/covers";
+import type { CollectionCoverName } from "../../domain/collectionCovers";
+import { IdeaPhotoThumb } from "../common/IdeaPhotoThumb";
+import { InkKey, inkKeyColor } from "../common/InkKey";
 import { useTranslation } from "react-i18next";
 import { PIN_ICON } from "../../design/markIcons";
 
@@ -48,6 +52,9 @@ type Props = {
     /** Pins dropped during the take: named here, or left as plain pins. */
     pins?: { id: string; atMs: number; label: string }[];
     onChangePinLabel?: (pinId: string, label: string) => void;
+    /** A new collection: the cover it will have, already chosen, and the way to the next. */
+    cover?: CollectionCoverName;
+    onAnotherCover?: () => void;
     /** Sheets this dialog opens (the save-to picker) render INSIDE it: iOS will
      *  not present a second Modal over this one, and the refused sheet left the
      *  recorder deaf to touches until a restart (audit 2026-10-18). */
@@ -82,6 +89,8 @@ export function QuickNameModal({
     onPressDestination,
     pins,
     onChangePinLabel,
+    cover,
+    onAnotherCover,
     children,
 }: Props) {
     const { t } = useTranslation();
@@ -110,6 +119,20 @@ export function QuickNameModal({
 
     return (
         <WarmModal visible={visible} onRequestClose={onCancel} title={resolvedTitle}>
+            {/* ── A new collection's cover: there already, never a question ── */}
+            {cover && onAnotherCover ? (
+                <View style={qStyles.coverRow}>
+                    <IdeaPhotoThumb uri={coverUris(cover).thumbUri} size={COVER_SIZE} />
+                    <InkKey
+                        testID="quickname-another-cover"
+                        glyph={<Ionicons name="refresh-outline" size={16} color={inkKeyColor("idle")} />}
+                        label={t("ideaPhoto.another")}
+                        accessibilityLabel={t("ideaPhoto.anotherCover")}
+                        onPress={onAnotherCover}
+                    />
+                </View>
+            ) : null}
+
             {/* ── Name: the tonal field, its helpers bare ink glyphs ── */}
             <View style={qStyles.nameField}>
                 <UserTextInput
@@ -278,7 +301,15 @@ export function QuickNameModal({
     );
 }
 
+const COVER_SIZE = 64;
+
 const qStyles = StyleSheet.create({
+    coverRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.md,
+        marginBottom: spacing.sm,
+    },
     // One field language: the tonal fill, no border (as the search field wears it).
     input: {
         backgroundColor: colors.surfaceContainer,

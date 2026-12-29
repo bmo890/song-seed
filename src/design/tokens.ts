@@ -130,7 +130,7 @@ export const colors = {
   /** The see-through disc a play glyph sits on over a photo: our paper, thin enough to
    *  show the picture and pale enough to read on a dark one, with a hairline ring that
    *  holds its edge on a pale one (founder, 2026-12-26). */
-  photoDisc:     "rgba(253,251,247,0.72)",
+  photoDisc:     "rgba(253,251,247,0.56)",
   photoDiscRing: "rgba(82,68,64,0.28)",
 
   // Legacy aliases (kept for compatibility)

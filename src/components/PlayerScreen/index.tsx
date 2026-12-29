@@ -1,5 +1,6 @@
 import { findWorkspaceOfIdea } from "../../state/librarySelectors";
 import { artForIdea } from "../../domain/ideaPhoto";
+import { artUris } from "../../design/covers";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createLivePositionEstimator } from "../../domain/transportPosition";
 import { BackHandler, Dimensions, Platform, Pressable, Text, View } from "react-native";
@@ -1706,7 +1707,7 @@ function PlayerScreenInner({
             projectTitle={playerIdea.kind === "project" ? playerIdea.title : null}
             createdAt={playerClip.createdAt}
             overdubLayerCount={data.clipOverdubStemCount}
-            photoUri={playerArt?.photo.thumbUri}
+            photoUri={artUris(playerArt)?.thumbUri}
             photoIsCover={!!playerArt?.coverOf}
             onOpenPhoto={() =>
               playerArt?.coverOf ? openCollectionCover(playerArt.coverOf) : openIdeaPhoto(playerIdea.id)

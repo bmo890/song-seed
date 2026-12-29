@@ -35,7 +35,6 @@ export function CollectionHeaderMenu() {
   const navigation = useNavigation();
   const { screen, inlinePlayer, importFlow, management } = useCollectionScreen();
   const sortIsPro = useProLocked("sort-by-ear");
-  const coverIsPro = useProLocked("idea-photo");
 
   if (!screen.headerMenuOpen) return null;
 
@@ -136,14 +135,12 @@ export function CollectionHeaderMenu() {
             />
           </>
         ) : null}
-        {/* The collection's cover, like an album's: seen and removed by anyone, given
-            with Pro. Organise, so after making and before how the page looks. */}
-        {screen.currentCollection && !screen.isAllIdeas && (!screen.isReadOnly || screen.currentCollection.photo) ? (
+        {/* The collection's cover, like an album's. Organise, so after making and before how the page looks. */}
+        {screen.currentCollection && !screen.isAllIdeas ? (
           <PopoverMenuRow
             testID="collection-menu-cover"
             icon="image-outline"
-            label={t(screen.currentCollection.photo ? "ideaPhoto.cover" : "ideaPhoto.addCover")}
-            pro={coverIsPro && !screen.currentCollection.photo}
+            label={t("ideaPhoto.cover")}
             onPress={() => {
               const collectionId = screen.currentCollection?.id;
               screen.setHeaderMenuOpen(false);

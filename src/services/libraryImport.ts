@@ -615,6 +615,7 @@ async function materializeSongNookArchiveMergeUnguarded(
             description?: string;
             createdAt?: number;
             updatedAt?: number;
+            cover?: string;
             photoPath?: string;
         }> = [];
         const collections: Collection[] = [];
@@ -638,6 +639,7 @@ async function materializeSongNookArchiveMergeUnguarded(
                 description: collectionManifest.description,
                 createdAt: collectionManifest.createdAt,
                 updatedAt: collectionManifest.updatedAt,
+                cover: collectionManifest.cover,
                 photoPath: collectionManifest.photoPath,
             });
         }
@@ -654,6 +656,7 @@ async function materializeSongNookArchiveMergeUnguarded(
                 createdAt: draft.createdAt ?? Date.now(),
                 updatedAt: draft.updatedAt ?? Date.now(),
                 ideasListState: createEmptyWorkspaceIdeasListState(),
+                cover: draft.cover,
                 photo: await materializeArchivePhoto(
                     parsed,
                     draft.photoPath,

@@ -1,6 +1,5 @@
 import {
   artForIdea,
-  artPhotoForIdea,
   centredSquare,
   fitWithin,
   ideaPhotoUris,
@@ -45,47 +44,31 @@ describe("an idea's photo", () => {
 
 describe("the art that stands for an idea", () => {
   const cover = photo("cover");
-  const parentCover = photo("parent");
   const collections = [
-    { id: "top", parentCollectionId: null, photo: parentCover },
-    { id: "album", parentCollectionId: "top", photo: cover },
-    { id: "bare", parentCollectionId: "top" },
-    { id: "loose", parentCollectionId: null },
+    { id: "album", photo: cover, cover: "waves" },
+    { id: "plain", cover: "glow" },
   ];
+  const sketch = (collectionId: string) => ({ kind: "project" as const, collectionId });
 
-  it("is the idea's own photo first", () => {
-    expect(artPhotoForIdea({ kind: "project", photo: photo("own"), collectionId: "album" }, collections)).toEqual(photo("own"));
+  it("is the sketch's own photo first", () => {
+    expect(artForIdea({ ...sketch("album"), photo: photo("own") }, collections)).toEqual({
+      photo: photo("own"),
+      coverOf: null,
+    });
   });
 
   it("is never a loose clip's own photo: a clip wears only its play key", () => {
     expect(shownPhotoOf({ kind: "clip", photo: photo("own") })).toBeUndefined();
     expect(shownPhotoOf({ kind: "project", photo: photo("own") })).toEqual(photo("own"));
-    expect(artPhotoForIdea({ kind: "clip", photo: photo("own"), collectionId: "album" }, collections)).toBe(cover);
+    expect(artForIdea({ kind: "clip", photo: photo("own"), collectionId: "album" }, collections)?.photo).toBe(cover);
   });
 
-  it("else its collection's cover", () => {
-    expect(artPhotoForIdea({ kind: "project", collectionId: "album" }, collections)).toBe(cover);
+  it("else what its collection wears: the person's own cover, or the built-in one", () => {
+    expect(artForIdea(sketch("album"), collections)).toEqual({ photo: cover, coverOf: "album" });
+    expect(artForIdea(sketch("plain"), collections)).toEqual({ builtIn: "glow", coverOf: "plain" });
   });
 
-  it("says whose picture it is, so a tap opens the right one", () => {
-    expect(artForIdea({ kind: "project", photo: photo("own"), collectionId: "album" }, collections)?.coverOf).toBeNull();
-    expect(artForIdea({ kind: "project", collectionId: "bare" }, collections)?.coverOf).toBe("top");
-  });
-
-  it("else the nearest cover up the parents", () => {
-    expect(artPhotoForIdea({ kind: "project", collectionId: "bare" }, collections)).toBe(parentCover);
-  });
-
-  it("else nothing, so the workspace art shows", () => {
-    expect(artPhotoForIdea({ kind: "project", collectionId: "loose" }, collections)).toBeUndefined();
-    expect(artPhotoForIdea({ kind: "project", collectionId: "gone" }, collections)).toBeUndefined();
-  });
-
-  it("never loops on a broken parent chain", () => {
-    const looped = [
-      { id: "a", parentCollectionId: "b" },
-      { id: "b", parentCollectionId: "a" },
-    ];
-    expect(artPhotoForIdea({ kind: "project", collectionId: "a" }, looped)).toBeUndefined();
+  it("is nothing without a collection, so the workspace art shows", () => {
+    expect(artForIdea(sketch("gone"), collections)).toBeUndefined();
   });
 });

@@ -512,7 +512,7 @@ export const he = {
     keep: "להשאיר",
     sessionUndone: "המיון בוטל",
   },
-  ideaPhoto: { addCover: "הוספת עטיפה", cover: "עטיפה", coverAdded: "העטיפה נוספה", coverRemoved: "העטיפה הוסרה", add: "הוספת תמונה", photo: "תמונה", change: "החלפה", remove: "הסרה", added: "התמונה נוספה", removed: "התמונה הוסרה", missing: "קובץ התמונה חסר", failed: "הוספת התמונה נכשלה", failedBody: "אי אפשר לקרוא את התמונה הזאת. כדאי לנסות אחרת." },
+  ideaPhoto: { cover: "עטיפה", another: "אחרת", anotherCover: "עטיפה אחרת", coverNumber: "עטיפה {{number}}", yourPhotos: "התמונות שלך", add: "הוספת תמונה", photo: "תמונה", change: "החלפה", remove: "הסרה", added: "התמונה נוספה", removed: "התמונה הוסרה", missing: "קובץ התמונה חסר", failed: "הוספת התמונה נכשלה", failedBody: "אי אפשר לקרוא את התמונה הזאת. כדאי לנסות אחרת." },
   places: {
     title: "מקומות",
     turnOn: "הפעלה",

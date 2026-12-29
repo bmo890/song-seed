@@ -442,6 +442,10 @@ export const ideasStyles = {
     alignItems: "center",
     justifyContent: "center",
   },
+  ideaCardQuietArt: {
+    borderRadius: radii.lg,
+    overflow: "hidden",
+  },
   ideaCardPhotoDisc: {
     position: "absolute",
     width: 30,

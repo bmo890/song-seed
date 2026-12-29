@@ -20,6 +20,7 @@
  *
  * Pure (no I/O, no store); `libraryImport.readSongNookArchive` calls it.
  */
+import { isCollectionCover } from "./collectionCovers";
 import type {
     ArchiveClipManifest,
     ArchiveClipOverdubManifest,
@@ -581,6 +582,7 @@ class Checker {
             createdAt: this.optionalDate(value.createdAt),
             updatedAt: this.optionalDate(value.updatedAt),
             ideasListState: this.ideasListState(value.ideasListState),
+            cover: isCollectionCover(value.cover) ? value.cover : undefined,
             photoPath: this.optionalText(value.photoPath, 1024),
         }));
         // A parent the workspace doesn't carry, or a loop, makes the collection top level.

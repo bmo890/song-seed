@@ -486,7 +486,7 @@ export const en = {
     keep: "Keep",
     sessionUndone: "Session undone",
   },
-  ideaPhoto: { addCover: "Add cover", cover: "Cover", coverAdded: "Cover added", coverRemoved: "Cover removed", add: "Add photo", photo: "Photo", change: "Change", remove: "Remove", added: "Photo added", removed: "Photo removed", missing: "Photo file missing", failed: "Couldn’t add photo", failedBody: "This picture can’t be read. Try another." },
+  ideaPhoto: { cover: "Cover", another: "Another", anotherCover: "Another cover", coverNumber: "Cover {{number}}", yourPhotos: "Your photos", add: "Add photo", photo: "Photo", change: "Change", remove: "Remove", added: "Photo added", removed: "Photo removed", missing: "Photo file missing", failed: "Couldn’t add photo", failedBody: "This picture can’t be read. Try another." },
   places: {
     title: "Places",
     turnOn: "Turn on",

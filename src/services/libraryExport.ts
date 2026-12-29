@@ -531,6 +531,7 @@ function buildSongNookArchive(args: Extract<ExportLibraryArgs, { format: "songno
                           createdAt: collection.createdAt,
                           updatedAt: collection.updatedAt,
                           ideasListState: collection.ideasListState,
+                          cover: collection.cover,
                           photoPath: attachPhoto(collection, `${collectionFolderPath}/Cover`, context),
                       }
                     : null),

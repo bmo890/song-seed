@@ -4,6 +4,7 @@ let mockPhoto: { uri: string; thumbUri: string } | undefined;
 const mockUpsell = jest.fn();
 const mockPick = jest.fn(async () => null);
 const mockOpenSheet = jest.fn();
+const mockSetCover = jest.fn(() => true);
 const mockSetPhoto = jest.fn(() => true);
 jest.mock("../../domain/entitlements", () => ({ hasProAccess: () => mockAccess }));
 jest.mock("../../components/common/proUpsell", () => ({
@@ -22,7 +23,7 @@ jest.mock("../../state/actions", () => ({ appActions: { setIdeaPhoto: mockSetPho
 jest.mock("../../state/librarySelectors", () => ({ findIdeaInLibrary: () => ({ id: "a", kind: mockKind, photo: mockPhoto }) }));
 jest.mock("../../domain/itemLocator", () => ({ locateCollection: () => ({ collection: { id: "c", photo: mockPhoto } }) }));
 jest.mock("../../state/useIdeaPhotoStore", () => ({ useIdeaPhotoStore: { getState: () => ({ open: mockOpenSheet }) } }));
-jest.mock("../../state/useStore", () => ({ useStore: { getState: () => ({ workspaces: [] }) } }));
+jest.mock("../../state/useStore", () => ({ useStore: { getState: () => ({ workspaces: [], setCollectionCover: mockSetCover }) } }));
 jest.mock("../ideaPhotos", () => ({ pickPhotoFile: mockPick }));
 jest.mock("../managedMedia", () => ({}));
 
@@ -82,16 +83,20 @@ describe("the photo gate obeys the Pro table", () => {
     expect(mockSetPhoto).toHaveBeenCalledWith("a", undefined);
   });
 
-  it("gates a collection's cover the same way", () => {
+  it("opens a collection's cover sheet with or without a photo: it always has a cover", () => {
     actions.openCollectionCover("c");
     jest.runAllTimers();
-    expect(mockUpsell).toHaveBeenCalledWith("idea-photo");
-    expect(mockPick).not.toHaveBeenCalled();
-
-    mockPhoto = { uri: "p", thumbUri: "t" };
-    actions.openCollectionCover("c");
-    actions.removePhoto({ kind: "collection", id: "c" });
     expect(mockOpenSheet).toHaveBeenCalledWith({ kind: "collection", id: "c" });
+    expect(mockPick).not.toHaveBeenCalled();
+    expect(mockUpsell).not.toHaveBeenCalled();
+  });
+
+  it("puts a built-in cover in the place of the person's photo", () => {
+    actions.chooseCover("c", "glow");
+    expect(mockSetCover).toHaveBeenCalledWith("c", "glow");
+    expect(mockSetPhoto).not.toHaveBeenCalled();
+    mockPhoto = { uri: "p", thumbUri: "t" };
+    actions.chooseCover("c", "waves");
     expect(mockSetPhoto).toHaveBeenCalledWith("c", undefined);
   });
 });

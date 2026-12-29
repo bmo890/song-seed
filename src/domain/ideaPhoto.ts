@@ -1,4 +1,5 @@
 import type { Collection, IdeaPhoto, SongIdea } from "../types";
+import { coverNameOf, type CollectionCoverName } from "./collectionCovers";
 
 /**
  * A photo per idea (founder, 2026-12-26): the napkin, the room, the guitar, kept
@@ -43,31 +44,27 @@ export function shownPhotoOf(idea: Pick<SongIdea, "kind" | "photo"> | null | und
 
 /**
  * The picture that stands for an idea while it plays (founder, 2026-12-29), like an
- * album's art: a sketch's own photo, else its collection's cover, else the nearest cover up
- * the parent collections. None means the workspace's own artwork. One picture, never
- * two: a playlist has no art of its own and follows whatever is playing.
+ * album's art: a sketch's own photo, else what its collection wears, which is the
+ * person's own cover or the built-in one (`builtIn`, a name). None (no collection found)
+ * means the workspace's own artwork. One picture, never two: a playlist has no art of its
+ * own and follows whatever is playing.
  * `coverOf` is the collection it came from, or null when it is the sketch's own.
  */
+export type IdeaArt =
+  | { photo: IdeaPhoto; builtIn?: undefined; coverOf: string | null }
+  | { photo?: undefined; builtIn: CollectionCoverName; coverOf: string };
+
 export function artForIdea(
   idea: Pick<SongIdea, "kind" | "photo" | "collectionId">,
-  collections: readonly Pick<Collection, "id" | "parentCollectionId" | "photo">[]
-): { photo: IdeaPhoto; coverOf: string | null } | undefined {
+  collections: readonly Pick<Collection, "id" | "photo" | "cover">[]
+): IdeaArt | undefined {
   const own = shownPhotoOf(idea);
   if (own) return { photo: own, coverOf: null };
-  const byId = new Map(collections.map((collection) => [collection.id, collection]));
-  const seen = new Set<string>();
-  let current = idea.collectionId ? byId.get(idea.collectionId) : undefined;
-  while (current && !seen.has(current.id)) {
-    if (current.photo) return { photo: current.photo, coverOf: current.id };
-    seen.add(current.id);
-    current = current.parentCollectionId ? byId.get(current.parentCollectionId) : undefined;
-  }
-  return undefined;
-}
-
-/** The same picture, for who only draws it. */
-export function artPhotoForIdea(...args: Parameters<typeof artForIdea>): IdeaPhoto | undefined {
-  return artForIdea(...args)?.photo;
+  const home = collections.find((collection) => collection.id === idea.collectionId);
+  if (!home) return undefined;
+  return home.photo
+    ? { photo: home.photo, coverOf: home.id }
+    : { builtIn: coverNameOf(home), coverOf: home.id };
 }
 
 /** Ideas becoming one sketch keep one photo: the sketch's own, else the first there is. */

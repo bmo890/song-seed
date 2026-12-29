@@ -29,7 +29,7 @@ import { getCollectionLastWorkedAt } from "../../../domain/libraryNavigation";
 import { UserText } from "../../../i18n";
 import { useTranslation } from "react-i18next";
 import { Press } from "../../common/Press";
-import { IdeaPhotoThumb, useShownPhoto } from "../../common/IdeaPhotoThumb";
+import { CollectionCover } from "../../common/CollectionCover";
 import { openCollectionCover } from "../../../services/ideaPhotoActions";
 
 /**
@@ -238,7 +238,6 @@ export function CollectionCollapsibleIdentity() {
     );
   }, [workspace, collection]);
   const [keepOpen, setKeepOpen] = useState(false);
-  const cover = useShownPhoto(collection?.photo?.thumbUri);
   if (screen.isAllIdeas) {
     return (
       <View style={collStyles.identityBlock} pointerEvents="none">
@@ -270,25 +269,22 @@ export function CollectionCollapsibleIdentity() {
         <PickerEyebrow testID="picker-eyebrow" icon="document-text-outline" label={pickingSongLabel} />
       ) : null}
       {/* The cover sits beside the title and its meta line, like an album's art beside
-          its name (founder, 2026-12-29); a tap opens it whole. Never in a list of
-          collections: structure stays rows on paper. */}
-      <View style={cover.shown ? coverStyles.row : null} pointerEvents="box-none">
-        <View style={cover.shown ? coverStyles.words : null} pointerEvents="none">
+          its name (founder, 2026-12-29); a tap opens it whole, to look or to change. */}
+      <View style={coverStyles.row} pointerEvents="box-none">
+        <View style={coverStyles.words} pointerEvents="none">
           <UserText value={collection.title} style={collStyles.collectionTitle} numberOfLines={2}>
             {collection.title}
           </UserText>
           <Text style={collStyles.meta}>{metaLine}</Text>
         </View>
-        {cover.shown ? (
-          <Press
-            onPress={() => openCollectionCover(collection.id)}
-            accessibilityRole="imagebutton"
-            accessibilityLabel={t("ideaPhoto.cover")}
-            testID="collection-cover"
-          >
-            <IdeaPhotoThumb uri={cover.shown} size={COVER_SIZE} onMissing={cover.onMissing} />
-          </Press>
-        ) : null}
+        <Press
+          onPress={() => openCollectionCover(collection.id)}
+          accessibilityRole="imagebutton"
+          accessibilityLabel={t("ideaPhoto.cover")}
+          testID="collection-cover"
+        >
+          <CollectionCover collection={collection} size={COVER_SIZE} />
+        </Press>
       </View>
       {/* An archive reads only; a parcel says the same through its Keep link below. */}
       {screen.readOnlyReason === "archived" ? <ReadOnlyLine reason="archived" style={collStyles.meta} /> : null}

@@ -123,9 +123,14 @@ The hard rules below are non-negotiable.
   it arrived; one that kept its original date counts there. Cards say "Recorded", not "Created".
 - Photo per sketch, never on a loose clip (founder, 2026-12-29; a clip wears only its play key; `shownPhotoOf`). Since 2026-12-26; free, like a cover: founder, 2026-12-29, nobody pays to use their own photos: straight, centred, square, never tilted; on a card it
   sits in the play column under a see-through disc and never changes the card's height.
-- Collection cover (2026-12-29, same rule, free): beside the collection's title, never in
-  a list of collections. What plays shows one picture: its photo, else its collection's
-  cover (nearest up the parents), else the workspace art (`artPhotoForIdea`).
+- Sketch default (founder, 2026-12-29): a sketch without a photo wears the workspace's quiet
+  artwork (pale ground, small mark) in the photo's place. Picture = sketch, bare play key = clip.
+- Collection cover (founder, 2026-12-29, free): every collection has one, always. A new one
+  gets a built-in cover not yet in use (`domain/collectionCovers.ts`), existing ones too; a
+  person's own photo sits over it and is never replaced. It shows beside the title and in
+  every list of collections, in place of a folder glyph. Built-in covers are simple, bold
+  shapes: no nature, nothing specific, never busy (masters in `scripts/covers`). What plays
+  shows one picture: the sketch's photo, else its collection's cover (`artForIdea`).
 - Listening page (2026-12-29): the player sheet has two faces. Now playing is the dock at
   full size (the lock screen's picture, title, one line of time, transport, up next) and stays
   listen-only; anything to work with is behind its one key, Tools. The dock opens the face

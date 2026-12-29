@@ -134,6 +134,7 @@ function PlacedIdeaCard({ item }: { item: PlacedIdea }) {
       status={isSketch ? idea.status : null}
       durationMs={durationMs}
       canPlay={!!clip && durationMs > 0}
+      workspaceId={workspaceId}
       photoUri={shownPhotoOf(idea)?.thumbUri}
       waveform={clip ? { peaks: clip.waveformPeaks ?? null, synthetic: isClipWaveformSynthetic(clip) } : undefined}
       isActive={isActive}

@@ -1,3 +1,5 @@
+import { useStore } from "../../../state/useStore";
+import { coverAfter, nextCover, type CollectionCoverName } from "../../../domain/collectionCovers";
 import { collectionHoldsIdeas } from "../../../state/recentlyDeletedActions";
 import { useState } from "react";
 import { appActions } from "../../../state/actions";
@@ -45,7 +47,7 @@ export function useWorkspaceCollectionImportFlow({
   navigation: any;
   activeWorkspaceId: string | null;
   topLevelCollectionCount: number;
-  addCollection: (workspaceId: string, title: string, parentCollectionId?: string | null, description?: string) => string | null;
+  addCollection: (workspaceId: string, title: string, parentCollectionId?: string | null, description?: string, cover?: string) => string | null;
   deleteCollection: (collectionId: string, opts?: { recentlyDeleted?: boolean }) => unknown;
 }) {
   const [modalOpen, setModalOpen] = useState(false);
@@ -57,7 +59,17 @@ export function useWorkspaceCollectionImportFlow({
     useState<ImportDatePreference>("import");
   const [importCollectionDraft, setImportCollectionDraft] = useState("");
 
+  // The cover the next collection will have, chosen as its name sheet opens.
+  const [draftCover, setDraftCover] = useState<CollectionCoverName | undefined>(undefined);
+  const chooseDraftCover = () => {
+    if (!activeWorkspaceId) return;
+    const collections = useStore.getState().workspaces.find((entry) => entry.id === activeWorkspaceId)?.collections ?? [];
+    setDraftCover(nextCover(collections.map((entry) => entry.cover), activeWorkspaceId));
+  };
+  const anotherCover = () => setDraftCover((current) => (current ? coverAfter(current) : current));
+
   const openAddCollectionFlow = () => {
+    chooseDraftCover();
     setDraftTitle("");
     setModalOpen(true);
   };
@@ -72,6 +84,7 @@ export function useWorkspaceCollectionImportFlow({
     setImportCollectionAssets(assets);
     setImportCollectionDatePreference(datePreference);
     setImportCollectionDraft("");
+    chooseDraftCover();
     setImportCollectionModalOpen(true);
   };
 
@@ -93,7 +106,7 @@ export function useWorkspaceCollectionImportFlow({
     const workspaceIdSnapshot = activeWorkspaceId;
     const title = draftTitle.trim() || buildDefaultCollectionTitle(topLevelCollectionCount);
     const description = draftDescription.trim() || undefined;
-    const collectionId = addCollection(workspaceIdSnapshot, title, null, description);
+    const collectionId = addCollection(workspaceIdSnapshot, title, null, description, draftCover);
     setModalOpen(false);
     // Refused only for a read-only workspace, whose hub offers no New collection.
     if (!collectionId) return;
@@ -117,7 +130,7 @@ export function useWorkspaceCollectionImportFlow({
         draftSnapshot.trim() ||
         buildImportedCollectionTitle(assets, topLevelCollectionCount);
 
-      const collectionId = addCollection(workspaceIdSnapshot, label, null);
+      const collectionId = addCollection(workspaceIdSnapshot, label, null, undefined, draftCover);
       resetImportCollectionModal();
       if (!collectionId) return;
       openCollectionInBrowse(navigation, { collectionId, workspaceId: workspaceIdSnapshot });
@@ -214,6 +227,8 @@ export function useWorkspaceCollectionImportFlow({
     resetImportCollectionModal,
     cancelImportCollectionModal,
     createCollection,
+    draftCover,
+    anotherCover,
     saveImportedCollection,
     defaultCollectionTitle: buildDefaultCollectionTitle(topLevelCollectionCount),
     defaultImportedTitle: buildImportedCollectionTitle(importCollectionAssets, topLevelCollectionCount),

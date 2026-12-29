@@ -90,6 +90,7 @@ export function ActivityResultCard({
         status={isSong ? result.ideaStatus : null}
         durationMs={durationMs}
         canPlay={canPlay}
+        workspaceId={result.workspaceId}
         photoUri={shownPhotoOf(idea)?.thumbUri}
         waveform={playClip ? { peaks: playClip.waveformPeaks ?? null, synthetic: isClipWaveformSynthetic(playClip) } : undefined}
         isActive={isActive}

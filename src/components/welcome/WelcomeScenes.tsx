@@ -68,6 +68,7 @@ export function SketchesScene() {
       <IdeaCard
         stacked
         isSong
+        sketchColor={null}
         canPlay
         durationLabel="3:12"
         onPressLead={noop}

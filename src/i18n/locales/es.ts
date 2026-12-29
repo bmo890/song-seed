@@ -548,7 +548,7 @@ export const es = {
     keep: "Conservar",
     sessionUndone: "Sesión deshecha",
   },
-  ideaPhoto: { addCover: "Añadir portada", cover: "Portada", coverAdded: "Portada añadida", coverRemoved: "Portada quitada", add: "Añadir foto", photo: "Foto", change: "Cambiar", remove: "Quitar", added: "Foto añadida", removed: "Foto quitada", missing: "Falta el archivo de la foto", failed: "No se pudo añadir la foto", failedBody: "Esta imagen no se puede leer. Prueba con otra." },
+  ideaPhoto: { cover: "Portada", another: "Otra", anotherCover: "Otra portada", coverNumber: "Portada {{number}}", yourPhotos: "Tus fotos", add: "Añadir foto", photo: "Foto", change: "Cambiar", remove: "Quitar", added: "Foto añadida", removed: "Foto quitada", missing: "Falta el archivo de la foto", failed: "No se pudo añadir la foto", failedBody: "Esta imagen no se puede leer. Prueba con otra." },
   places: {
     title: "Lugares",
     turnOn: "Activar",

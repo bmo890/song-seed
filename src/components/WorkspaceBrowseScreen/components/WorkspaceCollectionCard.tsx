@@ -6,9 +6,12 @@ import { colors, radii } from "../../../design/tokens";
 import { styles } from "../../../styles";
 import type { CollectionSearchMatchKind } from "../../../domain/libraryNavigation";
 import type { Collection } from "../../../types";
+import { CollectionCover } from "../../common/CollectionCover";
 import { formatLastEdited } from "../../../utils";
 import { UserText, i18n } from "../../../i18n";
 import { useTranslation } from "react-i18next";
+
+const ROW_COVER_SIZE = 44;
 
 type WorkspaceCollectionCardProps = {
   entry: {
@@ -59,7 +62,7 @@ function HighlightedText({ value, query }: { value: string; query: string }) {
 }
 
 /**
- * A collection as a STRUCTURAL row (2026-09-07): folder glyph, name, count, and a
+ * A collection as a STRUCTURAL row (2026-09-07): cover, name, count, and a
  * chevron, grouped in one flat surface. It used to wear the content-card recipe,
  * which made the workspace hub read as another collection page — the container
  * and its contents looked the same. Everything the card carried is still here:
@@ -96,14 +99,14 @@ export function WorkspaceCollectionCard({
       onLongPress={onLongPress}
       delayLongPress={450}
     >
-      {/* Leading glyph: the folder, or the selection dot while selecting */}
+      {/* The cover tells collections apart at a glance (founder, 2026-12-29). While
+          selecting it stays, with the dot before it. */}
       {selectionMode ? (
         <View style={[rowStyles.selectionDot, isSelected ? rowStyles.selectionDotActive : null]}>
           {isSelected ? <Ionicons name="checkmark" size={10} color={colors.onPrimary} /> : null}
         </View>
-      ) : (
-        <Ionicons name="folder-outline" size={19} color={colors.textStrong} />
-      )}
+      ) : null}
+      <CollectionCover collection={collection} size={ROW_COVER_SIZE} />
 
       <View style={rowStyles.copy}>
         <View style={rowStyles.titleRow}>
@@ -152,7 +155,7 @@ const rowStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 12,
+    paddingVertical: 10,
     minHeight: 64,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderMuted,

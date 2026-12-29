@@ -3,6 +3,7 @@ import { Press } from "../../common/Press";
 import { Ionicons } from "@expo/vector-icons";
 import { dirIcon } from "../../../design/directionalIcons";
 import { Collection } from "../../../types";
+import { CollectionCover } from "../../common/CollectionCover";
 import { styles } from "../../../styles";
 import { colors, radii } from "../../../design/tokens";
 import { useTranslation } from "react-i18next";
@@ -57,11 +58,7 @@ export function IdeaListNestedCollectionsSection({
                 onPress={() => onOpenCollection(collection.id)}
                 onLongPress={() => onOpenCollectionActions(collection.id)}
               >
-                <Ionicons
-                  name="folder-outline"
-                  size={14}
-                  color={colors.textSecondary}
-                />
+                <CollectionCover collection={collection} size={28} />
                 <UserText style={nestedCollectionStyles.itemTitle} numberOfLines={1}>
                   {collection.title}
                 </UserText>

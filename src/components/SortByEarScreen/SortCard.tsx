@@ -30,6 +30,8 @@ import { fmtDuration, formatClipCardTime, isIdeaTitleAutoNamed } from "../../uti
 import { getTagLabel } from "../IdeaDetailScreen/songClipControls";
 import { LiveTimeReadout } from "../common/LiveTimeReadout";
 import { IdeaPhotoThumb, useShownPhoto } from "../common/IdeaPhotoThumb";
+import { WorkspaceArt } from "../common/WorkspaceArt";
+import { findWorkspaceOfIdea } from "../../state/librarySelectors";
 import { Press } from "../common/Press";
 import { WaveformStrip } from "../common/WaveformStrip";
 
@@ -104,6 +106,9 @@ export function SortCard({
   const durationMs = getClipPlaybackDurationMs(clip) ?? 0;
   const isSketch = idea.kind === "project";
   const photo = useShownPhoto(shownPhotoOf(idea)?.thumbUri);
+  const workspaceColor = useStore((state) =>
+    isSketch ? findWorkspaceOfIdea(state.workspaces, idea.id)?.color ?? null : null
+  );
 
   const pages = [
     details.notes ? t("sortByEar.notes") : null,
@@ -236,9 +241,16 @@ export function SortCard({
       </Text>
     </>
   );
-  const heading = photo.shown ? (
+  // A sketch always has a picture, a loose clip never does.
+  const heading = isSketch ? (
     <View style={s.heading}>
-      <IdeaPhotoThumb uri={photo.shown} size={CARD_PHOTO_SIZE} onMissing={photo.onMissing} />
+      {photo.shown ? (
+        <IdeaPhotoThumb uri={photo.shown} size={CARD_PHOTO_SIZE} onMissing={photo.onMissing} />
+      ) : (
+        <View style={appStyles.ideaCardQuietArt}>
+          <WorkspaceArt quiet color={workspaceColor} size={CARD_PHOTO_SIZE} />
+        </View>
+      )}
       <View style={s.headingWords}>{words}</View>
     </View>
   ) : (

@@ -9,6 +9,7 @@ import { WaveformStrip } from "./WaveformStrip";
 import { ScrubBar } from "./ScrubBar";
 import { IconButton } from "./IconButton";
 import { IdeaPhotoThumb, useShownPhoto } from "./IdeaPhotoThumb";
+import { WorkspaceArt } from "./WorkspaceArt";
 import { UserText } from "../../i18n";
 import type { InlinePlayerClock } from "../../types";
 
@@ -138,6 +139,9 @@ export type IdeaCardProps = {
     /** The idea's photo, small copy: it sits behind the play glyph, straight and
      *  centred. The full card only; a dense row stays one line of words. */
     photoUri?: string | null;
+    /** A sketch: its workspace's colour (null for the app's own). Without a photo it wears
+     *  the quiet SongNook picture there, so a sketch never looks like a loose clip. */
+    sketchColor?: string | null;
     /** Extra element in the lead column (e.g. stop button when inline active) */
     leadAccessory?: ReactNode;
 
@@ -255,6 +259,7 @@ export function IdeaCard({
     onPressLead,
     onLongPressLead,
     photoUri,
+    sketchColor,
     leadAccessory,
     onPress,
     onLongPress,
@@ -287,6 +292,7 @@ export function IdeaCard({
 }: IdeaCardProps) {
     const { t } = useTranslation();
     const photo = useShownPhoto(photoUri);
+    const hasPicture = photo.shown != null || sketchColor !== undefined;
     // The strip is the inline player only when the caller wired the new props;
     // otherwise (InlineIdeaCard et al.) the legacy slider row still renders.
     const stripIsInlinePlayer = inlineActive && onInlineScrub != null;
@@ -520,7 +526,7 @@ export function IdeaCard({
 
             <View style={styles.ideasListCardRow}>
                 {/* Lead column: bare play/pause glyph + optional accessory */}
-                <View style={[styles.ideaCardLeadCol, photo.shown ? styles.ideaCardLeadColPhoto : null]}>
+                <View style={[styles.ideaCardLeadCol, hasPicture ? styles.ideaCardLeadColPhoto : null]}>
                     <Pressable
                         style={({ pressed }) => [
                             styles.ideasInlinePlayBtn,
@@ -539,13 +545,19 @@ export function IdeaCard({
                         accessibilityLabel={leadA11yLabel}
                         disabled={!canPlay}
                     >
-                        {photo.shown ? (
+                        {hasPicture ? (
                             <View style={styles.ideaCardPhoto}>
-                                <IdeaPhotoThumb
-                                    uri={photo.shown}
-                                    size={CARD_PHOTO_SIZE}
-                                    onMissing={photo.onMissing}
-                                />
+                                {photo.shown ? (
+                                    <IdeaPhotoThumb
+                                        uri={photo.shown}
+                                        size={CARD_PHOTO_SIZE}
+                                        onMissing={photo.onMissing}
+                                    />
+                                ) : (
+                                    <View style={styles.ideaCardQuietArt}>
+                                        <WorkspaceArt quiet color={sketchColor} size={CARD_PHOTO_SIZE} />
+                                    </View>
+                                )}
                                 <View style={styles.ideaCardPhotoDisc}>
                                     <Ionicons
                                         name={leadShowsPause ? "pause" : "play"}

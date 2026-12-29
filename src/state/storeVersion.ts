@@ -18,7 +18,9 @@
  *   17  2026-12-26 a clip not listened to yet (clip.unheard), when an idea was last
  *       placed by hand (idea.placedAt), what lists are grouped by (ideasGroup),
  *       when a sketch became a song (idea.finishedAt), an idea's photo (idea.photo)
- *   18  2026-12-28 where a take was recorded, by name (clip.place)
+ *   18  2026-12-28 where a take was recorded, by name (clip.place); 2026-12-29 a
+ *       collection's built-in cover (collection.cover), folded in before 18 left the
+ *       simulator
  */
 export const STORE_VERSION = 18;
 

@@ -1,5 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
-import { artPhotoForIdea } from "../domain/ideaPhoto";
+import { artUris } from "../design/covers";
+import { artForIdea } from "../domain/ideaPhoto";
 import { isTitleAutoNamed } from "../domain/titleNaming";
 import { findClipInIdea, findIdeaInLibrary, findWorkspaceOfIdea } from "../state/librarySelectors";
 import { useStore } from "../state/useStore";
@@ -26,8 +27,8 @@ export function useNowPlayingLabels() {
         idea.kind === "project"
           ? [idea.title, collectionTitle].filter(Boolean).join(" · ")
           : collectionTitle ?? idea.title;
-      // The art that stands for it while it plays: its photo, else its album's cover.
-      const photo = artPhotoForIdea(idea, workspace.collections);
+      // The art that stands for it while it plays: its photo, else its collection's cover.
+      const photo = artUris(artForIdea(idea, workspace.collections));
       return {
         ideaId: idea.id,
         clipId: clip.id,

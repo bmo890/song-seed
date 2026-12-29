@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><title>SongNook covers</title>
+<!-- The master of the built-in collection covers (assets/covers). Original drawings, no stock.
+     node scripts/covers/render-covers.mjs, then open the address it prints: every cover is drawn
+     here and saved as <name>.jpg (large) and <name>-s.jpg (small). Names are stored on
+     collections (domain/collectionCovers.ts): redraw a cover freely, never rename one. -->
+<body style="background:#222;color:#eee;font:14px sans-serif"><p id="out">drawing</p>
+<script>
+const C={ink:"#20262e",pap:"#f1e6d2",red:"#a63a32",org:"#e0673c",amb:"#f2ae63",sage:"#7fae9b",teal:"#1e8c93",blu:"#1f6690",plm:"#4b2e83",ros:"#d98f86"};
+const {ink,pap,red,org,amb,sage,teal,blu,plm,ros}=C, WARM=[red,org,amb,sage,teal,blu,plm];
+const T=Math.PI*2, rng=s=>()=>((s=(s*16807)%2147483647)-1)/2147483646;
+// Every cover is drawn on a 200 x 200 field.
+const disc=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,T);g.fill()};
+const bg=(g,c)=>{g.fillStyle=c;g.fillRect(0,0,200,200)};
+const ring=(g,x,y,r,w,c,a=0,b=T)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(x,y,r,a,b);g.stroke()};
+const poly=(g,f,n,c,close)=>{g.beginPath();for(let i=0;i<=n;i++){const p=f(i/n);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}if(close){g.closePath();g.fillStyle=c;g.fill()}else{g.strokeStyle=c;g.stroke()}};
+const A=[
+ g=>{bg(g,ink);const bump=t=>.5*Math.sin(5*t+.6)+.32*Math.sin(11*t+2)+.24*Math.sin(17*t);
+  WARM.concat(ink).forEach((c,i)=>poly(g,t=>{const a=t*T,r=80-i*7.6+bump(a)*(5+i*.7);return[100+r*Math.cos(a),100+r*Math.sin(a)]},300,c,1))},
+ g=>{bg(g,pap);[red,org,amb,sage,teal,blu].forEach((c,i)=>disc(g,0,200,190-i*29,c))},
+ g=>{bg(g,amb);[org,red,plm,blu,teal,sage].forEach((c,i)=>{const y=38+i*27;poly(g,t=>t<=.9?[t/.9*200,y+15*Math.sin(t/.9*T*1.25+i*.28)]:(t<.96?[200,210]:[0,210]),200,c,1)})},
+ g=>{bg(g,teal);g.save();g.beginPath();g.arc(100,100,72,0,T);g.clip();bg(g,pap);[0,1,2,3,4,5,6].forEach(i=>{g.fillStyle=i<3?org:red;g.fillRect(0,34+i*21,200,16-i*1.7)});g.restore()},
+ g=>{bg(g,plm);for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=i*50,y=j*50,k=(i*3+j*5+i*j)%4,c=[amb,org,sage,ros][(i+j*2)%4];g.fillStyle=c;g.beginPath();const o=[[x,y,0],[x+50,y,1],[x+50,y+50,2],[x,y+50,3]][k];g.moveTo(o[0],o[1]);g.arc(o[0],o[1],50,o[2]*T/4,(o[2]+1)*T/4);g.fill()}},
+ g=>{bg(g,pap);[[red,82,T/4],[teal,118,-T/4]].forEach(([c,y,a])=>{g.fillStyle=c;g.beginPath();g.arc(100,y,60,a,a+T/2);g.fill()})},
+ g=>{bg(g,ink);[.32,.55,.8,.48,1,.7,.38,.86,.5,.28].forEach((h,i)=>{g.fillStyle=[red,org,org,amb,amb,sage,sage,teal,blu,plm][i];const H=h*148;g.beginPath();g.roundRect(18+i*16.8,100-H/2,11.5,H,6);g.fill()})},
+ g=>{bg(g,org);for(let i=0;i<13;i++)for(let j=0;j<13;j++){const d=Math.hypot(i-6,j-6);disc(g,8+i*15.3,8+j*15.3,1.6+5.6*(.5+.5*Math.cos(d*.95)),pap)}},
+ g=>{bg(g,sage);for(let i=0;i<24;i++)if(i%2){g.fillStyle=pap;g.beginPath();g.moveTo(100,100);g.arc(100,100,220,i*T/24,(i+1)*T/24);g.fill()}disc(g,100,100,44,ink);disc(g,100,100,30,pap);disc(g,100,100,16,red)},
+ g=>{bg(g,red);g.lineWidth=9;g.lineCap="round";poly(g,t=>{const a=t*T*5.2,r=6+t*82;return[100+r*Math.cos(a),100+r*Math.sin(a)]},500,pap)},
+ g=>{bg(g,pap);g.globalCompositeOperation="multiply";disc(g,76,78,52,amb);disc(g,124,78,52,ros);disc(g,100,122,52,sage)},
+ g=>{bg(g,ink);[amb,org,red,plm,blu,teal,sage,pap].forEach((c,i)=>{g.save();g.translate(100,100);g.rotate(i*.17);const s=150-i*18.5;g.fillStyle=c;g.fillRect(-s/2,-s/2,s,s);g.restore()})},
+ g=>{bg(g,blu);for(let j=0;j<8;j++){g.lineWidth=13;g.lineJoin="miter";poly(g,t=>{const n=t*8;return[n*25,12+j*26+(Math.round(n)%2?16:-6)]},8,[amb,pap,org,pap][j%4])}},
+ g=>{bg(g,ros);for(let i=0;i<12;i++){const x=i*18-4;poly(g,t=>{const u=t<.5?t*2:2-t*2,y=u*200,w=11*Math.sin(y/200*T+i*.2)+7*Math.sin(y/47);return[x+w+(t<.5?0:9),y]},200,i%2?red:plm,1)}},
+ g=>{bg(g,ink);[red,org,amb,sage].forEach((c,i)=>{ring(g,91.5,100,78-i*17,13,c,Math.PI,T)});[plm,blu,teal,sage].forEach((c,i)=>{ring(g,108.5,100,78-i*17,13,c,0,Math.PI)})},
+ g=>{bg(g,amb);[[red,30,150],[ink,30,110],[teal,30,70]].forEach(([c],i)=>{const y=62+i*50;g.fillStyle=c;g.beginPath();g.arc(70+i*30,y,46,Math.PI,T);g.fill()})},
+ g=>{bg(g,teal);const r=rng(21);g.lineWidth=11;g.lineCap="round";for(let i=0;i<5;i++)for(let j=0;j<5;j++){const x=i*40,y=j*40,f=r()>.5;[[f?x:x+40,y,f?0:T/4],[f?x+40:x,y+40,f?T/2:T*.75]].forEach(o=>ring(g,o[0],o[1],20,11,pap,o[2],o[2]+T/4))}},
+ g=>{bg(g,plm);g.lineWidth=1.7;for(let i=0;i<=22;i++){const k=i*8;[[amb,[12,12+k],[12+k,188]],[ros,[188,188-k],[188-k,12]]].forEach(([c,a,b])=>{g.strokeStyle=c;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()})}},
+ g=>{bg(g,pap);[[26,104,red],[62,150,org],[98,118,amb],[134,84,teal],[170,134,ink]].forEach(([y,w,c],i)=>{g.fillStyle=c;g.beginPath();g.roundRect(i%2?184-w:16,y-13,w,26,13);g.fill();disc(g,i%2?184-w-20:16+w+20,y,13,c)})},
+ g=>{bg(g,ink);const q=g.createRadialGradient(80,72,8,100,100,76);q.addColorStop(0,amb);q.addColorStop(.45,org);q.addColorStop(1,plm);disc(g,100,100,72,q)},
+ g=>{bg(g,red);g.lineWidth=3.2;for(let k=0;k<4;k++)poly(g,t=>[100+(84-k*7)*Math.sin(3*t*T+.5),100+(84-k*7)*Math.sin(2*t*T)],400,[amb,pap,ros,amb][k])},
+ g=>{bg(g,sage);for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2){const w=(x,y)=>{const u=(x-4)/4,v=(y-4)/4,d=1-.34*(1-Math.min(1,u*u+v*v));return[100+u*100*d*1,100+v*100*d*1]};g.fillStyle=ink;g.beginPath();[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].forEach((p,n)=>{const q=w(...p);n?g.lineTo(...q):g.moveTo(...q)});g.fill()}},
+ g=>{bg(g,pap);g.save();g.translate(100,100);g.rotate(-T/8);[blu,teal,sage,amb,org,red].forEach((c,i)=>{g.fillStyle=c;g.fillRect(-160,-48+i*16,320,16.5)});g.restore();disc(g,100,100,34,pap);disc(g,100,100,22,ink)},
+ g=>{bg(g,blu);[[org,70],[amb,54],[pap,38],[blu,22],[org,9]].forEach(([c,r],i)=>poly(g,t=>{const a=t*T,k=r*(1+.2*Math.sin(3*a+i*.35)+.1*Math.sin(5*a));return[100+k*Math.cos(a),100+k*Math.sin(a)]},240,c,1))}
+];
+const make=(f,seed,wear=1,px=480)=>{const c=document.createElement("canvas");c.width=c.height=px;const g=c.getContext("2d");g.scale(px/200,px/200);g.save();f(g);g.restore();
+ if(wear){const r=rng(seed*977+13);for(let i=0;i<2600;i++){g.fillStyle=r()>.5?"rgba(255,248,235,.09)":"rgba(20,16,14,.08)";g.fillRect(r()*200,r()*200,.9,.9)}
+  g.fillStyle="rgba(248,240,226,.42)";for(let i=0;i<46;i++){const e=r(),x=e<.4?r()*9:e<.8?200-r()*9:r()*200;g.fillRect(x,r()*200,.3+r()*1.1,.3+r()*(e<.8?5:1))}}
+ return c.toDataURL("image/jpeg",.88)};
+
+const NAMES=['bloom', 'arcs', 'waves', 'lines', 'quilt', 'halves', 'levels', 'dots', 'rays', 'spiral', 'trio', 'turn', 'zigzag', 'sway', 'swirl', 'steps', 'pipes', 'strings', 'pills', 'glow', 'knot', 'warp', 'stripe', 'pebble'];
+(async()=>{
+  let n=0;
+  for(const [i,name] of NAMES.entries())for(const [suffix,px] of [["",900],["-s",200]]){
+    const url=make(A[i],i+1,1,px);
+    const im=new Image();im.src=url;im.width=120;document.body.append(im);
+    await fetch("/save/"+name+suffix+".jpg",{method:"POST",body:await (await fetch(url)).blob()});n++;
+  }
+  document.getElementById("out").textContent="saved "+n;
+  await fetch("/done",{method:"POST"});
+})();
+</script>

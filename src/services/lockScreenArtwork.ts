@@ -4,7 +4,9 @@ import { colors } from "../design/tokens";
 import { useStore } from "../state/useStore";
 import type { IdeaPhoto } from "../types";
 import { writePhotoSquare } from "./ideaPhotos";
-import { artPhotoForIdea } from "../domain/ideaPhoto";
+import { artForIdea } from "../domain/ideaPhoto";
+import { COVER_FILES } from "../design/covers";
+import { coverNameOf, type CollectionCoverName } from "../domain/collectionCovers";
 import {
   WORKSPACE_ART_LEAVES,
   WORKSPACE_ART_MARK_BOX,
@@ -151,12 +153,35 @@ function photoArtwork(photo: IdeaPhoto): string {
   return photo.thumbUri;
 }
 
+// A built-in cover is bundled with the app; the card needs it as a file of its own.
+const coverArtworkUrls = new Map<CollectionCoverName, string>();
+
+function coverArtwork(name: CollectionCoverName): string | undefined {
+  const ready = coverArtworkUrls.get(name);
+  if (ready || rendering.has(name)) return ready;
+  rendering.add(name);
+  void (async () => {
+    try {
+      const asset = Asset.fromModule(COVER_FILES[name].large);
+      if (!asset.localUri) await asset.downloadAsync();
+      const url = asset.localUri ?? asset.uri;
+      if (url) coverArtworkUrls.set(name, url);
+    } catch {
+      // Decorative: the workspace's artwork stands in.
+    } finally {
+      rendering.delete(name);
+    }
+  })();
+  return undefined;
+}
+
 /** Draw (or find) the artwork of every workspace, so the first play already has it. */
 function warmWorkspaceArtwork(): void {
   try {
     for (const workspace of useStore.getState().workspaces ?? []) {
       const color = artworkColorForWorkspace(workspace.color);
       if (color) ensureArtwork(color);
+      for (const collection of workspace.collections) if (!collection.photo) coverArtwork(coverNameOf(collection));
     }
   } catch {
     // The store is not ready yet; the next play warms it.
@@ -164,8 +189,8 @@ function warmWorkspaceArtwork(): void {
 }
 
 /**
- * The artwork for the card: the idea's photo, else its collection's cover (or the nearest
- * one up its parents, domain/ideaPhoto artPhotoForIdea), else its workspace colour when it has one and its
+ * The artwork for the card: the idea's photo, else its collection's cover, the person's
+ * own or the built-in one (domain/ideaPhoto artForIdea), else its workspace colour when it has one and its
  * file is ready, else the bundled artwork. Best-effort: undefined until the
  * prefetch (kicked off here or earlier) resolves.
  */
@@ -177,8 +202,10 @@ export function getLockScreenArtworkUrl(ideaId?: string | null): string | undefi
         .getState()
         .workspaces.find((candidate) => candidate.ideas.some((idea) => idea.id === ideaId));
       const idea = workspace?.ideas.find((candidate) => candidate.id === ideaId);
-      const photo = idea && workspace ? artPhotoForIdea(idea, workspace.collections) : undefined;
-      if (photo) return photoArtwork(photo);
+      const art = idea && workspace ? artForIdea(idea, workspace.collections) : undefined;
+      if (art?.photo) return photoArtwork(art.photo);
+      const cover = art ? coverArtwork(art.builtIn) : undefined;
+      if (cover) return cover;
       const color = artworkColorForWorkspace(workspace?.color);
       if (color) {
         const rendered = renderedByColor.get(color);

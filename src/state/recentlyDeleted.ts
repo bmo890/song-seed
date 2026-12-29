@@ -1,3 +1,4 @@
+import { nextCover } from "../domain/collectionCovers";
 import type {
     ActivityEvent,
     ClipVersion,
@@ -363,6 +364,7 @@ function topCollectionFor(draft: Draft, workspace: Workspace, options: RestoreOp
         createdAt: now,
         updatedAt: now,
         ideasListState: { hiddenIdeaIds: [], hiddenDays: [] },
+        cover: nextCover(workspace.collections.map((entry) => entry.cover), workspace.id),
     };
     const next = { ...workspace, collections: [...workspace.collections, made] };
     replaceWorkspace(draft, next);

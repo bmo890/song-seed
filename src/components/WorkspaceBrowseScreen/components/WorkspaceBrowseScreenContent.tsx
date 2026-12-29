@@ -429,6 +429,8 @@ function WorkspaceBrowseInner() {
       <QuickNameModal
         visible={importFlow.modalOpen}
         title={t("workspaceBrowse.newCollectionTitle")}
+        cover={importFlow.draftCover}
+        onAnotherCover={importFlow.anotherCover}
         draftValue={importFlow.draftTitle}
         placeholderValue={importFlow.defaultCollectionTitle}
         onChangeDraft={importFlow.setDraftTitle}
@@ -447,6 +449,8 @@ function WorkspaceBrowseInner() {
       <QuickNameModal
         visible={importFlow.importCollectionModalOpen}
         title={t("workspaceBrowse.newCollectionFromImport")}
+        cover={importFlow.draftCover}
+        onAnotherCover={importFlow.anotherCover}
         draftValue={importFlow.importCollectionDraft}
         placeholderValue={importFlow.defaultImportedTitle}
         onChangeDraft={importFlow.setImportCollectionDraft}

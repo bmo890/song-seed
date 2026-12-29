@@ -27,6 +27,8 @@ export type InlineIdeaCardProps = {
   canPlay: boolean;
   /** The idea's photo, small copy (IdeaCard `photoUri`). */
   photoUri?: string | null;
+  /** Where the idea lives: a sketch without a photo wears its colour. */
+  workspaceId: string | null | undefined;
   /** Draws the collection card's waveform, which becomes the player while it sounds.
    *  `peaks` null holds its place while they are pending; omit for no strip. */
   waveform?: { peaks: number[] | null; synthetic?: boolean };
@@ -64,6 +66,7 @@ export function InlineIdeaCard({
   durationMs,
   canPlay,
   photoUri,
+  workspaceId,
   waveform,
   isActive,
   isPlaying,
@@ -81,6 +84,9 @@ export function InlineIdeaCard({
   const { t } = useTranslation();
   const durationLabel = durationMs > 0 ? fmtCardDuration(durationMs) : "--:--";
   const { clock } = useMiniPlayerContext();
+  const workspaceColor = useStore((s) =>
+    isProject ? s.workspaces.find((workspace) => workspace.id === workspaceId)?.color ?? null : null
+  );
   const stripPlays = !!waveform && isActive;
   // Only the sounding card follows the player, and only by the second it shows.
   const elapsedSeconds = useStore((s) => (stripPlays ? Math.floor(s.inlinePositionMs / 1000) : 0));
@@ -109,6 +115,7 @@ export function InlineIdeaCard({
       stacked={isProject}
       canPlay={canPlay}
       photoUri={photoUri}
+      sketchColor={isProject ? workspaceColor : undefined}
       isInlinePlaying={isPlaying}
       inlineActive={isActive}
       durationLabel={durationLabel}

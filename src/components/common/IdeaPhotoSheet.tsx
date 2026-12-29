@@ -4,11 +4,15 @@ import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
+import { IdeaPhotoThumb } from "./IdeaPhotoThumb";
+import { Press } from "./Press";
+import { coverUris } from "../../design/covers";
+import { COLLECTION_COVERS, coverNameOf } from "../../domain/collectionCovers";
 import { useProLocked } from "./ProMark";
 import { colors, radii, spacing, text as textTokens } from "../../design/tokens";
 import { durations } from "../../design/motion";
 import { UserText } from "../../i18n";
-import { canWearPhoto, choosePhoto, mayChangePhoto, removePhoto } from "../../services/ideaPhotoActions";
+import { canWearPhoto, chooseCover, choosePhoto, mayChangePhoto, removePhoto } from "../../services/ideaPhotoActions";
 import { findIdeaInLibrary, findWorkspaceOfIdea } from "../../state/librarySelectors";
 import { useIdeaPhotoStore, type PhotoTarget } from "../../state/useIdeaPhotoStore";
 import { locateCollection } from "../../domain/itemLocator";
@@ -35,6 +39,7 @@ function usePhotoHolder(target: PhotoTarget) {
           title: idea?.title ?? "",
           autoNamed: !!idea && isIdeaTitleAutoNamed(idea),
           photo: idea?.photo,
+          cover: undefined,
           workspace: findWorkspaceOfIdea(s.workspaces, target.id),
         };
       }
@@ -43,17 +48,24 @@ function usePhotoHolder(target: PhotoTarget) {
         title: found?.collection.title ?? "",
         autoNamed: false,
         photo: found?.collection.photo,
+        cover: found ? coverNameOf(found.collection) : undefined,
         workspace: found?.workspace ?? null,
       };
     })
   );
 }
 
-/** An idea's photo or a collection's cover, whole, with the two things to do to it. In
- *  a parcel or an archive it can only be looked at. */
+/** An idea's photo or a collection's cover, whole, with what can be done to it. A
+ *  collection always has one: beneath it are the built-in covers and the way to your own
+ *  photos. In a parcel or an archive it can only be looked at. */
 function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
   const { t } = useTranslation();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  // Every cover at once, nothing to scroll.
+  const coverSize = Math.min(
+    56,
+    Math.floor((width - SHEET_SIDES - spacing.xs * (COVERS_PER_ROW - 1)) / COVERS_PER_ROW) - COVER_FRAME * 2
+  );
   const close = useIdeaPhotoStore((s) => s.close);
   const holder = usePhotoHolder(target);
   const readOnly = !holder.workspace || isReadOnlyWorkspace(holder.workspace);
@@ -65,6 +77,11 @@ function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
   // Held while the sheet leaves, so Remove doesn't empty it on the way out.
   const [photo, setPhoto] = useState(holder.photo);
   if (holder.photo && holder.photo !== photo) setPhoto(holder.photo);
+  const cover = holder.cover;
+  const picksCover = cover != null && !readOnly;
+  const stageHeight = Math.round(height * (picksCover ? 0.3 : 0.5));
+  const ownPhoto = photo && photo.uri !== missing ? photo.uri : null;
+  const shown = ownPhoto ?? (cover ? coverUris(cover).uri : null);
   const photoLabel = t(target.kind === "idea" ? "ideaPhoto.photo" : "ideaPhoto.cover");
 
   // The host unmounts once the sheet is off the screen.
@@ -80,13 +97,13 @@ function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
         <UserText value={holder.title} style={holder.autoNamed ? s.titleAuto : s.title} numberOfLines={1}>
           {holder.title}
         </UserText>
-        <View style={[s.stage, { height: Math.round(height * 0.5) }]}>
-          {photo && photo.uri !== missing ? (
+        <View style={[s.stage, { height: stageHeight }, ownPhoto || !cover ? null : [s.stageSquare, { width: stageHeight }]]}>
+          {shown ? (
             <Image
-              source={{ uri: photo.uri }}
+              source={{ uri: shown }}
               style={s.photo}
               resizeMode="contain"
-              onError={() => setMissing(photo.uri)}
+              onError={() => setMissing(ownPhoto)}
               accessible
               accessibilityRole="image"
               accessibilityLabel={photoLabel}
@@ -96,8 +113,35 @@ function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
             <Text style={s.missing}>{t("ideaPhoto.missing")}</Text>
           )}
         </View>
+        {picksCover ? (
+          <View style={s.covers}>
+            {COLLECTION_COVERS.map((name, index) => {
+              const chosen = !holder.photo && name === cover;
+              return (
+                // haptics.ts: tap → a control acted (a cover chosen).
+                <Press
+                  key={name}
+                  style={[s.cover, { width: coverSize + COVER_FRAME * 2 }, chosen ? s.coverChosen : null]}
+                  disabled={busy}
+                  onPress={() => {
+                    // Over one's own photo: the sheet leaves, so the toast's Undo is in reach.
+                    if (holder.photo) setVisible(false);
+                    chooseCover(target.id, name);
+                  }}
+                  accessibilityRole="imagebutton"
+                  accessibilityState={{ selected: chosen }}
+                  accessibilityLabel={t("ideaPhoto.coverNumber", { number: index + 1 })}
+                  testID={`cover-${name}`}
+                >
+                  <IdeaPhotoThumb uri={coverUris(name).thumbUri} size={coverSize} />
+                </Press>
+              );
+            })}
+          </View>
+        ) : null}
         {readOnly ? null : (
           <View style={s.keys}>
+            {holder.photo || !cover ? (
             <Button
               variant="destructive-soft"
               label={t("ideaPhoto.remove")}
@@ -108,10 +152,11 @@ function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
                 removePhoto(target);
               }}
             />
+            ) : null}
             {canChange ? (
             <Button
               variant="secondary"
-              label={t("ideaPhoto.change")}
+              label={t(cover ? "ideaPhoto.yourPhotos" : "ideaPhoto.change")}
               pro={changeIsPro}
               style={s.key}
               disabled={busy}
@@ -132,7 +177,31 @@ function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
   );
 }
 
+const COVERS_PER_ROW = 6;
+const COVER_RING = 2;
+/** The ring and the paper between it and the cover, so it shows on any colour. */
+const COVER_FRAME = COVER_RING + 2;
+/** The sheet's own padding, both sides (styles.bottomSheetCard). */
+const SHEET_SIDES = 32;
+
 const s = StyleSheet.create({
+  covers: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    rowGap: spacing.xs,
+    columnGap: spacing.xs,
+  },
+  cover: {
+    alignItems: "center",
+    borderRadius: radii.xl,
+    borderWidth: COVER_RING,
+    padding: COVER_FRAME - COVER_RING,
+    borderColor: "transparent",
+  },
+  coverChosen: {
+    borderColor: colors.primary,
+  },
   content: {
     gap: spacing.md,
   },
@@ -152,6 +221,11 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surfaceContainer,
+  },
+  // A built-in cover is a square: no paper beside it.
+  stageSquare: {
+    alignSelf: "center",
+    maxWidth: "100%",
   },
   photo: {
     width: "100%",

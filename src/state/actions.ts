@@ -1,3 +1,4 @@
+import { nextCover } from "../domain/collectionCovers";
 import * as FileSystem from "expo-file-system/legacy";
 import { recoverStrandedDraftIdeas, revertDraftToClipIdea } from "../domain/draftRecovery";
 import {
@@ -1093,6 +1094,7 @@ async function recoverOrphanedAudioHoldingSlot(
                     createdAt: now,
                     updatedAt: now,
                     ideasListState: { hiddenIdeaIds: [], hiddenDays: [] },
+                    cover: nextCover(activeWs.collections.map((entry) => entry.cover), activeWs.id),
                 };
                 useStore.setState((store) => ({
                     workspaces: store.workspaces.map((ws) =>
