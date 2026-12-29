@@ -12,6 +12,7 @@ import { useSparkPrefsStore } from "../state/useSparkPrefsStore";
 import { useRevisitStore } from "../state/useRevisitStore";
 import { useSentLinksStore } from "../state/useSentLinksStore";
 import { useShelfStore } from "../state/useShelfStore";
+import { useTableStore } from "../state/useTableStore";
 import { useStepUpPresetsStore } from "../state/useStepUpPresetsStore";
 
 /**
@@ -57,6 +58,8 @@ const SATELLITE_STORES = {
     sparkPrefs: useSparkPrefsStore,
     // Which face the player sheet opens in (2026-12-29).
     playerViewPrefs: usePlayerViewPrefsStore,
+    // The Table's piles, their labels, and where things lie on it (2026-12-29).
+    table: useTableStore,
 } as const satisfies Record<string, SatellitePersistStore>;
 
 export type SatelliteStoreKey = keyof typeof SATELLITE_STORES;
@@ -192,6 +195,12 @@ export function mergeSatelliteState(
                 ...current,
                 excludedWorkspaceIds: unionStrings(current.excludedWorkspaceIds, restored.excludedWorkspaceIds),
                 excludedCollectionIds: unionStrings(current.excludedCollectionIds, restored.excludedCollectionIds),
+            };
+        case "table":
+            return {
+                ...current,
+                piles: unionRecords(current.piles, restored.piles),
+                memories: unionRecords(current.memories, restored.memories),
             };
         case "sentLinks":
             return {

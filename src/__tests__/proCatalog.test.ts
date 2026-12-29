@@ -27,6 +27,7 @@ import {
 const EVERY_KEY: ProFeature[] = [
     "workspaces",
     "sort-by-ear",
+    "table",
     "idea-photo",
     "how-you-write",
     "places",

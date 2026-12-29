@@ -66,6 +66,7 @@ import { SongbookReaderScreen } from "./src/components/SongbookReaderScreen";
 import { SetlistSongScreen } from "./src/components/SetlistSongScreen";
 import { RecentlyDeletedScreen } from "./src/components/RecentlyDeletedScreen";
 import { SortByEarScreen } from "./src/components/SortByEarScreen";
+import { TableScreen } from "./src/components/TableScreen";
 import { ReceivedScreen } from "./src/components/ReceivedScreen";
 import { TransferReceiveScreen } from "./src/components/TransferReceiveScreen";
 import { ActivityScreen } from "./src/components/ActivityScreen";
@@ -1292,6 +1293,8 @@ function AppContent() {
           {/* Every idea in one workspace, whichever collection it lives in. */}
           <Stack.Screen name="AllIdeas" component={IdeaListScreen} />
           <Stack.Screen name="SortByEar" component={SortByEarScreen} />
+          {/* A finger from the edge moves the paper; back is its key. */}
+          <Stack.Screen name="Table" component={TableScreen} options={{ gestureEnabled: false }} />
           <Stack.Screen name="HowYouWrite" component={HowYouWriteScreen} />
           <Stack.Screen name="Places" component={PlacesScreen} />
           <Stack.Screen name="PlaceIdeas" component={PlaceIdeasScreen} />

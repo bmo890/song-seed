@@ -445,3 +445,7 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
 - 2026-12-29 — **Every collection has a cover, free** (founder: "with minimal friction"; "yes
   to covers for existing collections"). 24 built-in covers, our own drawings, so nothing to
   license; new and existing collections get one, never over a person's own photo.
+- 2026-12-29 — **The Table is built into the app, Pro** (founder: "Build it"; Pro since the
+  "Finding your ideas" picks). Every idea laid out to sort by sight. Moving, making sketches
+  and collections there are ordinary library changes and stay after Pro ends; only opening
+  the page is gated. Called "Table sort" in the app (founder, same day). Named in the Pro page's closing line, five languages.

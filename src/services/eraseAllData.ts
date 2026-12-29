@@ -9,6 +9,7 @@ import { useMagpiePrefsStore } from "../state/useMagpiePrefsStore";
 import { useRevisitStore } from "../state/useRevisitStore";
 import { useSentLinksStore } from "../state/useSentLinksStore";
 import { useShelfStore } from "../state/useShelfStore";
+import { useTableStore } from "../state/useTableStore";
 import { useStepUpPresetsStore } from "../state/useStepUpPresetsStore";
 import { clearPersistBlockedSignal, setPersistBlocked } from "../state/persistRuntime";
 import { deleteDatabaseFiles } from "../state/db/database";
@@ -75,6 +76,7 @@ const SATELLITE_STORES = () => [
     useSentLinksStore,
     useShelfStore,
     useStepUpPresetsStore,
+    useTableStore,
 ];
 
 async function attempt(

@@ -118,6 +118,12 @@ The hard rules below are non-negotiable.
   everything dragging does; Shelf and Let go are never drag targets. Undo instead of a
   question; a toast there sits above the piles. "Unsorted" is not a place: an idea is
   "still where it landed" until someone places it (`placedAt`).
+- The Table (founder, 2026-12-29, Pro, `components/TableScreen`): sorting by sight. The
+  library always wins; the Table itself only remembers where loose cards lie and what is
+  piled (piles show nowhere else). Collections lie open in columns and are never dragged, so
+  folding can never scatter anything. One finger looks around, a hold picks up. The place
+  title is never cut short (a second line, then smaller type); undo and redo sit at the
+  foot, by the thumb.
 - Activity (2026-12-28): one grid, no calendar view. Empty days are points; four fixed
   shades by ideas a day, never relative to the busiest. An import never counts on the day
   it arrived; one that kept its original date counts there. Cards say "Recorded", not "Created".

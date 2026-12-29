@@ -9,8 +9,6 @@ import { PickerFooter } from "../../common/PickerFooter";
 import { useLibraryCollectorHandlers } from "../../../hooks/useLibraryCollectorHandlers";
 import { useCollectionScreen } from "../provider/CollectionScreenProvider";
 import { appActions } from "../../../state/actions";
-import { createEmptyProjectLyrics } from "../../../state/dataSlice";
-import { relocateActivityEvents, relocatePlaylists } from "../../../state/relocationMetadata";
 import { buildRuntimeCleanupPatch } from "../../../state/runtimeCleanup";
 import { captureDeletedIdeas } from "../../../state/recentlyDeleted";
 import { restoreRecentlyDeleted } from "../../../state/recentlyDeletedActions";
@@ -19,28 +17,13 @@ import { collectManagedIdeaAudioUris } from "../../../services/managedMedia";
 import { trashFilesNoLongerUsed } from "../../../state/mediaCleanup";
 import { authorizeIntentionalEmptyStateWrite } from "../../../services/stateIntegrity";
 import { buildDefaultIdeaTitle, ensureUniqueIdeaTitle, getBaseClipTitle } from "../../../utils";
-import type { ActivityEvent, IdeasListState, Playlist, Setlist, SongIdea, Songbook, Workspace } from "../../../types";
+import type { IdeasListState, SongIdea, Workspace } from "../../../types";
 import { useStore } from "../../../state/useStore";
+import { gatherIntoSketch, undoGather } from "../../../services/gatherSketch";
 import { playCollectionQueue } from "../../../state/playerView";
 import { normalizeHiddenDays } from "../../../domain/hiddenDayGroups";
 import { buildPlayableQueueFromIdeas } from "../../../domain/clipPresentation";
 import { haptic } from "../../../design/haptics";
-import { undoMadeSketch, type MadeSketch } from "../../../domain/undoPatch";
-import { photoAfterGathering } from "../../../domain/ideaPhoto";
-import { collectManagedIdeaPhotoUris, restoreFilesFromTrash } from "../../../services/managedMedia";
-
-type CollectionUndoSnapshot = {
-  workspaceId: string;
-  collections: Workspace["collections"];
-  ideas: SongIdea[];
-  activityEvents: ActivityEvent[];
-  playlists: Playlist[];
-  // A delete prunes the ideas' songbook and setlist entries (runtimeCleanup); undo
-  // must put them back where they stood.
-  songbooks: Songbook[];
-  setlists: Setlist[];
-};
-
 
 function normalizeIdeasListState(
   ideasListState: IdeasListState | undefined,
@@ -66,19 +49,6 @@ function normalizeCollectionVisibility(workspace: Workspace): Workspace {
         ideasListState: normalizeIdeasListState(collection.ideasListState, collectionIdeas),
       };
     }),
-  };
-}
-
-function buildCollectionUndoSnapshot(workspace: Workspace): CollectionUndoSnapshot {
-  const state = useStore.getState();
-  return {
-    workspaceId: workspace.id,
-    collections: workspace.collections,
-    ideas: workspace.ideas,
-    activityEvents: state.activityEvents,
-    playlists: state.playlists,
-    songbooks: state.songbooks,
-    setlists: state.setlists,
   };
 }
 
@@ -299,108 +269,24 @@ export function CollectionFloatingActions() {
     // land where its clips and collection are, not in the active workspace.
     const activeWorkspace = state.workspaces.find((workspace) => workspace.id === screen.activeWorkspaceId);
     if (!activeWorkspace) return;
-    const previousSnapshot = buildCollectionUndoSnapshot(activeWorkspace);
     const projectId = `idea-${Date.now()}`;
     const convertingIds = new Set(targetClips.map((idea) => idea.id));
     const generatedTitle = ensureUniqueIdeaTitle(
       getBaseClipTitle(targetClips[0].title) || buildDefaultIdeaTitle(),
       screen.ideas.filter((idea) => !convertingIds.has(idea.id)).map((idea) => idea.title)
     );
-    // The clips arrive as SEPARATE takes, newest first, the newest primary —
-    // never threaded on their own (founder, 2026-10-04: a sketch may gather a
-    // chorus's versions AND a verse AND a C part; which ones become one thread is
-    // the writer's call, made inside the sketch: select → Thread… → Combine).
-    const allClips = targetClips
-      .flatMap((idea) => idea.clips)
-      .sort((a, b) => b.createdAt - a.createdAt)
-      .map((clip, index) => ({ ...clip, isPrimary: index === 0 }));
-    const now = Date.now();
-
-    const mergedProject: SongIdea = {
-      id: projectId,
-      title: generatedTitle,
-      notes: "",
-      status: "seed",
-      completionPct: 0,
-      kind: "project",
-      collectionId,
-      // Placed by hand once any of its clips was.
-      placedAt: targetClips.find((idea) => idea.placedAt)?.placedAt,
-      clips: allClips,
-      photo: photoAfterGathering(undefined, targetClips),
-      lyrics: createEmptyProjectLyrics(),
-      createdAt: now,
-      lastActivityAt: now,
-      isDraft: true,
-    };
-
-    const selectedClipIds = targetClips.map((idea) => idea.id);
-    const activeInlineIdeaId = state.inlineTarget?.ideaId;
-    const activePlayerIdeaId = state.playerTarget?.ideaId;
-    if (activeInlineIdeaId && selectedClipIds.includes(activeInlineIdeaId)) {
-      useStore.getState().requestInlineStop();
-    }
-    if (activePlayerIdeaId && selectedClipIds.includes(activePlayerIdeaId)) {
-      useStore.getState().requestPlayerClose();
-      useStore.getState().clearPlayerQueue();
-    }
-    const ideaRelocations = targetClips.map((idea) => ({
-      ideaId: idea.id,
-      workspaceId: activeWorkspace.id,
-      collectionId,
-      ideaKind: "song" as const,
-      ideaTitle: generatedTitle,
-    }));
-    const clipRelocations = allClips.map((clip) => ({
-      clipId: clip.id,
-      ideaId: projectId,
-      workspaceId: activeWorkspace.id,
-      collectionId,
-      ideaKind: "song" as const,
-      ideaTitle: generatedTitle,
-    }));
-
-    // Folding N clips into one sketch drops N − 1 ideas while every take stays: on a
-    // small library that reads as a large loss to the persist guard, which would lock
-    // saving for the session (2026-10-23). It is a deliberate gather — authorize it.
-    authorizeIntentionalEmptyStateWrite(6);
-    useStore.setState((storeState) => ({
-      workspaces: storeState.workspaces.map((workspace) =>
-        workspace.id !== activeWorkspace.id
-          ? workspace
-          : normalizeCollectionVisibility({
-              ...workspace,
-              ideas: [
-                mergedProject,
-                ...workspace.ideas.filter((idea) => !selectedClipIds.includes(idea.id)),
-              ],
-            })
-      ),
-      activityEvents: relocateActivityEvents(storeState.activityEvents, {
-        ideas: ideaRelocations,
-        clips: clipRelocations,
-      }),
-      playlists: relocatePlaylists(storeState.playlists, {
-        ideas: ideaRelocations,
-        clips: clipRelocations,
-      }),
-    }));
-    // One sketch, one photo: the others' files follow their cards.
-    trashFilesNoLongerUsed(targetClips.flatMap(collectManagedIdeaPhotoUris), "clips made a sketch");
     useStore.getState().cancelListSelection();
-    // Undo takes back the gather only: whatever reached the workspace in the window (an
-    // import's clips, a take recorded into the new sketch) stays (audit 04-M6).
-    const made: MadeSketch = {
+    const made = gatherIntoSketch({
       workspaceId: activeWorkspace.id,
-      sketch: mergedProject,
-      gatheredIdeas: previousSnapshot.ideas.filter((idea) => convertingIds.has(idea.id)),
-      collections: previousSnapshot.collections,
-      activityEvents: previousSnapshot.activityEvents,
-      playlists: previousSnapshot.playlists,
-    };
+      collectionId,
+      clipIdeas: targetClips,
+      sketchId: projectId,
+      title: generatedTitle,
+      isDraft: true,
+    });
+    if (!made) return;
     selection.showUndo(t("collection.madeSketchUndo", { title: generatedTitle }), () => {
-      useStore.setState((live) => undoMadeSketch(live, made));
-      void restoreFilesFromTrash(made.gatheredIdeas.flatMap(collectManagedIdeaPhotoUris));
+      undoGather(made);
     });
     store.setSelectedIdeaId(projectId);
     screen.navigateRoot("IdeaDetail", { ideaId: projectId });

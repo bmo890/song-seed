@@ -10,7 +10,7 @@ import { useStore } from "../state/useStore";
 import type { SongIdea } from "../types";
 
 /**
- * What Sort by ear does to the library, one idea at a time. Each returns how to take
+ * What Sort by ear and the Table do to the library, one idea at a time. Each returns how to take
  * exactly that back (undo reverses only what its action did, `domain/undoPatch`), or
  * null when there was nothing to do.
  */
@@ -38,8 +38,9 @@ function markHeard(idea: SongIdea) {
   for (const clip of idea.clips) if (clip.unheard) useStore.getState().markClipHeard(idea.id, clip.id);
 }
 
-/** Into a collection, in this workspace or another. Its own collection means "it stays". */
-export function fileIdea(ideaId: string, workspaceId: string, collectionId: string): Revert | null {
+/** Into a collection, in this workspace or another. Its own collection means "it stays".
+ *  `heard` false: moved by sight, with others, so it may still be waiting to be heard. */
+export function fileIdea(ideaId: string, workspaceId: string, collectionId: string, heard = true): Revert | null {
   const found = locate(ideaId);
   if (!found) return null;
   const { workspace, idea: before } = found;
@@ -47,11 +48,30 @@ export function fileIdea(ideaId: string, workspaceId: string, collectionId: stri
   if (stays) useStore.getState().markIdeasPlaced([ideaId]);
   else appActions.relocateIdeaToCollection(ideaId, workspace.id, workspaceId, collectionId);
   if (locate(ideaId)?.idea.collectionId !== collectionId) return null;
-  markHeard(before);
+  if (heard) markHeard(before);
   return () => {
     const now = locate(ideaId);
     if (!now) return;
     if (!stays) appActions.relocateIdeaToCollection(ideaId, now.workspace.id, workspace.id, before.collectionId);
+    rewrite(ideaId, (idea) => withPlacementOf(idea, before));
+  };
+}
+
+/** Back to where new work lands, as if nobody had placed it (the Table's "Take out"). */
+export function loosenIdea(ideaId: string, landingId: string): Revert | null {
+  const found = locate(ideaId);
+  if (!found) return null;
+  const { workspace, idea: before } = found;
+  if (!before.placedAt && before.collectionId === landingId) return null;
+  if (before.collectionId !== landingId) appActions.relocateIdeaToCollection(ideaId, workspace.id, workspace.id, landingId);
+  rewrite(ideaId, ({ placedAt: _placedAt, ...idea }) => idea);
+  if (locate(ideaId)?.idea.collectionId !== landingId) return null;
+  return () => {
+    const now = locate(ideaId);
+    if (!now) return;
+    if (now.idea.collectionId !== before.collectionId) {
+      appActions.relocateIdeaToCollection(ideaId, now.workspace.id, workspace.id, before.collectionId);
+    }
     rewrite(ideaId, (idea) => withPlacementOf(idea, before));
   };
 }

@@ -33,7 +33,9 @@ import { useWorkspaceCollectionsModel } from "../hooks/useWorkspaceCollectionsMo
 import { useWorkspaceCollectionSelection } from "../hooks/useWorkspaceCollectionSelection";
 import { useWorkspaceCollectionImportFlow } from "../hooks/useWorkspaceCollectionImportFlow";
 import { InkLink } from "../../common/InkLink";
-import { openAllIdeas } from "../../../navigation";
+import { openAllIdeas, openTable } from "../../../navigation";
+import { ensurePro } from "../../common/proUpsell";
+import { useProLocked } from "../../common/ProMark";
 import { WorkspaceCollectionList } from "./WorkspaceCollectionList";
 import { WorkspaceAvatar } from "../../common/WorkspaceAvatar";
 import { styles } from "../../../styles";
@@ -99,6 +101,7 @@ function WorkspaceBrowseInner() {
     deleteCollection: collectionsModel.deleteCollection,
   });
 
+  const tableIsPro = useProLocked("table");
   const showAllIdeasLink =
     ideaCount > 0 &&
     (collectionsModel.activeWorkspace?.collections.length ?? 0) > 1 &&
@@ -293,6 +296,17 @@ function WorkspaceBrowseInner() {
                 label={t("allIdeas.viewAll", { count: ideaCount })}
                 onPress={() => openAllIdeas(navigation, collectionsModel.activeWorkspace!.id)}
               />
+              {hubReadOnly ? null : (
+                <InkLink
+                  testID="workspace-table"
+                  label={t("table.layOut")}
+                  pro={tableIsPro}
+                  onPress={() => {
+                    if (!ensurePro("table")) return;
+                    openTable(navigation, { kind: "workspace", id: collectionsModel.activeWorkspace!.id });
+                  }}
+                />
+              )}
             </View>
           ) : null}
         </ReAnimated.ScrollView>
@@ -622,6 +636,7 @@ const browseStyles = StyleSheet.create({
   // ── Section row ───────────────────────────────────────────────────────────
   allIdeas: {
     alignItems: "flex-start",
+    gap: spacing.md,
     marginTop: spacing.lg,
   },
   sectionRow: {

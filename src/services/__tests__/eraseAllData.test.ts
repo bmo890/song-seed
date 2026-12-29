@@ -40,6 +40,7 @@ jest.mock("../../state/useRevisitStore", () => ({ useRevisitStore: fakeStore() }
 jest.mock("../../state/useSentLinksStore", () => ({ useSentLinksStore: fakeStore() }));
 jest.mock("../../state/useShelfStore", () => ({ useShelfStore: fakeStore() }));
 jest.mock("../../state/useStepUpPresetsStore", () => ({ useStepUpPresetsStore: fakeStore() }));
+jest.mock("../../state/useTableStore", () => ({ useTableStore: fakeStore() }));
 jest.mock("../../state/persistRuntime", () => ({
     setPersistBlocked: (...args: unknown[]) => mockSetPersistBlocked(...args),
     clearPersistBlockedSignal: jest.fn(),
@@ -66,7 +67,7 @@ describe("eraseAllAppData", () => {
         expect(mockStopManifestSync).toHaveBeenCalled();
         expect(mockSetPersistBlocked).toHaveBeenCalledWith(true);
         expect(mockRemoveItem).toHaveBeenCalledWith("songnook-store");
-        expect(mockClearStorage).toHaveBeenCalledTimes(8);
+        expect(mockClearStorage).toHaveBeenCalledTimes(9);
         // The row sweep and the write queue must settle BEFORE the database is closed.
         expect(mockWaitIdle.mock.invocationCallOrder[0]).toBeLessThan(
             mockDeleteDatabaseFiles.mock.invocationCallOrder[0]

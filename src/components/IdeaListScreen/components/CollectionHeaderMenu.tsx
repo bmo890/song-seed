@@ -20,7 +20,7 @@ import { setDevProUse } from "../../../services/proUse";
 import { ensurePro, openProUpsell } from "../../common/proUpsell";
 import { useProLocked } from "../../common/ProMark";
 import { ideasToSort } from "../../../domain/sortByEar";
-import { openSortByEar } from "../../../navigation";
+import { openSortByEar, openTable } from "../../../navigation";
 import { useShelfStore } from "../../../state/useShelfStore";
 import { useNavigation } from "@react-navigation/native";
 import { openCollectionCover } from "../../../services/ideaPhotoActions";
@@ -35,6 +35,7 @@ export function CollectionHeaderMenu() {
   const navigation = useNavigation();
   const { screen, inlinePlayer, importFlow, management } = useCollectionScreen();
   const sortIsPro = useProLocked("sort-by-ear");
+  const tableIsPro = useProLocked("table");
 
   if (!screen.headerMenuOpen) return null;
 
@@ -106,6 +107,25 @@ export function CollectionHeaderMenu() {
                 workspaceId: screen.activeWorkspace.id,
                 collectionId: screen.collectionId ?? undefined,
               });
+            }}
+          />
+        ) : null}
+        {!screen.isReadOnly ? (
+          <PopoverMenuRow
+            testID="collection-menu-table"
+            icon="grid-outline"
+            label={t("table.layOut")}
+            pro={tableIsPro}
+            haptic="navigate"
+            onPress={() => {
+              screen.setHeaderMenuOpen(false);
+              if (!screen.activeWorkspace || !ensurePro("table")) return;
+              openTable(
+                navigation,
+                screen.collectionId && !screen.isAllIdeas
+                  ? { kind: "collection", id: screen.collectionId }
+                  : { kind: "workspace", id: screen.activeWorkspace.id }
+              );
             }}
           />
         ) : null}

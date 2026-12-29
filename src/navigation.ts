@@ -1,5 +1,6 @@
 import { CommonActions, StackActions, type NavigatorScreenParams } from "@react-navigation/native";
 import { useStore } from "./state/useStore";
+import type { TableScope } from "./domain/table";
 import type { SettingsView } from "./components/SettingsScreen/types";
 
 /**
@@ -95,6 +96,7 @@ export type RootStackParamList = {
   /** A Sort by ear session over one collection, or the whole workspace. Never
    *  restored on launch: a session lives while its page does. */
   SortByEar: { workspaceId: string; collectionId?: string };
+  Table: { scope: TableScope };
   /** What the library says about its writer, opened from Activity. */
   HowYouWrite: undefined;
   /** Where ideas happened, opened from Activity, and one place's ideas (no key = the
@@ -321,6 +323,14 @@ export function openSortByEar(navigation: any, params: { workspaceId: string; co
   if (!root?.dispatch) return;
   if (currentRootRoute(root)?.name === "SortByEar") return;
   root.dispatch(StackActions.push("SortByEar", params));
+}
+
+/** The Table, laid out with one workspace or collection (or everything). */
+export function openTable(navigation: any, scope: TableScope) {
+  const root = getRootNavigation(navigation);
+  if (!root?.dispatch) return;
+  if (currentRootRoute(root)?.name === "Table") return;
+  root.dispatch(StackActions.push("Table", { scope }));
 }
 
 /**

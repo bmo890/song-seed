@@ -29,6 +29,7 @@ export type ProFeature =
     | "idea-photo"
     | "how-you-write"
     | "places"
+    | "table"
     | "overdub-layers"
     | "stereo-recording"
     | "full-editor"
@@ -76,6 +77,11 @@ export const PRO_CATALOG: Record<ProFeature, ProCatalogRow> = {
     "how-you-write": {
         pro: true, // Founder, 2026-12-28.
         what: "Opening the How you write page. Activity itself (the grid and its days) stays free.",
+    },
+
+    table: {
+        pro: true,
+        what: "Opening The Table: every idea laid out to sort by sight. What was moved or gathered there stays.",
     },
 
     places: {
@@ -215,4 +221,4 @@ export const PAYWALL_ROWS: ReadonlyArray<{ icon: string; features: ProFeature[] 
 ];
 
 /** The page's one quiet closing line (`pro.also`): Pro doors that are not a line of their own. */
-export const PAYWALL_ALSO: ReadonlyArray<ProFeature> = ["sort-by-ear", "how-you-write", "places", "daw-export"];
+export const PAYWALL_ALSO: ReadonlyArray<ProFeature> = ["sort-by-ear", "table", "how-you-write", "places", "daw-export"];
