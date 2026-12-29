@@ -601,7 +601,7 @@ export function usePlayerScreenLifecycle({
             {
               key: "player.photo",
               label: t(hasPhoto ? "ideaPhoto.photo" : "ideaPhoto.add"),
-              // Looking at the photo it has is free; giving it one is Pro.
+              // Free since 2026-12-29; marked only if the Pro table says so.
               pro: hasPhoto ? undefined : ("idea-photo" as const),
               icon: "image-outline" as const,
               onPress: () => openIdeaPhoto(playerIdea.id),

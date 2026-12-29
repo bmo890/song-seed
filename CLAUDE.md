@@ -121,9 +121,9 @@ The hard rules below are non-negotiable.
 - Activity (2026-12-28): one grid, no calendar view. Empty days are points; four fixed
   shades by ideas a day, never relative to the busiest. An import never counts on the day
   it arrived; one that kept its original date counts there. Cards say "Recorded", not "Created".
-- Photo per idea (2026-12-26; adding or changing is Pro since 2026-12-28, seeing and removing free): straight, centred, square, never tilted; on a card it
+- Photo per idea (2026-12-26; free, like a cover: founder, 2026-12-29, nobody pays to use their own photos): straight, centred, square, never tilted; on a card it
   sits in the play column under a see-through disc and never changes the card's height.
-- Collection cover (2026-12-29, same rule and gate): beside the collection's title, never in
+- Collection cover (2026-12-29, same rule, free): beside the collection's title, never in
   a list of collections. What plays shows one picture: its photo, else its collection's
   cover (nearest up the parents), else the workspace art (`artPhotoForIdea`).
 - Listening page (2026-12-29): the player sheet has two faces. Now playing is the dock at

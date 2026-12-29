@@ -28,7 +28,9 @@ jest.mock("../managedMedia", () => ({}));
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const actions = require("../ideaPhotoActions") as typeof import("../ideaPhotoActions");
 
-describe("a photo per idea is Pro to give, free to keep (founder, 2026-12-28)", () => {
+// Photos are free (founder, 2026-12-29: `pro: false` in proCatalog). The gate stays wired,
+// as with stereo, and these hold it to the table's answer: nothing opens past a "no".
+describe("the photo gate obeys the Pro table", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();

@@ -67,8 +67,10 @@ export const PRO_CATALOG: Record<ProFeature, ProCatalogRow> = {
     },
 
     "idea-photo": {
-        pro: true, // Founder, 2026-12-28 (was free for two days, never shipped that way).
-        what: "Giving an idea a photo or a collection a cover, or changing either. Seeing a photo or cover that is there, removing it, and photos that come with a parcel, a backup or a sketch made from a clip stay free.",
+        // Founder, 2026-12-29: "No one wants to pay just to use their own photos";
+        // organizing creative work is free. Pro for one day, never shipped that way.
+        pro: false,
+        what: "Giving an idea a photo or a collection a cover, or changing either. Free for everyone.",
     },
 
     "how-you-write": {
@@ -213,4 +215,4 @@ export const PAYWALL_ROWS: ReadonlyArray<{ icon: string; features: ProFeature[] 
 ];
 
 /** The page's one quiet closing line (`pro.also`): Pro doors that are not a line of their own. */
-export const PAYWALL_ALSO: ReadonlyArray<ProFeature> = ["sort-by-ear", "idea-photo", "how-you-write", "places", "daw-export"];
+export const PAYWALL_ALSO: ReadonlyArray<ProFeature> = ["sort-by-ear", "how-you-write", "places", "daw-export"];

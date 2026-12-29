@@ -525,7 +525,7 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   - Cards wear the collection card's waveform (`InlineIdeaCard waveform`) and say what
     happened and when: "Recorded 11:18 PM", "Edited…"; "Created" only for what nobody
     recorded. The day is named once: by the page for one day, by the cards across several.
-- **A photo per idea** (`domain/ideaPhoto.ts`; adding and changing are Pro, seeing and removing free): one photo, there to recognise an idea
+- **A photo per idea** (`domain/ideaPhoto.ts`; free): one photo, there to recognise an idea
   by, never decoration the app adds.
   - Always straight, centred and square, never tilted (founder). On `IdeaCard` it takes the
     play column (52 pt) under a see-through disc (`colors.photoDisc`), so a card with a

@@ -140,7 +140,7 @@ describe("the founder's split (2026-11-14, after the feature audit)", () => {
         expect(isProFeature("lyric-spark")).toBe(true);
         expect(isProFeature("word-finder-full")).toBe(true);
         expect(isProFeature("daw-export")).toBe(true);
-        expect(isProFeature("idea-photo")).toBe(true); // founder, 2026-12-28
+        expect(isProFeature("idea-photo")).toBe(false); // founder, 2026-12-29: your own photos are free
         expect(isProFeature("how-you-write")).toBe(true); // founder, 2026-12-28
         expect(FREE_WORKSPACES).toBe(2);
         expect(FREE_SPARK_TRIES_PER_GAME).toBe(1);
