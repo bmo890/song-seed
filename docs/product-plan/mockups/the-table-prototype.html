@@ -56,7 +56,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
  <div id="phone"><canvas id="cv" aria-label="The Table: 200 example ideas you can move into groups"></canvas>
   <div id="nav"><button id="bk" aria-label="Back"><svg><use href="#i-back"/></svg></button><b id="ttl"><span>The Table</span><small></small></b><button id="ren" aria-label="Rename this group" hidden><svg><use href="#i-pen"/></svg></button><button id="undo" aria-label="Undo" disabled><svg><use href="#i-undo"/></svg></button><button id="redo" aria-label="Redo" disabled><svg><use href="#i-redo"/></svg></button><button id="help" aria-label="What to try"><svg><use href="#i-q"/></svg></button><button id="done" hidden>Done</button></div>
   <div id="toast" class="off"><span></span><button>Undo</button></div>
-  <button id="zoom">See all</button>
+  <button id="zoom">Zoom out</button>
   <div id="tools"><button id="tCircle" aria-pressed="false"><svg><use href="#i-circle"/></svg>Circle</button><button id="tSpread"><svg><use href="#i-spread"/></svg>Spread</button><button id="tClean"><svg><use href="#i-grid"/></svg>Clean up</button></div>
   <div id="dock" class="bar off"><i></i><div><b></b><small></small></div><button id="loc" aria-label="Show it on the Table"><svg><use href="#i-loc"/></svg></button><button id="pp" aria-label="Pause"><svg><use href="#i-pause"/></svg></button><button id="px" aria-label="Close the player"><svg><use href="#i-x"/></svg></button></div>
   <div id="clip" class="bar off"><span></span><button class="quiet" id="uncut">Put back</button><button class="key" id="paste">Paste here</button></div>
@@ -154,11 +154,12 @@ function small(c,x,y,z,lift){const s=sel.has(c.id),pl=playing&&playing.id===c.id
  const q=Math.max(9.5,20*z),f=c.named?`600 ${q.toFixed(1)}px Lora,serif`:`500 ${(q*.95).toFixed(1)}px "Plus Jakarta Sans",sans-serif`;const t=fitText(short(c),f,Math.floor((w-7)/3)*3);g.font=f;g.textBaseline='middle';g.fillStyle=pl||s?'#824F3F':c.named?'#1b1c1a':'#84736f';g.fillText(t,x+4,y+h/2+.5)}
 const face=(c,x,y,z,l)=>z<NEAR?small(c,x,y,z,l):card(c,x,y,z,l);
 const mid=()=>{const m=S.cards.filter(c=>sel.has(c.id)&&on(c));if(!m.length)return null;return[(Math.min(...m.map(c=>c.x))+Math.max(...m.map(c=>c.x))+CW)/2,(Math.min(...m.map(c=>c.y))+Math.max(...m.map(c=>c.y))+CH)/2]};
-/* zoomed far out, what is picked keeps a readable tag that can be dragged */
-function tag(){if(!sel.size||view.z>=FAR+.1)return null;const m=mid();if(!m)return null;const w0=wp(),t=w0?w0.n||'Unnamed':sel.size===1?byId([...sel][0]).t:`${sel.size} ideas`,[x,y]=toS(...m);g.font='600 14px "Plus Jakarta Sans",sans-serif';const w=g.measureText(t).width+26;return{t,x:x-w/2,y:y-18,w,h:36}}
+/* zoomed far out, a single picked card keeps its true size and gets a small caption */
+function caption(c,x,y,z){const f='600 11px "Plus Jakarta Sans",sans-serif';g.font=f;const w=g.measureText(c.t).width+10,cx=Math.max(w/2+4,Math.min(W-w/2-4,x+CW*z/2)),cy=y+CH*z+11;g.fillStyle='rgba(253,251,247,.92)';rr(cx-w/2,cy-8,w,16,4);g.fill();g.fillStyle='#824F3F';g.textAlign='center';g.textBaseline='middle';g.fillText(c.t,cx,cy+.5);g.textAlign='left'}
+function dot(c,x,y,z){const w=CW*z,h=CH*z;g.fillStyle='rgba(184,125,107,.25)';rr(x-3,y-3,w+6,h+6,5);g.fill();g.fillStyle='#B87D6B';rr(x,y,w,h,Math.max(2,9*z));g.fill()}
 function draw(now){
  if(anim){const k=Math.min(1,(now-anim.t)/260),e=1-(1-k)**3,a=anim.a,b=anim.b;view.z=a.z*(b.z/a.z)**e;
-  const q=Math.abs(b.z-a.z)<1e-4?e:(1/a.z-1/view.z)/(1/a.z-1/b.z);view.x=a.x+(b.x-a.x)*q;view.y=a.y+(b.y-a.y)*q;if(k===1){anim=null;save()}}
+  const q=Math.abs(b.z-a.z)<1e-4?e:(1/a.z-1/view.z)/(1/a.z-1/b.z);view.x=a.x+(b.x-a.x)*q;view.y=a.y+(b.y-a.y)*q;if(k===1){anim=null;save()}if(drag&&drag.moved)moveDrag()}
  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#FDFBF7';g.fillRect(0,0,W,H);
  const z=view.z,far=z<FAR;
  if(!far){const st=48*z;g.fillStyle='#E4DED7';for(let x=-((view.x*z)%st);x<W;x+=st)for(let y=-((view.y*z)%st);y<H;y+=st)g.fillRect(x,y,1.2,1.2)}
@@ -171,21 +172,21 @@ function draw(now){
  if(far){g.textAlign='center';g.textBaseline='middle';for(const p of LP()){const b=box(p),[x,y]=toS((b[0]+b[2])/2,(b[1]+b[3])/2),t=p.n||'Unnamed',s=z<.13?11:z<.18?13:16;g.font=`600 ${s}px Lora,serif`;const w=g.measureText(t).width+16;g.fillStyle='rgba(253,251,247,.9)';rr(x-w/2,y-s*.85,w,s*1.7,6);g.fill();g.fillStyle='#1b1c1a';g.fillText(t,x,y+1)}g.textAlign='left'}
  if(lasso){g.beginPath();lasso.forEach((p,i)=>{const[x,y]=toS(...p);i?g.lineTo(x,y):g.moveTo(x,y)});g.fillStyle='rgba(184,125,107,.10)';g.fill();g.strokeStyle='#B87D6B';g.lineWidth=2;g.setLineDash([1,6]);g.lineCap='round';g.stroke();g.setLineDash([])}
  const T=tray();if(T.length&&!selecting){const b=trayBox();g.fillStyle='#EDE9E4';rr(...b,12);g.fill();g.save();rr(...b,12);g.clip();g.font='600 12px "Plus Jakarta Sans",sans-serif';g.fillStyle='#84736f';g.textBaseline='middle';g.fillText(opt.tmin?`New · ${T.length}`:'New',b[0]+12,b[1]+b[3]/2);if(!opt.tmin)T.forEach((c,i)=>{if(!held||!held.has(c.id))card(c,b[0]+50+i*(CW+8),b[1]+13,1)});g.restore()}
- if(held)for(const c of drag.cards){const[x,y]=toS(c.x,c.y);if(far){g.fillStyle='#B87D6B';rr(x,y,Math.max(8,CW*z),Math.max(4,CH*z),3);g.fill()}else face(c,x,y-3,z,true)}
- const tg=tag();if(tg){g.fillStyle='#F2E4DF';rr(tg.x,tg.y,tg.w,tg.h,8);g.fill();g.strokeStyle='#B87D6B';g.lineWidth=1.6;g.stroke();g.fillStyle='#824F3F';g.textBaseline='middle';g.fillText(tg.t,tg.x+13,tg.y+18.5)}
+ if(held)for(const c of drag.cards){const[x,y]=toS(c.x,c.y);if(far){dot(c,x,y,z);if(drag.cards.length===1)caption(c,x,y-CH*z-24,z)}else face(c,x,y-3,z,true)}
+ if(far&&sel.size&&!drag){for(const c of S.cards)if(on(c)&&sel.has(c.id)){const[x,y]=toS(px(c),py(c));dot(c,x,y,z);if(sel.size===1)caption(c,x,y,z)}}
  if(drag&&drag.hint){g.font='600 13px "Plus Jakarta Sans",sans-serif';const w=g.measureText(drag.hint).width+22,x=Math.max(8,Math.min(W-w-8,drag.at[0]-w/2)),y=Math.max(70,drag.at[1]-76);g.fillStyle='#524440';rr(x,y,w,30,8);g.fill();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(drag.hint,x+11,y+15.500)}
  const m=mini();g.fillStyle='rgba(255,255,255,.94)';rr(m.x,m.y,m.w,m.h,8);g.fill();g.strokeStyle='#E8E4DF';g.lineWidth=1;g.stroke();
  g.save();rr(m.x,m.y,m.w,m.h,8);g.clip();const ox=m.x+(m.w-(m.b[2]-m.b[0])*m.k)/2,oy=m.y+(m.h-(m.b[3]-m.b[1])*m.k)/2;m.ox=ox;m.oy=oy;
  g.fillStyle='#EDE4DD';for(const p of LP()){const b=box(p);g.fillRect(ox+(b[0]-m.b[0])*m.k,oy+(b[1]-m.b[1])*m.k,(b[2]-b[0])*m.k,(b[3]-b[1])*m.k)}
  g.fillStyle='#b7a8a1';for(const c of S.cards)if(on(c))g.fillRect(ox+(c.x-m.b[0])*m.k,oy+(c.y-m.b[1])*m.k,Math.max(1.5,CW*m.k),Math.max(1,CH*m.k));
  const pc=playing&&byId(playing.id);if(pc&&on(pc)){g.fillStyle='#824F3F';g.beginPath();g.arc(ox+(pc.x+CW/2-m.b[0])*m.k,oy+(pc.y+CH/2-m.b[1])*m.k,3,0,7);g.fill()}
- g.strokeStyle='#B87D6B';g.lineWidth=1.5;g.strokeRect(ox+(view.x-m.b[0])*m.k,oy+(view.y-m.b[1])*m.k,W/z*m.k,H/z*m.k);g.restore();
- const zt=z>.45?'See all':'Zoom in',zb=H-m.y+8+'px';if($('zoom').textContent!==zt)$('zoom').textContent=zt;if($('zoom').style.bottom!==zb)$('zoom').style.bottom=zb}
+ g.strokeStyle='#B87D6B';g.lineWidth=1.5;{const a=Math.max(m.x+1.5,ox+(view.x-m.b[0])*m.k),b=Math.max(m.y+1.5,oy+(view.y-m.b[1])*m.k),c=Math.min(m.x+m.w-1.5,ox+(view.x+W/z-m.b[0])*m.k),d=Math.min(m.y+m.h-1.5,oy+(view.y+H/z-m.b[1])*m.k);if(c>a&&d>b)g.strokeRect(a,b,c-a,d-b)}g.restore();
+ const zt=z>.45?'Zoom out':'Zoom in',zb=H-m.y+8+'px';if($('zoom').textContent!==zt)$('zoom').textContent=zt;if($('zoom').style.bottom!==zb)$('zoom').style.bottom=zb}
 /* ---------- loop ---------- */
 let vel=null,last=0,busy=[],slowTxt='';
 function loop(now){const dt=last?now-last:16;last=now;
  if(vel){view.x-=vel.x*dt/view.z;view.y-=vel.y*dt/view.z;const f=.996**dt;vel.x*=f;vel.y*=f;if(Math.hypot(vel.x,vel.y)<.02){vel=null;save()}dirty=true}
- if(drag&&drag.cards&&drag.moved&&!pinch){const e=44,s=.55*dt;let dx=0,dy=0;const[x,y]=drag.at;if(x<e)dx=-1;if(x>W-e)dx=1;if(y<66+e/2)dy=-1;if(y>H-e)dy=1;if(dx||dy){view.x+=dx*s/view.z;view.y+=dy*s/view.z;moveDrag();dirty=true}}
+ if(drag&&drag.cards&&drag.moved&&!pinch&&!anim){const e=44,s=.55*dt;let dx=0,dy=0;const[x,y]=drag.at;if(x<e)dx=-1;if(x>W-e)dx=1;if(y<66+e/2)dy=-1;if(y>H-e)dy=1;if(dx||dy){view.x+=dx*s/view.z;view.y+=dy*s/view.z;moveDrag();dirty=true}}
  if(gl){const k=Math.min(1,(now-gl.t)/320);gl.r=(1-k)**3;if(k===1)gl=null;dirty=true}
  if(playing&&playing.on){dirty=true;playing.at+=Math.min(dt,250)/1000;const c=byId(playing.id);if(!c||playing.at>=c.sec)nextUp();else{$('dock').querySelector('i').style.width=`calc((100% - 24px)*${playing.at/c.sec})`;$('dock').querySelector('small').textContent=`${mmss(playing.at)} of ${mmss(c.sec)}${playing.q.length>1?` · ${playing.i+1} of ${playing.q.length}`:''}`}}
  if(dirty||anim){const moving=pts.size||vel||anim||gl;dirty=false;draw(now);if(moving&&dt<250){busy.push(dt);if(busy.length>=60){const srt=[...busy].sort((a,b)=>a-b),med=srt[30],bad=busy.filter(d=>d>med*1.8).length;$('fps').textContent=`${Math.round(1000/med)} frames a second, ${bad?bad+' of 60 late':'none late'}`;busy=[]}}}
@@ -232,14 +233,17 @@ $('paste').onclick=()=>{mark();const cs=order(cutCards()),ids=new Set(cs.map(c=>
   const k=lo.length>8?3:Math.min(2,lo.length);lo.forEach((c,i)=>{c.p=over&&!ps.length?over.id:0;c.x=x-k*(CW+12)/2+(i%k)*(CW+12);c.y=y-(ps.length?0:Math.ceil(lo.length/k)*29)+Math.floor(i/k)*(CH+10)});
   prune();const fix=new Set([...ids,...ps.map(p=>p.id)]);if(over&&S.piles.includes(over)){apart(mem(over),10,ids);seat(over)}settle(14,over&&!ps.length?new Set([over.id]):fix)});toast('Pasted',true);bars()};
 $('undo').onclick=undo;$('redo').onclick=redo;addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&e.target.tagName!=='INPUT'){e.preventDefault();e.shiftKey?redo():undo()}});$('bk').onclick=()=>toast('Back to My songs');
-$('zoom').onclick=()=>{if(view.z>.45)fit(world());else{const t=sel.size&&mid(),m=toW(W/2,H/2),n=S.cards.filter(on).sort((a,b)=>Math.hypot(a.x-m[0],a.y-m[1])-Math.hypot(b.x-m[0],b.y-m[1]))[0],[x,y]=t||(n?[n.x+CW/2,n.y+CH/2]:m);fly(x-W/1.6,y-H/1.6,.8)}};
+/* pointerdown, not click: phones send no click for a second finger */
+let zoomed=0;$('zoom').addEventListener('pointerdown',e=>{e.preventDefault();zoomed=performance.now();zoomKey()});$('zoom').onclick=()=>{if(performance.now()-zoomed>900)zoomKey()};
+function zoomKey(){vel=null;if(g0&&g0.m==='wait'&&(g0.h.k==='card'||g0.h.k==='pile'))return;if(drag&&g0){g0.zoomed=true;drag.moved=true;if(view.z<=.45){const[x,y]=drag.at,w=toW(x,y);fly(w[0]-x/.8,w[1]-y/.8,.8);return}}
+ if(view.z>.45)fit(world());else{const t=sel.size&&mid(),m=toW(W/2,H/2),n=S.cards.filter(on).sort((a,b)=>Math.hypot(a.x-m[0],a.y-m[1])-Math.hypot(b.x-m[0],b.y-m[1]))[0],[x,y]=t||(n?[n.x+CW/2,n.y+CH/2]:m);fly(x-W/1.6,y-H/1.6,.8)}};
 /* ---------- fingers ---------- */
 const pts=new Map;let g0=null,timer,pinch=null,lastTap=null;
 const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 function hit(x,y){const m=mini();if(x>m.x-6&&y>m.y-6&&x<m.x+m.w+6&&y<m.y+m.h+6)return{k:'mini'};
  const T=tray();if(T.length&&!selecting){const b=trayBox();if(x>b[0]&&x<b[0]+b[2]&&y>b[1]&&y<b[1]+b[3]){if(opt.tmin||x<b[0]+48)return{k:'newl'};const i=Math.floor((x-b[0]-50)/(CW+8));return x>b[0]+50&&T[i]?{k:'tray',c:T[i],i}:{k:'none'}}}
  const far=view.z<FAR,[wx,wy]=toW(x,y);
- const tg=!drag&&tag();if(tg&&x>tg.x-6&&x<tg.x+tg.w+6&&y>tg.y-5&&y<tg.y+tg.h+5)return{k:'card',c:byId([...sel][0]),tag:true};
+ if(sel.size&&view.z<NEAR){const e=far?16:6;for(const c of S.cards)if(sel.has(c.id)&&on(c)){const[a,b]=toS(c.x,c.y);if(x>a-e&&x<a+CW*view.z+e&&y>b-e&&y<b+CH*view.z+e)return{k:'card',c,tag:far}}}
  if(far){for(const p of LP()){const b=box(p),[cx,cy]=toS((b[0]+b[2])/2,(b[1]+b[3])/2);if(Math.abs(x-cx)<52&&Math.abs(y-cy)<20)return{k:'pile',p}}return{k:'empty'}}
  for(let i=S.cards.length-1;i>=0;i--){const c=S.cards[i];if(on(c)&&wx>c.x&&wx<c.x+CW&&wy>c.y&&wy<c.y+CH)return{k:'card',c,play:view.z>=NEAR&&wx<c.x+42}}
  for(const p of LP()){const b=box(p);if(wx>b[0]&&wx<b[2]&&wy>b[1]&&wy<b[3])return{k:'pile',p}}return{k:'empty'}}
@@ -297,7 +301,7 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();anim=vel=null;const[x,y]=pos(e);if(e.ctrlKey||e.metaKey)zoomAt(x,y,view.z*Math.exp(-e.deltaY*.01));else{view.x+=e.deltaX/view.z;view.y+=e.deltaY/view.z;dirty=true}},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ---------- notes ---------- */
-const TRY=[['Swipe to look, hold to pick up','A swipe always moves the view, even when it starts on a card. Hold a card for a moment to pick it up, then drag.'],['Carry something far','Keep holding it and pinch with your other hand. Or let go, press See all, then drag its tag. It stays picked until you press Done.'],['Zoom levels','Titles stay while you zoom out. Only far out do you see just the group names. Tap one to go there.'],['Circle','Press Circle, then draw around ideas. After one circle, swiping moves the view again.'],['Groups','A group is only a pile on the Table. Your ideas don’t change place until you press File (a collection) or Sketch (one sketch).'],['Move a whole group','Hold it to pick it up, or tap it to pick all of it. Then drag, rename, ungroup or cut.'],['Join and take out','Hold and drag a card onto another card or a group. A label says what letting go will do.'],['Spread and Clean up','Spread pushes things apart. Clean up lines them up. With ideas picked, Clean up only touches those.'],['Undo and redo','Always at the top. They step through your last 60 moves.'],['The player','The target brings the playing card into view, the cross closes the player.']];
+const TRY=[['Swipe to look, hold to pick up','A swipe always moves the view, even when it starts on a card. Hold a card for a moment to pick it up, then drag.'],['Carry something far','Keep holding it and press Zoom out, or pinch, with your other hand. Or let go, press Zoom out, then drag it. It stays picked until you press Done.'],['Zoom levels','Titles stay while you zoom out. Only far out do you see just the group names. Tap one to go there.'],['Circle','Press Circle, then draw around ideas. After one circle, swiping moves the view again.'],['Groups','A group is only a pile on the Table. Your ideas don’t change place until you press File (a collection) or Sketch (one sketch).'],['Move a whole group','Hold it to pick it up, or tap it to pick all of it. Then drag, rename, ungroup or cut.'],['Join and take out','Hold and drag a card onto another card or a group. A label says what letting go will do.'],['Spread and Clean up','Spread pushes things apart. Clean up lines them up. With ideas picked, Clean up only touches those.'],['Undo and redo','Always at the top. They step through your last 60 moves.'],['The player','The target brings the playing card into view, the cross closes the player.']];
 $('list').innerHTML=TRY.map(([b,t],i)=>`<li id="t${i+1}"><span>T${i+1}</span><b>${b}</b><button data-c="t${i+1}" hidden>Comment</button><em>${t}</em></li>`).join('');
 $('help').onclick=()=>$('notes').classList.add('on');$('closeNotes').onclick=()=>$('notes').classList.remove('on');
 function opts(){document.querySelectorAll('.opt[data-k]').forEach(o=>o.querySelectorAll('button').forEach(b=>{const v=String(opt[o.dataset.k])===b.dataset.v;b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}))}
