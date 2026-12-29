@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { activatePlaybackAudioSession } from "./audioSession";
 import { cancelActiveWaveformDecode } from "./waveformAnalysis";
 
@@ -12,6 +13,8 @@ type TransportAudioPlayer = {
     pause: () => MaybePromise<void>;
     play: () => MaybePromise<void>;
     seekTo: (seconds: number) => MaybePromise<void>;
+    /** The source it holds now is ready to be heard. */
+    isLoaded?: boolean;
     replace: (source: { uri: string }) => MaybePromise<void>;
 };
 
@@ -21,7 +24,27 @@ type ActivateAndPlayOptions = {
 
 type ReplacePlaybackSourceOptions = {
     seekToStart?: boolean;
+    /** Asked again once the new source is ready: a pause pressed meanwhile holds. */
+    shouldStillPlay?: () => boolean;
 };
+
+const SOURCE_READY_BOUND_MS = 2000;
+const SOURCE_READY_POLL_MS = 15;
+
+/**
+ * iOS swaps sources about a tenth of a second after it is asked to. A play in that
+ * moment reaches the clip that has just finished, which stops at its own end and
+ * leaves the new one paused: a queue that never carried on (2026-12-29). So a play
+ * after a swap waits for the new source. Bounded: a source that never reports ready
+ * is played anyway, as before. Android queues the play itself.
+ */
+export async function waitForSwappedSource(player: Pick<TransportAudioPlayer, "isLoaded">) {
+    if (Platform.OS !== "ios") return;
+    const deadline = Date.now() + SOURCE_READY_BOUND_MS;
+    while (player.isLoaded === false && Date.now() < deadline) {
+        await new Promise<void>((resolve) => setTimeout(resolve, SOURCE_READY_POLL_MS));
+    }
+}
 
 export function readPlaybackTimingMs(
     status: TransportPlaybackStatus,
@@ -79,7 +102,8 @@ export async function replacePlaybackSource(
         await player.seekTo(0);
     }
     if (autoPlay) {
-        await player.play();
+        await waitForSwappedSource(player);
+        if (options.shouldStillPlay?.() ?? true) await player.play();
         return;
     }
     await player.pause();

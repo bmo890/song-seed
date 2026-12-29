@@ -14,7 +14,7 @@ import {
   getClipPlaybackDurationMs,
   getClipPlaybackUri,
 } from "../domain/clipPresentation";
-import { activateAndPlay, replacePlaybackSource } from "../services/transportPlayback";
+import { activateAndPlay, replacePlaybackSource, waitForSwappedSource } from "../services/transportPlayback";
 import { isSoloMixUri } from "../services/soloMix";
 import { getLockScreenArtworkUrl, prefetchLockScreenArtwork } from "../services/lockScreenArtwork";
 import { beginForegroundAudioLoad, endForegroundAudioLoad } from "../services/audioForegroundActivity";
@@ -653,6 +653,8 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
           holdSourcePositionAt(startMs);
           await player.seekTo(startMs / 1000);
           if (!isOperationActive(operationId)) return;
+          await waitForSwappedSource(player);
+          if (!isOperationActive(operationId)) return;
           if (autoplayWhenLoadedRef.current) {
             await player.play();
             if (!isOperationActive(operationId)) return;
@@ -660,7 +662,9 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
         } else {
           // Read the autoplay intent as late as possible so a play-press that arrived
           // during the (slow) load window is honored on this same load.
-          await replacePlaybackSource(player, playbackUri, autoplayWhenLoadedRef.current);
+          await replacePlaybackSource(player, playbackUri, autoplayWhenLoadedRef.current, {
+            shouldStillPlay: () => isOperationActive(operationId) && autoplayWhenLoadedRef.current,
+          });
           if (!isOperationActive(operationId)) return;
         }
         currentSourceUriRef.current = playbackUri;
@@ -836,6 +840,8 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
   }, [player, reconcileToStoreTargetBeforePlay]);
 
   const pausePlayer = useCallback(async () => {
+    // A pause while a clip is still loading holds: it must not start once ready.
+    autoplayWhenLoadedRef.current = false;
     try {
       await player.pause();
     } catch (err) {

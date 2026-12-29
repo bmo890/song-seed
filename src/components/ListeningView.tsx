@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Image, Platform, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { Easing, FadeIn, FadeOut, runOnJS, withTiming } from "react-native-reanimated";
@@ -153,7 +153,9 @@ export function ListeningView({ navigation, isActive, live }: ListeningViewProps
     >
       <GestureDetector gesture={dismissGesture}>
         <View style={[s.body, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-          <Pressable
+          <Press
+            // Silent: putting the page down only takes you back.
+            haptic="navigate"
             style={s.grabberRow}
             onPress={navigation.goBack}
             hitSlop={{ top: 8, bottom: 10, left: 40, right: 40 }}
@@ -161,7 +163,7 @@ export function ListeningView({ navigation, isActive, live }: ListeningViewProps
             accessibilityLabel={t("common.closePlayer")}
           >
             <View style={s.grabber} />
-          </Pressable>
+          </Press>
 
           <ListeningArt photoUri={playing.photoLargeUri} color={playing.workspaceColor} />
 

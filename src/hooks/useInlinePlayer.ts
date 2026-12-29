@@ -512,7 +512,10 @@ export function useInlinePlayer({ onBeforePlayNew }: Args = {}) {
       if (playRequestIdRef.current !== requestId) {
         return;
       }
-      await replacePlaybackSource(player, playbackUri, true, { seekToStart: false });
+      await replacePlaybackSource(player, playbackUri, true, {
+        seekToStart: false,
+        shouldStillPlay: () => playRequestIdRef.current === requestId,
+      });
       if (playRequestIdRef.current !== requestId) {
         return;
       }
