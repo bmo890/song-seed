@@ -107,7 +107,7 @@ describe("the listening page", () => {
                     id: "w1",
                     title: "W",
                     collections: [{ id: "c1", title: "Album", workspaceId: "w1", photo: photo("cover") }],
-                    ideas: [idea(1), idea(2, { photo: photo("own") }), idea(3)],
+                    ideas: [idea(1), idea(2, { kind: "project", photo: photo("own") }), idea(3)],
                 },
             ],
         } as never);
@@ -128,7 +128,7 @@ describe("the listening page", () => {
             useStore.getState().advancePlayerQueue("next", true);
         });
         expect(picture()).toBe("file:///own.jpg");
-        expect(words()).toEqual(["Song 2", "Album", "Song 3"]);
+        expect(words()).toEqual(["Song 2", "Song 2 · Album", "Song 3"]);
     });
 
     it("plays and pauses through the dock's own controls", () => {

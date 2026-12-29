@@ -1,3 +1,4 @@
+import { shownPhotoOf } from "../../domain/ideaPhoto";
 import { useCallback, useEffect, useRef } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { useIsFocused, useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
@@ -133,7 +134,7 @@ function PlacedIdeaCard({ item }: { item: PlacedIdea }) {
       status={isSketch ? idea.status : null}
       durationMs={durationMs}
       canPlay={!!clip && durationMs > 0}
-      photoUri={idea.photo?.thumbUri}
+      photoUri={shownPhotoOf(idea)?.thumbUri}
       waveform={clip ? { peaks: clip.waveformPeaks ?? null, synthetic: isClipWaveformSynthetic(clip) } : undefined}
       isActive={isActive}
       isPlaying={isPlaying}

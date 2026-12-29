@@ -32,25 +32,42 @@ export function ideaPhotoUris(holder: { photo?: IdeaPhoto }): string[] {
 }
 
 /**
+ * The photo an idea shows as its own. Photos are for sketches and collections; a loose
+ * clip wears only its play key, which is how the two are told apart (founder,
+ * 2026-12-29). A clip given one before then keeps the file quietly: its player menu
+ * still opens it to look at or remove, and a sketch made from the clip takes it on.
+ */
+export function shownPhotoOf(idea: Pick<SongIdea, "kind" | "photo"> | null | undefined): IdeaPhoto | undefined {
+  return idea?.kind === "project" ? idea.photo : undefined;
+}
+
+/**
  * The picture that stands for an idea while it plays (founder, 2026-12-29), like an
- * album's art: its own photo, else its collection's cover, else the nearest cover up
+ * album's art: a sketch's own photo, else its collection's cover, else the nearest cover up
  * the parent collections. None means the workspace's own artwork. One picture, never
  * two: a playlist has no art of its own and follows whatever is playing.
+ * `coverOf` is the collection it came from, or null when it is the sketch's own.
  */
-export function artPhotoForIdea(
-  idea: Pick<SongIdea, "photo" | "collectionId">,
+export function artForIdea(
+  idea: Pick<SongIdea, "kind" | "photo" | "collectionId">,
   collections: readonly Pick<Collection, "id" | "parentCollectionId" | "photo">[]
-): IdeaPhoto | undefined {
-  if (idea.photo) return idea.photo;
+): { photo: IdeaPhoto; coverOf: string | null } | undefined {
+  const own = shownPhotoOf(idea);
+  if (own) return { photo: own, coverOf: null };
   const byId = new Map(collections.map((collection) => [collection.id, collection]));
   const seen = new Set<string>();
   let current = idea.collectionId ? byId.get(idea.collectionId) : undefined;
   while (current && !seen.has(current.id)) {
-    if (current.photo) return current.photo;
+    if (current.photo) return { photo: current.photo, coverOf: current.id };
     seen.add(current.id);
     current = current.parentCollectionId ? byId.get(current.parentCollectionId) : undefined;
   }
   return undefined;
+}
+
+/** The same picture, for who only draws it. */
+export function artPhotoForIdea(...args: Parameters<typeof artForIdea>): IdeaPhoto | undefined {
+  return artForIdea(...args)?.photo;
 }
 
 /** Ideas becoming one sketch keep one photo: the sketch's own, else the first there is. */

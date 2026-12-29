@@ -40,10 +40,16 @@ function setPhotoOf(target: PhotoTarget, photo: IdeaPhoto | undefined): boolean 
     : appActions.setCollectionPhoto(target.id, photo);
 }
 
+/** Photos are for sketches and collections, never a loose clip (founder, 2026-12-29). */
+export function canWearPhoto(target: PhotoTarget): boolean {
+  if (target.kind === "collection") return true;
+  return findIdeaInLibrary(useStore.getState().workspaces, target.id)?.kind === "project";
+}
+
 /** Pick a photo and give it to the target (its first, or in place of the one it has).
  *  Resolves true when the target wears it. */
 export async function choosePhoto(target: PhotoTarget): Promise<boolean> {
-  if (picking) return false;
+  if (picking || !canWearPhoto(target)) return false;
   picking = true;
   let picked: string | null = null;
   try {
@@ -75,6 +81,7 @@ export function openPhoto(target: PhotoTarget): void {
     useIdeaPhotoStore.getState().open(target);
     return;
   }
+  if (!canWearPhoto(target)) return;
   setTimeout(() => {
     if (!ensurePro("idea-photo")) return;
     void choosePhoto(target).then((added) => {

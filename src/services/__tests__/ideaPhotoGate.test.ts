@@ -1,4 +1,5 @@
 let mockAccess = false;
+let mockKind = "project";
 let mockPhoto: { uri: string; thumbUri: string } | undefined;
 const mockUpsell = jest.fn();
 const mockPick = jest.fn(async () => null);
@@ -18,7 +19,7 @@ jest.mock("../../design/motion", () => ({ durations: { sheetExit: 10, base: 10 }
 jest.mock("../../domain/ideaPhoto", () => ({ ideaPhotoUris: () => [] }));
 jest.mock("../../i18n/instance", () => ({ i18n: { t: (key: string) => key } }));
 jest.mock("../../state/actions", () => ({ appActions: { setIdeaPhoto: mockSetPhoto, setCollectionPhoto: mockSetPhoto } }));
-jest.mock("../../state/librarySelectors", () => ({ findIdeaInLibrary: () => ({ id: "a", photo: mockPhoto }) }));
+jest.mock("../../state/librarySelectors", () => ({ findIdeaInLibrary: () => ({ id: "a", kind: mockKind, photo: mockPhoto }) }));
 jest.mock("../../domain/itemLocator", () => ({ locateCollection: () => ({ collection: { id: "c", photo: mockPhoto } }) }));
 jest.mock("../../state/useIdeaPhotoStore", () => ({ useIdeaPhotoStore: { getState: () => ({ open: mockOpenSheet }) } }));
 jest.mock("../../state/useStore", () => ({ useStore: { getState: () => ({ workspaces: [] }) } }));
@@ -35,6 +36,7 @@ describe("the photo gate obeys the Pro table", () => {
     jest.useFakeTimers();
     jest.clearAllMocks();
     mockAccess = false;
+    mockKind = "project";
     mockPhoto = undefined;
   });
   afterEach(() => jest.useRealTimers());
@@ -64,6 +66,20 @@ describe("the photo gate obeys the Pro table", () => {
     expect(actions.mayChangePhoto()).toBe(false);
     jest.runAllTimers();
     expect(mockUpsell).toHaveBeenCalledWith("idea-photo");
+  });
+
+  it("gives a loose clip none, but an old one can still be seen and removed", async () => {
+    mockAccess = true;
+    mockKind = "clip";
+    actions.openIdeaPhoto("a");
+    jest.runAllTimers();
+    expect(await actions.choosePhotoForIdea("a")).toBe(false);
+    expect(mockPick).not.toHaveBeenCalled();
+    mockPhoto = { uri: "p", thumbUri: "t" };
+    actions.openIdeaPhoto("a");
+    actions.removePhotoFromIdea("a");
+    expect(mockOpenSheet).toHaveBeenCalledWith({ kind: "idea", id: "a" });
+    expect(mockSetPhoto).toHaveBeenCalledWith("a", undefined);
   });
 
   it("gates a collection's cover the same way", () => {

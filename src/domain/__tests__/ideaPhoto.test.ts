@@ -1,10 +1,12 @@
 import {
+  artForIdea,
   artPhotoForIdea,
   centredSquare,
   fitWithin,
   ideaPhotoUris,
   photoAfterGathering,
   sanitizeIdeaPhoto,
+  shownPhotoOf,
 } from "../ideaPhoto";
 
 const photo = (name: string) => ({ uri: `file:///${name}.jpg`, thumbUri: `file:///${name}-small.jpg`, addedAt: 1 });
@@ -52,20 +54,31 @@ describe("the art that stands for an idea", () => {
   ];
 
   it("is the idea's own photo first", () => {
-    expect(artPhotoForIdea({ photo: photo("own"), collectionId: "album" }, collections)).toEqual(photo("own"));
+    expect(artPhotoForIdea({ kind: "project", photo: photo("own"), collectionId: "album" }, collections)).toEqual(photo("own"));
+  });
+
+  it("is never a loose clip's own photo: a clip wears only its play key", () => {
+    expect(shownPhotoOf({ kind: "clip", photo: photo("own") })).toBeUndefined();
+    expect(shownPhotoOf({ kind: "project", photo: photo("own") })).toEqual(photo("own"));
+    expect(artPhotoForIdea({ kind: "clip", photo: photo("own"), collectionId: "album" }, collections)).toBe(cover);
   });
 
   it("else its collection's cover", () => {
-    expect(artPhotoForIdea({ collectionId: "album" }, collections)).toBe(cover);
+    expect(artPhotoForIdea({ kind: "project", collectionId: "album" }, collections)).toBe(cover);
+  });
+
+  it("says whose picture it is, so a tap opens the right one", () => {
+    expect(artForIdea({ kind: "project", photo: photo("own"), collectionId: "album" }, collections)?.coverOf).toBeNull();
+    expect(artForIdea({ kind: "project", collectionId: "bare" }, collections)?.coverOf).toBe("top");
   });
 
   it("else the nearest cover up the parents", () => {
-    expect(artPhotoForIdea({ collectionId: "bare" }, collections)).toBe(parentCover);
+    expect(artPhotoForIdea({ kind: "project", collectionId: "bare" }, collections)).toBe(parentCover);
   });
 
   it("else nothing, so the workspace art shows", () => {
-    expect(artPhotoForIdea({ collectionId: "loose" }, collections)).toBeUndefined();
-    expect(artPhotoForIdea({ collectionId: "gone" }, collections)).toBeUndefined();
+    expect(artPhotoForIdea({ kind: "project", collectionId: "loose" }, collections)).toBeUndefined();
+    expect(artPhotoForIdea({ kind: "project", collectionId: "gone" }, collections)).toBeUndefined();
   });
 
   it("never loops on a broken parent chain", () => {
@@ -73,6 +86,6 @@ describe("the art that stands for an idea", () => {
       { id: "a", parentCollectionId: "b" },
       { id: "b", parentCollectionId: "a" },
     ];
-    expect(artPhotoForIdea({ collectionId: "a" }, looped)).toBeUndefined();
+    expect(artPhotoForIdea({ kind: "project", collectionId: "a" }, looped)).toBeUndefined();
   });
 });

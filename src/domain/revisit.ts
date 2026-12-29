@@ -1,3 +1,4 @@
+import { shownPhotoOf } from "./ideaPhoto";
 import { getActivityEventsWithHistory, startOfActivityDay } from "./activity";
 import { createHiddenDayMatcher, isIdeaInHiddenDays, type HiddenDayMatcher } from "./hiddenDayGroups";
 import { i18n } from "../i18n/instance";
@@ -735,7 +736,7 @@ export function buildRevisitModel({
         title: idea.title,
         itemKind: idea.kind,
         primaryClip,
-        photoUri: idea.photo?.thumbUri,
+        photoUri: shownPhotoOf(idea)?.thumbUri,
         createdAt,
         updatedAt,
         ageDays,

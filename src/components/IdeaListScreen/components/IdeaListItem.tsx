@@ -1,3 +1,4 @@
+import { shownPhotoOf } from "../../../domain/ideaPhoto";
 import React, { useState } from "react";
 import { Pressable, Text, View, Animated } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -393,7 +394,7 @@ function IdeaListItemInner({
                             pickNote={pickNote}
                             highlightValue={highlightMapRef.current[ideaId] ?? null}
                             canPlay={!!playClip}
-                            photoUri={item.photo?.thumbUri}
+                            photoUri={shownPhotoOf(item)?.thumbUri}
                             sessionLead={sessionOnPlayClip ? (sessionPlaying ? "playing" : "paused") : null}
                             durationLabel={item.kind === "project" ? projectPrimaryDurationLabel : clipDurationLabel}
                             onPressLead={() => {

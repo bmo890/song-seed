@@ -1,3 +1,4 @@
+import { shownPhotoOf } from "../../../domain/ideaPhoto";
 import { StyleSheet, Text, View } from "react-native";
 import { InlineIdeaCard } from "../../common/InlineIdeaCard";
 import { ViewInCollectionButton } from "../../common/ViewInCollectionButton";
@@ -89,7 +90,7 @@ export function ActivityResultCard({
         status={isSong ? result.ideaStatus : null}
         durationMs={durationMs}
         canPlay={canPlay}
-        photoUri={idea?.photo?.thumbUri}
+        photoUri={shownPhotoOf(idea)?.thumbUri}
         waveform={playClip ? { peaks: playClip.waveformPeaks ?? null, synthetic: isClipWaveformSynthetic(playClip) } : undefined}
         isActive={isActive}
         isPlaying={playback.isItemPlaying(result)}

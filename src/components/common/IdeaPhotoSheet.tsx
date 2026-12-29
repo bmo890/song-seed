@@ -8,7 +8,7 @@ import { useProLocked } from "./ProMark";
 import { colors, radii, spacing, text as textTokens } from "../../design/tokens";
 import { durations } from "../../design/motion";
 import { UserText } from "../../i18n";
-import { choosePhoto, mayChangePhoto, removePhoto } from "../../services/ideaPhotoActions";
+import { canWearPhoto, choosePhoto, mayChangePhoto, removePhoto } from "../../services/ideaPhotoActions";
 import { findIdeaInLibrary, findWorkspaceOfIdea } from "../../state/librarySelectors";
 import { useIdeaPhotoStore, type PhotoTarget } from "../../state/useIdeaPhotoStore";
 import { locateCollection } from "../../domain/itemLocator";
@@ -58,6 +58,7 @@ function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
   const holder = usePhotoHolder(target);
   const readOnly = !holder.workspace || isReadOnlyWorkspace(holder.workspace);
   const changeIsPro = useProLocked("idea-photo");
+  const [canChange] = useState(() => canWearPhoto(target));
   const [visible, setVisible] = useState(true);
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState<string | null>(null);
@@ -107,6 +108,7 @@ function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
                 removePhoto(target);
               }}
             />
+            {canChange ? (
             <Button
               variant="secondary"
               label={t("ideaPhoto.change")}
@@ -122,6 +124,7 @@ function IdeaPhotoSheet({ target }: { target: PhotoTarget }) {
                 void choosePhoto(target).finally(() => setBusy(false));
               }}
             />
+            ) : null}
           </View>
         )}
       </View>

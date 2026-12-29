@@ -129,8 +129,10 @@ export async function pickPhotoFile(): Promise<string | null> {
     mediaTypes: ["images"],
     allowsMultipleSelection: false,
     allowsEditing: false,
-    // Below 1 the picker hands over a JPEG, whatever the camera saved (HEIC, RAW).
     quality: 0.9,
+    // iPhones shoot HEIC, which Skia can't read there and the picker passes through
+    // as it is, whatever the quality: ask iOS for its JPEG. Android ignores this.
+    preferredAssetRepresentationMode: picker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     exif: false,
   });
   return result.canceled ? null : (result.assets?.[0]?.uri ?? null);

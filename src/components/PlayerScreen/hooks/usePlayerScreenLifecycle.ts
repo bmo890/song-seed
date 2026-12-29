@@ -594,15 +594,13 @@ export function usePlayerScreenLifecycle({
             },
           ]
         : []),
-      // A loose clip has no page of its own: its photo is set here. A sketch's is
-      // on the sketch's menu.
-      ...(isStandaloneClip && !readOnly && playerIdea
+      // Photos are for sketches (set on the sketch's menu). A clip given one before
+      // 2026-12-29 still reaches it here, to look at it or remove it.
+      ...(isStandaloneClip && hasPhoto && !readOnly && playerIdea
         ? [
             {
               key: "player.photo",
-              label: t(hasPhoto ? "ideaPhoto.photo" : "ideaPhoto.add"),
-              // Free since 2026-12-29; marked only if the Pro table says so.
-              pro: hasPhoto ? undefined : ("idea-photo" as const),
+              label: t("ideaPhoto.photo"),
               icon: "image-outline" as const,
               onPress: () => openIdeaPhoto(playerIdea.id),
             },

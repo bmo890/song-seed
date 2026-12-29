@@ -437,3 +437,8 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
   pay just to use their own photos"). Reverses 2026-12-28 for photos; How you write, Places
   and Sort by ear stay Pro. The Pro page's closing line no longer names photos, five
   languages. Never shipped as Pro.
+
+- 2026-12-29 — **Photos are for sketches and collections, not loose clips** (founder:
+  "Clips shouldnt have photos from now"). A clip shows only its play key; what plays shows
+  the sketch's photo, else its collection's cover. A photo a clip already had is kept and
+  can be viewed or removed in the player, and a sketch made from the clip takes it on.

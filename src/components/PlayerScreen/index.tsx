@@ -1,3 +1,5 @@
+import { findWorkspaceOfIdea } from "../../state/librarySelectors";
+import { artForIdea } from "../../domain/ideaPhoto";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createLivePositionEstimator } from "../../domain/transportPosition";
 import { BackHandler, Dimensions, Platform, Pressable, Text, View } from "react-native";
@@ -41,7 +43,7 @@ import { saveClipTextEdits } from "../../state/clipTextEdits";
 import { layerAffordances } from "../../domain/layerAffordances";
 import { useStore } from "../../state/useStore";
 import { switchPlayerView } from "../../state/playerView";
-import { openIdeaPhoto } from "../../services/ideaPhotoActions";
+import { openCollectionCover, openIdeaPhoto } from "../../services/ideaPhotoActions";
 import { isPlaybackNearEnd } from "../../services/transportPlayback";
 import { PlayerTimeline } from "./components/PlayerTimeline";
 import { PlayerHeaderSection } from "./components/PlayerHeaderSection";
@@ -265,6 +267,12 @@ function PlayerScreenInner({
     isPlaying: isPlayerPlaying,
   });
   const playerIdea = data.playerIdea;
+  // The picture that stands for what plays, as on Now playing and the dock: a take
+  // wears its sketch's photo, else its collection's cover.
+  const playerCollections = useStore((s) =>
+    playerIdea ? findWorkspaceOfIdea(s.workspaces, playerIdea.id)?.collections : undefined
+  );
+  const playerArt = playerIdea ? artForIdea(playerIdea, playerCollections ?? []) : undefined;
   const playerClip = data.playerClip;
   // Opened with an intent (the sketch's Lyrics tab: "Write along") —
   // land straight in the writer once the sketch is the target, then clear it so
@@ -1698,8 +1706,11 @@ function PlayerScreenInner({
             projectTitle={playerIdea.kind === "project" ? playerIdea.title : null}
             createdAt={playerClip.createdAt}
             overdubLayerCount={data.clipOverdubStemCount}
-            photoUri={playerIdea.photo?.thumbUri}
-            onOpenPhoto={() => openIdeaPhoto(playerIdea.id)}
+            photoUri={playerArt?.photo.thumbUri}
+            photoIsCover={!!playerArt?.coverOf}
+            onOpenPhoto={() =>
+              playerArt?.coverOf ? openCollectionCover(playerArt.coverOf) : openIdeaPhoto(playerIdea.id)
+            }
             sharedProgress={timelineAudioProgress}
             sharedDurationMs={transportClock.sharedDurationMs}
             displayDuration={effectivePlayerDuration}

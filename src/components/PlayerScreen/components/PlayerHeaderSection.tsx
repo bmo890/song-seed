@@ -18,6 +18,8 @@ type PlayerHeaderSectionProps = {
   overdubLayerCount?: number;
   /** The idea's photo, small copy, and the sheet that shows it whole. */
   photoUri?: string | null;
+  /** The picture is the collection's cover, not the sketch's own photo. */
+  photoIsCover?: boolean;
   onOpenPhoto: () => void;
   /** The reel's playhead (0..1) and duration, read on the UI thread so the
    *  readout follows a drag live instead of waiting for the seek to land. */
@@ -43,6 +45,7 @@ export function PlayerHeaderSection({
   createdAt,
   overdubLayerCount = 0,
   photoUri,
+  photoIsCover = false,
   onOpenPhoto,
   sharedProgress,
   sharedDurationMs,
@@ -105,7 +108,7 @@ export function PlayerHeaderSection({
         {grabber}
       <View style={photo.shown ? artStyles.row : null}>
       {photo.shown ? (
-        <Press onPress={onOpenPhoto} accessibilityRole="imagebutton" accessibilityLabel={t("ideaPhoto.photo")} testID="player-photo">
+        <Press onPress={onOpenPhoto} accessibilityRole="imagebutton" accessibilityLabel={t(photoIsCover ? "ideaPhoto.cover" : "ideaPhoto.photo")} testID="player-photo">
           <IdeaPhotoThumb uri={photo.shown} size={PLAYER_PHOTO_SIZE} onMissing={photo.onMissing} />
         </Press>
       ) : null}

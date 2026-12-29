@@ -525,7 +525,9 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   - Cards wear the collection card's waveform (`InlineIdeaCard waveform`) and say what
     happened and when: "Recorded 11:18 PM", "Edited…"; "Created" only for what nobody
     recorded. The day is named once: by the page for one day, by the cards across several.
-- **A photo per idea** (`domain/ideaPhoto.ts`; free): one photo, there to recognise an idea
+- **A photo per sketch** (`domain/ideaPhoto.ts`; free). Never on a loose clip (founder,
+  2026-12-29): a clip wears only its play key, which tells the two apart. One an older
+  clip has stays out of sight, reachable in its player menu to see or remove. One photo, there to recognise a sketch
   by, never decoration the app adds.
   - Always straight, centred and square, never tilted (founder). On `IdeaCard` it takes the
     play column (52 pt) under a see-through disc (`colors.photoDisc`), so a card with a
@@ -534,7 +536,7 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   - It rides along wherever that idea is named: dock, player title, sketch title, Sort by
     ear, lock screen. The player keeps it small beside the title; the reel keeps its room.
     Tapping it there opens the whole photo with Change and Remove (Undo in the toast).
-  - The door is one row in the idea's "…" menu ("Add photo", then "Photo"). The selection
+  - The door is one row in the sketch's "…" menu ("Add photo", then "Photo"). The selection
     sheet has none: it is full at six rows.
   - A sketch made from a clip takes that clip's photo if it has none of its own. Lists draw
     the small copy only. Stored copies are redrawn, so where a photo was taken is never kept
@@ -543,11 +545,12 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   album. It sits at 72 pt beside the collection's title and meta line; a tap opens the same
   sheet with Change and Remove. The door is one row in the collection's "…" ("Add cover",
   then "Cover"). Never in a list of collections: structure stays rows on paper.
-  - **One picture stands for what is playing** (`artPhotoForIdea`): the idea's own photo,
+  - **One picture stands for what is playing** (`artPhotoForIdea`): a sketch's own photo,
     else its collection's cover, else the nearest cover up its parents, else the
     workspace's artwork. Never two at once. A playlist has no art of its own; it follows
-    whatever plays. The dock and the lock screen use this order; cards and the player's
-    title keep the idea's own photo only, so a collection's cards never repeat its cover.
+    whatever plays. The dock, Now playing, the full player's header and the lock screen use
+    this order, so a take wears its sketch's picture. Cards show a sketch's own photo only,
+    so a collection's cards never repeat its cover.
 
 - **Places** (Pro; `components/PlacesScreen`, from Activity's line beside How you write;
   2026-12-28): a list of names, never a map. Off until someone turns it on there or in

@@ -1,3 +1,4 @@
+import { shownPhotoOf } from "../../domain/ideaPhoto";
 import { ideaPlace } from "../../domain/places";
 import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -102,7 +103,7 @@ export function SortCard({
   const details = useMemo(() => sortCardDetails(idea, clip), [idea, clip]);
   const durationMs = getClipPlaybackDurationMs(clip) ?? 0;
   const isSketch = idea.kind === "project";
-  const photo = useShownPhoto(idea.photo?.thumbUri);
+  const photo = useShownPhoto(shownPhotoOf(idea)?.thumbUri);
 
   const pages = [
     details.notes ? t("sortByEar.notes") : null,
