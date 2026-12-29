@@ -66,7 +66,7 @@ RevenueCat starts today even though every feature is still free (`App.tsx:1220`,
   screen locked).
 - Photos picker (iOS: choosing a video to take its sound; no library access is granted, the
   system picker hands over one file). Video never leaves the phone; only its sound is kept.
-  The same picker hands over one photo for an idea (2026-12-26). It stays on the phone, in
+  The same picker hands over one photo for an idea (2026-12-26) or a collection's cover (2026-12-29). It stays on the phone, in
   backups and in what the person chooses to send; its location is not kept.
 - Location, while in use (2026-12-28; NOT released, needs new store builds): only if the person
   turns on Places. One reading as a recording starts; the phone's own service (Apple's or

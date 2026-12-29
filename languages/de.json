@@ -2,7 +2,7 @@
   "ios": {
     "NSMicrophoneUsageDescription": "SongNook braucht Zugriff auf das Mikrofon, damit du Songideen und Sprachmemos aufnehmen kannst.",
     "NSFaceIDUsageDescription": "SongNook fragt nur nach Face ID, um das Löschen aller Daten zu bestätigen.",
-    "NSPhotoLibraryUsageDescription": "SongNook öffnet die Videos, die du auswählst, um ihren Ton als Clips zu übernehmen.",
+    "NSPhotoLibraryUsageDescription": "SongNook öffnet nur, was du auswählst: ein Foto für eine Idee, ein Cover für eine Sammlung oder ein Video, dessen Ton ein Clip wird.",
     "NSLocationWhenInUseUsageDescription": "SongNook merkt sich zu jeder Aufnahme nur den Namen des Viertels, nie deinen genauen Standort."
   }
 }
