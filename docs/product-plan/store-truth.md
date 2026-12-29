@@ -150,8 +150,8 @@ Functionality)
 - Deletion: parcels delete themselves after 7 days; by email sooner.
 - **Advertising ID:** No (after D3).
 
-**Location, for the first release that has Places** (DRAFT 2026-12-28, checked against both
-stores' own pages; not entered anywhere, needs the founder's yes):
+**Location, for the first release that has Places** (checked against both stores' own pages
+2026-12-28; founder said yes 2026-12-29, entered in Play's Data safety form with 1.0.4):
 - **Apple:** no change, Location stays undeclared. Apple counts data as collected when we or
   a partner of ours can reach it; the name lookup is Apple's own service, and Apple says
   apps don't answer for data Apple collects.
@@ -239,6 +239,12 @@ Apple appends the same subscription paragraph as before (below, per language in
   de Bluetooth y de la reproducción en segundo plano." de: "Fehlerbehebungen für Bluetooth
   und die Wiedergabe im Hintergrund." pt-BR: "Correções de Bluetooth e da reprodução em
   segundo plano." Not yet submitted in either console.
+- **1.0.4 as submitted, 2026-12-29 (from c20a4dcb; every earlier 1.0.4 build is superseded):**
+  iOS build 39 (EAS f6ddd06a), Android versionCode 28 (EAS 7df2c9e7). Adds the organizing
+  work: Table sort, Sort by ear, covers, sketch photos, Places, View all, Unheard, the new
+  Activity grid, and one free try of Table sort / Sort by ear after the free month. Apple
+  releases automatically on approval (founder, 2026-12-29); Play goes live on approval.
+  Tested in the iPhone simulator only, not on a real phone or on Android.
 - **1.0.4 second pass, 2026-12-26 (founder: "Fix all", so builds 36 / 25 are superseded):**
   a play from the card or a headset resumes the pitch engine natively (only what the
   system itself paused); the song comes back after a call on iPhone; Android asks for the
@@ -361,6 +367,13 @@ Your first month includes every tool, free, no card needed. After that, recordin
 
 ```
 New in the metronome: practice patterns. Build up to four bars, accent or silence any beat or sub-beat, and turn on a screen flash to see the beat from across the room.
+```
+
+**What's new, 1.0.4 (both stores; founder picked "Short", 2026-12-29; other languages in
+store-listing-translations.md):**
+
+```
+New ways to organize your ideas: Table sort, Sort by ear, collection covers and sketch photos. Plus Bluetooth and background playback fixes.
 ```
 
 **What's new, 1.0.3 (both stores; founder approved 2026-11-23):**

@@ -369,6 +369,13 @@ SongNook Pro זמין כמנוי שנתי או חודשי, או כרכישה ח�
 
 ---
 
+## What's new, 1.0.4 (2026-12-29, founder picked the English)
+
+- **es:** `Nuevas formas de organizar tus ideas: Ordenar en la mesa, Ordenar de oído, portadas para las colecciones y fotos para los bocetos. Además, correcciones de Bluetooth y de la reproducción en segundo plano.`
+- **de:** `Neue Wege, deine Ideen zu ordnen: Am Tisch sortieren, Nach Gehör sortieren, Cover für Sammlungen und Fotos für Skizzen. Dazu Fehlerbehebungen für Bluetooth und die Wiedergabe im Hintergrund.`
+- **pt:** `Novas formas de organizar suas ideias: Organizar na mesa, Organizar de ouvido, capas para as coleções e fotos para os esboços. E correções de Bluetooth e da reprodução em segundo plano.`
+- **he:** `דרכים חדשות לארגן את הרעיונות: מיון על השולחן, מיון לפי שמיעה, עטיפות לאוספים ותמונות לסקיצות. ובנוסף, תיקונים ל-Bluetooth ולהשמעה ברקע.`
+
 ## What's new, 1.0.3 (2026-11-23, founder approved the English)
 
 - **es:** `Graba en estéreo con los micrófonos del teléfono, gratis. Corrige el sonido de un clip con un toque, o ajusta tú los graves, medios y agudos. Y una nueva práctica con metrónomo en la que algunos pulsos desaparecen al azar, para trabajar tu ritmo interno.`
