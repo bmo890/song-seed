@@ -1,4 +1,4 @@
-import type { WavLayout } from "./wavHeader";
+import { sixteenBitSamples, type WavLayout } from "./wavHeader";
 
 /**
  * What the Line up page plays (2026-12-30). Every move used to wait for the whole song to
@@ -28,6 +28,15 @@ export function addLineUpSamples(sound: LineUpSound, bytes: Uint8Array, layout: 
   const values = FRAMES_PER_SAMPLE * channels;
   const pairBytes = FRAMES_PER_SAMPLE * blockAlign;
   let out = firstFrame / FRAMES_PER_SAMPLE;
+  const whole = sixteenBitSamples(bytes, layout);
+  if (whole && channels <= 2) {
+    const last = Math.min(samples.length, out + Math.floor(bytes.length / pairBytes));
+    if (channels === 1) for (let i = 0; out < last; out += 1, i += 2) samples[out] = (whole[i] + whole[i + 1]) / 2;
+    else
+      for (let i = 0; out < last; out += 1, i += 4)
+        samples[out] = (whole[i] + whole[i + 1] + whole[i + 2] + whole[i + 3]) / 4;
+    return;
+  }
   for (let at = 0; at + pairBytes <= bytes.length && out < samples.length; at += pairBytes, out += 1) {
     let sum = 0;
     for (let i = 0; i < values; i += 1) {

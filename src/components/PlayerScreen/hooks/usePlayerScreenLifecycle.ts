@@ -26,7 +26,7 @@ import type { ClipVersion } from "../../../types";
 import { useTranslation } from "react-i18next";
 import { openIdeaPhoto } from "../../../services/ideaPhotoActions";
 import { findIdeaInLibrary } from "../../../state/librarySelectors";
-import { isSoloMixUri } from "../../../services/soloMix";
+import { takeHoldsRecorder } from "../../../services/recordingTakeSession";
 import { UserFacingError, userFacingMessage } from "../../../i18n/userFacingError";
 import { ensurePro } from "../../common/proUpsell";
 
@@ -207,11 +207,11 @@ export function usePlayerScreenLifecycle({
     suppressAutoplayOnOpen,
   ]);
 
-  // A solo mix must never outlive the full player: docked, the clip goes back to its
-  // own mix, so this sync also runs unfocused while a solo file is loaded.
-  const soloSourceLoaded = isSoloMixUri(currentPlaybackSourceUri);
+  // Docked or on Listen too: a new mix is the clip's sound wherever it plays (it used to
+  // wait for Studio, playing the old one until then). Never under a take: swapping sources
+  // touches the audio session the recorder holds.
   useEffect(() => {
-    if (!isFocused && !soloSourceLoaded) return;
+    if (!isFocused && takeHoldsRecorder()) return;
     if (!playerIdea || !playerClip || !playbackAudioUri) return;
     if (activePlayerTargetClipId !== playerClip.id) return;
     if (!currentPlaybackSourceUri) return;
@@ -234,7 +234,6 @@ export function usePlayerScreenLifecycle({
   }, [
     activePlayerTargetClipId,
     isFocused,
-    soloSourceLoaded,
     currentPlaybackSourceUri,
     playbackAudioUri,
     playbackClip,

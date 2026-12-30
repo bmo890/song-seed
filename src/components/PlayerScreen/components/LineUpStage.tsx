@@ -77,6 +77,9 @@ type Drag = {
 
 type Props = {
   view: LineUpView;
+  /** The stored wave, too coarse to place anything by: drawn faint until the real one is in. */
+  songRough: boolean;
+  layerRough: boolean;
   songWave: LineUpWave | null;
   layerWave: LineUpWave | null;
   lengthMs: number;
@@ -149,6 +152,8 @@ function linePath(lines: readonly number[], room: number, from: number, spanMs: 
 
 export function LineUpStage({
   view,
+  songRough,
+  layerRough,
   songWave,
   layerWave,
   lengthMs,
@@ -458,8 +463,8 @@ export function LineUpStage({
           <Rect x={0} y={middle} width={width} height={middle} color={colors.surfaceContainer} />
           <Path path={beatPath} color={colors.borderSubtle} />
           <Path path={barPath} color={colors.borderMuted} />
-          <Path path={songPath} color={colors.textStrong} opacity={hear === "layer" ? 0.25 : 0.75} />
-          <Path path={layerPath} color={colors.primary} opacity={hear === "song" ? 0.3 : 1} />
+          <Path path={songPath} color={colors.textStrong} opacity={songRough ? 0.12 : hear === "layer" ? 0.25 : 0.75} />
+          <Path path={layerPath} color={colors.primary} opacity={layerRough ? 0.15 : hear === "song" ? 0.3 : 1} />
           <Rect x={0} y={middle} width={width} height={1} color={colors.textMuted} />
           <Rect x={layerStartX} y={middle} width={1.5} height={middle} color={colors.primaryDeep} />
           {loop ? (

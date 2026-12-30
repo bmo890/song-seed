@@ -6,7 +6,7 @@ import { addLineUpSamples, emptyLineUpSound, type LineUpSound } from "../domain/
 import { parseWavLayout, WAV_HEADER_PROBE_BYTES } from "../domain/wavHeader";
 import { persistLog } from "./persistLog";
 
-const CHUNK_BYTES = 192 * 1024;
+const CHUNK_BYTES = 64 * 1024;
 /** Past this the raw audio would not fit comfortably on a phone; the stored wave stays. */
 const MAX_DURATION_MS = 15 * 60_000;
 
@@ -18,6 +18,16 @@ type LineUpAudio = { wave: LineUpWave; sound: LineUpSound };
 const KEEP_BYTES = 32 * 1024 * 1024;
 const kept = new Map<string, LineUpAudio>();
 const reading = new Map<string, Promise<LineUpAudio | null>>();
+
+/** Settles once nothing is being read for the Line up page, or after a while regardless. The
+ *  phone reads and mixes on one worker, so a mix started first makes the page wait it out. */
+export async function lineUpReadsDone(): Promise<void> {
+  if (reading.size === 0) return;
+  await Promise.race([
+    Promise.allSettled([...reading.values()]),
+    new Promise<void>((resolve) => setTimeout(resolve, 30_000)),
+  ]);
+}
 
 /** A library file's sound, read once however many ask for it. Its file never changes. */
 export function readLineUpAudio(audioUri: string, durationMs: number): Promise<LineUpAudio | null> {

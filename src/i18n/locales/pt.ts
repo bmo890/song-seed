@@ -1647,7 +1647,7 @@ export const pt = {
     slower: "Mais lento",
     faster: "Mais rápido",
     options: "Opções do player",
-    layerUnavailable: "Camada indisponível",
+    mixNotMade: "Não foi possível mixar", layerUnavailable: "Camada indisponível",
     layerStartFailed: "Não foi possível começar a gravar a camada.",
     savedOne: "Camadas combinadas",
     flattenedTake: "Este take agora contém todas as camadas.",

@@ -1,7 +1,8 @@
 import { Platform } from "react-native";
-import { replacePlaybackSource } from "../transportPlayback";
+import { activateAndPlay, replacePlaybackSource } from "../transportPlayback";
 
 jest.mock("../audioSession", () => ({ activatePlaybackAudioSession: jest.fn(async () => {}) }));
+jest.mock("../persistLog", () => ({ persistLog: jest.fn() }));
 jest.mock("../waveformAnalysis", () => ({ cancelActiveWaveformDecode: jest.fn() }));
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -54,5 +55,20 @@ describe("replacePlaybackSource", () => {
     const { player, calls } = fakePlayer();
     await replacePlaybackSource(player, "file:///next.m4a", true);
     expect(calls).toHaveLength(3);
+  });
+});
+
+describe("activateAndPlay", () => {
+  it("gives way to a pause pressed while the session was getting ready", async () => {
+    const { player, calls } = fakePlayer();
+    await activateAndPlay(player, {}, 60_000, 10_000, { shouldStillPlay: () => false });
+    expect(calls).toEqual([]);
+  });
+  it("starts over near the end, but not when a new mix just landed there", async () => {
+    const { player, calls } = fakePlayer();
+    await activateAndPlay(player, {}, 60_000, 59_900, { keepPlace: true });
+    expect(calls).toEqual(["play"]);
+    await activateAndPlay(player, {}, 60_000, 59_900);
+    expect(calls).toEqual(["play", "seek", "play"]);
   });
 });

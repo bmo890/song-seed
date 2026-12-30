@@ -170,3 +170,10 @@ export function planWavHeadCut(layout: WavLayout, cutMs: number): { offset: numb
         { offset: layout.dataStart - 8, bytes: chunk("JUNK", cutBytes - 8) },
     ];
 }
+
+/** Whole 16-bit samples where the phone lets them be read as such: several times faster than
+ *  putting each together from its bytes. Null for any other depth. */
+export function sixteenBitSamples(bytes: Uint8Array, layout: WavLayout): Int16Array | null {
+  if (layout.bitsPerSample !== 16 || layout.sampleFormat === "float" || bytes.byteOffset % 2 !== 0) return null;
+  return new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >> 1);
+}

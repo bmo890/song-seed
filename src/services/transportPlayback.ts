@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { activatePlaybackAudioSession } from "./audioSession";
+import { persistLog } from "./persistLog";
 import { cancelActiveWaveformDecode } from "./waveformAnalysis";
 
 type TransportPlaybackStatus = {
@@ -20,6 +21,10 @@ type TransportAudioPlayer = {
 
 type ActivateAndPlayOptions = {
     onRestartFromEnd?: () => MaybePromise<void>;
+    /** Asked again once the session is ready: a pause pressed meanwhile holds. */
+    shouldStillPlay?: () => boolean;
+    /** The place was just chosen (a swap): near the end is not a wish to start over. */
+    keepPlace?: boolean;
 };
 
 type ReplacePlaybackSourceOptions = {
@@ -68,14 +73,18 @@ export async function activateAndPlay(
     options: ActivateAndPlayOptions = {}
 ) {
     const { durationMs, positionMs } = readPlaybackTimingMs(status, durationOverrideMs, positionOverrideMs);
-    const shouldRestartFromEnd = isPlaybackNearEnd(positionMs, durationMs);
+    const shouldRestartFromEnd = !options.keepPlace && isPlaybackNearEnd(positionMs, durationMs);
 
     // Playback is starting: synchronously preempt any background waveform decode
     // BEFORE the engine round-trips — an in-flight decode on the shared codec pool
     // is what made fresh clips "play a second then pause". Centralized here so every
     // play entry point (full player, inline players, region previews) is covered.
     cancelActiveWaveformDecode();
+    const askedAt = Date.now();
     await activatePlaybackAudioSession();
+    const waitedMs = Date.now() - askedAt;
+    if (waitedMs > 700) persistLog("play.slow", `${waitedMs}ms before play`);
+    if (options.shouldStillPlay && !options.shouldStillPlay()) return { restartedFromEnd: false };
     if (shouldRestartFromEnd) {
         await player.seekTo(0);
         await options.onRestartFromEnd?.();

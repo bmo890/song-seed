@@ -1,4 +1,4 @@
-import { measureLayerAgainstGuide } from "../layerAlignment";
+import { measureLayerAgainstGuide, nearestRhythmMatch } from "../layerAlignment";
 
 /** A song-like envelope: sparse onsets of varied strength over a noise floor. */
 function songEnvelope(lengthMs: number, seed = 7): number[] {
@@ -67,5 +67,46 @@ describe("measuring a layer against the song it heard", () => {
         offsetMs: 2_000,
       })
     ).toBeNull();
+  });
+});
+
+describe("how far a headphone layer's notes fall behind the song's", () => {
+  it("reads a loose hand playing along, late by a steady amount", () => {
+    const song = songEnvelope(40_000);
+    const layer = heardLayer(song, 10_000, 60, 20_000, 0.02);
+    const near = nearestRhythmMatch({
+      layer: { bins: layer, binMs: 1 },
+      guide: { bins: song.slice(9_000, 32_000), binMs: 1 },
+      guideStartMs: 9_000,
+      offsetMs: 10_000,
+    });
+    expect(near).not.toBeNull();
+    expect(Math.abs(near!.lagMs - 60)).toBeLessThan(5);
+  });
+});
+
+describe("a layer over a steady beat", () => {
+  const beat = 652;
+  const clicks = (lengthMs: number, everyMs: number) => {
+    const bins = new Array<number>(lengthMs).fill(0.01);
+    for (let ms = 86; ms < lengthMs; ms += everyMs) for (let k = 0; k < 25; k += 1) bins[ms + k] += Math.exp(-k / 6);
+    return bins;
+  };
+  const measure = (lateMs: number, everyMs = beat) => {
+    const song = clicks(30_000, everyMs);
+    return measureLayerAgainstGuide({
+      layer: { bins: heardLayer(song, 0, lateMs, 15_000), binMs: 1 },
+      guide: { bins: song, binMs: 1 },
+      guideStartMs: 0,
+      offsetMs: 0,
+    });
+  };
+  it("still finds the phone's own delay", () => {
+    expect(measure(45)?.residualMs).toBeCloseTo(45, 0);
+    expect(measure(45, 326)?.residualMs).toBeCloseTo(45, 0);
+  });
+  it("never moves a layer by half a beat or more on a guess", () => {
+    expect(measure(319)).toBeNull();
+    expect(measure(-333)).toBeNull();
   });
 });

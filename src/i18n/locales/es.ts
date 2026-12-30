@@ -1648,7 +1648,7 @@ export const es = {
     slower: "Más lento",
     faster: "Más rápido",
     options: "Opciones del reproductor",
-    layerUnavailable: "Capa no disponible",
+    mixNotMade: "No se pudieron mezclar", layerUnavailable: "Capa no disponible",
     layerStartFailed: "No se pudo empezar a grabar la capa.",
     savedOne: "Capas combinadas",
     flattenedTake: "Esta toma ahora contiene todas las capas.",

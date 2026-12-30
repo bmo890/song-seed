@@ -1,3 +1,4 @@
+import { levelsOverTime } from "../domain/captureLevels";
 import { softenStartLevels } from "../domain/liveWaveform";
 import { StepTimeoutError, timedStep } from "../services/stepTiming";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -1281,14 +1282,13 @@ export function useRecording(
         recordingData.analysisData?.segmentDurationMs && recordingData.analysisData.segmentDurationMs > 0
           ? recordingData.analysisData.segmentDurationMs
           : ANALYSIS_SEGMENT_MS;
-      const headDropCount = headTrimmedMs > 0 ? Math.round(headTrimmedMs / analysisSegmentMs) : 0;
-      const dataPoints = (recordingData.analysisData?.dataPoints ?? []).slice(headDropCount);
+      const dataPoints = recordingData.analysisData?.dataPoints ?? [];
       // Same start guard the live tape applies — the switch-on transient must not
       // survive into the card and reel waveforms either.
       const levelsAsDb = softenStartLevels(
-        dataPoints.map((p) =>
-          Number.isFinite(p.dB) ? p.dB : p.amplitude > 0 ? 20 * Math.log10(p.amplitude) : -60
-        )
+        dataPoints.length > 0
+          ? levelsOverTime(dataPoints, analysisSegmentMs, rawDurationMs, headTrimmedMs)
+          : []
       );
       const capturePeaks = levelsAsDb.length
         ? metersToWaveformPeaks(levelsAsDb, MANAGED_WAVEFORM_PEAK_COUNT)

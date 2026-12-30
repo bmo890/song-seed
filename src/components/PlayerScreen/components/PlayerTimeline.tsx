@@ -315,6 +315,7 @@ type Props = {
   onSoloLayer?: (id: string) => void;
   onToggleLayerMute?: (id: string) => void;
   layerLanesFooter?: React.ReactNode;
+  isMixUpdating?: boolean;
   /** The lanes fold away under a quiet "Layers · n" header. */
   layerLanesCollapsed?: boolean;
   onToggleLayerLanes?: () => void;
@@ -385,6 +386,7 @@ function PlayerTimelineInner({
   onSoloLayer,
   onToggleLayerMute,
   layerLanesFooter,
+  isMixUpdating,
   layerLanesCollapsed,
   onToggleLayerLanes,
   draggingMarkerId,
@@ -623,6 +625,7 @@ function PlayerTimelineInner({
               onSoloLane={onSoloLayer}
               onToggleMuteLane={onToggleLayerMute}
               footer={layerLanesFooter}
+              updating={isMixUpdating}
               playhead={durationMs > 0 ? { progress: sharedAudioProgress, durationMs } : undefined}
             />
             </View>

@@ -1,4 +1,4 @@
-import type { WavLayout } from "./wavHeader";
+import { sixteenBitSamples, type WavLayout } from "./wavHeader";
 
 /**
  * The waves on the Line up page (2026-12-30): a layer is placed by eye to a few
@@ -51,6 +51,25 @@ export function addPcmPeaks(bins: Float32Array, bytes: Uint8Array, layout: WavLa
   const framesPerBin = (sampleRate * binMs) / 1000;
   // Every second frame is plenty to see a hit, and half the work.
   const step = sampleRate >= 32000 ? 2 : 1;
+  const whole = sixteenBitSamples(bytes, layout);
+  if (whole) {
+    let bin = Math.floor(firstFrame / framesPerBin);
+    let frame = 0;
+    while (frame < frames && bin < bins.length) {
+      const end = Math.min(frames, Math.ceil((bin + 1) * framesPerBin) - firstFrame);
+      let loudest = 0;
+      for (; frame < end; frame += step) {
+        for (let i = frame * channels, last = i + channels; i < last; i += 1) {
+          const value = whole[i];
+          if (value > loudest) loudest = value;
+          else if (-value > loudest) loudest = -value;
+        }
+      }
+      if (loudest / 32768 > bins[bin]) bins[bin] = loudest / 32768;
+      bin += 1;
+    }
+    return;
+  }
   for (let frame = 0; frame < frames; frame += step) {
     const bin = Math.floor((firstFrame + frame) / framesPerBin);
     if (bin >= bins.length) return;

@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { InteractionManager, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Spinner } from "../../common/Spinner";
 import { LevelToneStrip } from "../../common/LevelToneStrip";
 import { Ionicons } from "@expo/vector-icons";
-import { readLineUpAudio } from "../../../services/lineUpWaves";
 import { LineUpPage, type LineUpTransport } from "./LineUpPage";
 import type { LineUpHear } from "./LineUpStage";
 import type { LineUpMixPlan } from "../../../domain/overdub";
@@ -190,12 +189,6 @@ export const PlayerLayersBench = React.forwardRef<LayerSheetHandle, Props>(funct
   function openLane(laneId: string) {
     if (laneId !== selectedLaneId) setSelectedLaneId(laneId);
     setSheetOpen(true);
-    // Line up needs both sounds read; start once the sheet has risen.
-    const lane = stems.find((stem) => stem.id === laneId);
-    InteractionManager.runAfterInteractions(() => {
-      if (lane?.audioUri) void readLineUpAudio(lane.audioUri, lane.durationMs);
-      if (lane && rootAudioUri) void readLineUpAudio(rootAudioUri, rootDurationMs);
-    });
   }
 
   function closeSheet() {

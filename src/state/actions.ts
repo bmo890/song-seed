@@ -75,6 +75,10 @@ import {
 } from "../services/workspaceArchiveRecovery";
 import { authorizeIntentionalEmptyStateWrite } from "../services/stateIntegrity";
 import { i18n } from "../i18n";
+import { haptic } from "../design/haptics";
+import { toast } from "../components/common/toastStore";
+import { isLoadedSource } from "../services/loadedSource";
+import { lineUpReadsDone } from "../services/lineUpWaves";
 import { rehomeCompilations, relocateActivityEvents, relocatePlaylists } from "./relocationMetadata";
 import { photoAfterGathering } from "../domain/ideaPhoto";
 import { locateCollection, locateIdea } from "../domain/itemLocator";
@@ -202,6 +206,7 @@ type ClipOverdubMixRenderResult = {
 
 const OVERDUB_PREVIEW_RENDER_DEBOUNCE_MS = 320;
 const STALE_OVERDUB_MIX_DELETE_GRACE_MS = 60000;
+const LAYER_MEASURE_WITHIN_MS = 6000;
 
 type OverdubRenderWaiter = {
     resolve: (value: string | null) => void;
@@ -228,8 +233,11 @@ export function deleteManagedAudioUrisAfterGrace(uris: Array<string | null | und
 
     setTimeout(() => {
         const unused = filterUnreferencedManagedAudioUris(audioUris, useStore.getState().workspaces);
-        if (unused.length === 0) return;
-        void deleteManagedAudioUris(unused).catch((error) => {
+        const loaded = unused.filter(isLoadedSource);
+        if (loaded.length > 0) deleteManagedAudioUrisAfterGrace(loaded);
+        const free = unused.filter((uri) => !isLoadedSource(uri));
+        if (free.length === 0) return;
+        void deleteManagedAudioUris(free).catch((error) => {
             console.warn("Deferred managed audio cleanup failed", error);
         });
     }, STALE_OVERDUB_MIX_DELETE_GRACE_MS);
@@ -253,6 +261,12 @@ function getOrCreateOverdubRenderQueueEntry(queueKey: string) {
     };
     overdubRenderQueue.set(queueKey, nextEntry);
     return nextEntry;
+}
+
+/** A mix of this clip is being made or about to be. */
+export function isClipOverdubMixPending(ideaId: string, clipId: string) {
+    const entry = overdubRenderQueue.get(buildOverdubRenderQueueKey(ideaId, clipId));
+    return Boolean(entry?.timer || entry?.inFlight || entry?.rerenderQueued);
 }
 
 function resolveCurrentClipPlaybackUri(ideaId: string, clipId: string) {
@@ -443,6 +457,8 @@ async function runQueuedClipOverdubRerender(queueKey: string, ideaId: string, cl
     let nextError: unknown = null;
 
     try {
+        // The phone does one of these at a time, and someone is looking at Line up.
+        await lineUpReadsDone();
         renderResult = await renderClipOverdubMixForRerender(ideaId, clipId);
     } catch (error) {
         nextError = error;
@@ -1781,9 +1797,14 @@ export const appActions = {
         // file when it finishes, with the sheet's "updating…" indicator active throughout.
         state.addClipOverdubStem(ideaId, clipId, stem);
         state.logIdeaActivity(ideaId, "updated", "recording", clipId);
-        void scheduleClipOverdubRerender(ideaId, clipId, { immediate: true, force: true }).catch(
+        // It waits for the recorder to measure where the layer belongs and then settles it
+        // (settleClipOverdubMix): mixed first and moved after, it was made twice.
+        state.setClipOverdubPreviewRenderActive(ideaId, clipId, true);
+        void scheduleClipOverdubRerender(ideaId, clipId, { force: true, settleMs: LAYER_MEASURE_WITHIN_MS }).catch(
             (error) => {
                 console.warn("Background overdub mix render failed after layer save", error);
+                haptic.error(); // Vocabulary: failures fire error.
+                toast(i18n.t("player.mixNotMade"), "alert-circle-outline");
             }
         );
         return stem.id;
@@ -1864,10 +1885,13 @@ export const appActions = {
         if (nextOffsetMs === stem.offsetMs && nextOffsetMs === stem.recordedOffsetMs) {
             return;
         }
+        // Moved by hand before the measurement was in: the hand wins.
+        const untouched = stem.recordedOffsetMs == null || stem.offsetMs === stem.recordedOffsetMs;
         state.updateClipOverdubStem(ideaId, clipId, stemId, {
-            offsetMs: nextOffsetMs,
+            ...(untouched ? { offsetMs: nextOffsetMs } : null),
             recordedOffsetMs: nextOffsetMs,
         });
+        if (!untouched) return;
         await scheduleClipOverdubRerender(ideaId, clipId, { force: true });
     },
 

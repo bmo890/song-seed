@@ -1,4 +1,5 @@
-import { trustedGuideStartShiftMs } from "../../../domain/guideStart";
+import { lateCaptureStartMs, steadyStartEpochMs, trustedGuideStartShiftMs, type PositionReading } from "../../../domain/guideStart";
+import { watchForStalls } from "../../../services/stallWatch";
 import { getMicDelayMs, rememberMicDelay } from "../../../services/micDelay";
 import { returnHome } from "../../../navigation";
 import { keepPlaceWithClip, notePlaceForTake } from "../../../services/recordedPlaces";
@@ -529,6 +530,8 @@ export function useRecordingScreenModel() {
   // invalidates an in-flight schedule when the guide is stopped/cancelled; the promise
   // resolves with the guide's measured start epoch for the head-trim math.
   const guideStartShiftRef = useRef<number | null>(null);
+  /** The capture start the head cut was worked out from. */
+  const captureStartUsedRef = useRef<number | null>(null);
   const guideScheduleRef = useRef<{ token: number; promise: Promise<number | null> | null }>({
     token: 0,
     promise: null,
@@ -583,11 +586,14 @@ export function useRecordingScreenModel() {
         const startShiftMs = requestedTrimMs > 0 ? trustedGuideStartShiftMs(guideStartShiftRef.current) : 0;
         const guidedRoute = lastGuidedRoute;
         const micDelayMs = requestedTrimMs > 0 ? await getMicDelayMs(guidedRoute) : 0;
-        const punchOffsetMs = punchMs - punchInFileMs - startShiftMs - micDelayMs;
+        const captureStart = takeSession.facts.captureStartNative;
+        const lateCaptureMs =
+          requestedTrimMs > 0 ? lateCaptureStartMs(captureStartUsedRef.current, captureStart?.epochMs ?? null) : 0;
+        const punchOffsetMs = punchMs - punchInFileMs - startShiftMs - lateCaptureMs - micDelayMs;
         persistLog(
           "record.timing",
           `layer saved: start ${Math.round(punchMs)}ms, cut ${Math.round(payload.headTrimmedMs ?? 0)} of ` +
-            `${Math.round(requestedTrimMs)}ms, steady start ${Math.round(startShiftMs)}ms, mic delay ${micDelayMs}ms, placed at ${Math.round(punchOffsetMs)}ms`
+            `${Math.round(requestedTrimMs)}ms, steady start ${Math.round(startShiftMs)}ms, mic began ${lateCaptureMs}ms sooner than guessed (${captureStart?.source ?? "never said"}), mic delay ${micDelayMs}ms, placed at ${Math.round(punchOffsetMs)}ms`
         );
         const guideUriAtSave = useStore.getState().recordingGuideMixUri;
         const stemId = await appActions.attachRecordedOverdubStem(
@@ -599,6 +605,7 @@ export function useRecordingScreenModel() {
         // Then measure it against the song it heard and move it where it was really
         // played (services/layerSelfAlignment.ts). In the background: the layer is
         // already in place by the model; a certain measurement refines it.
+        watchForStalls("a layer was saved");
         if (stemId && guideUriAtSave) {
           const guideDurationMs = guideMixDurationMs;
           void selfAlignRecordedLayer({
@@ -615,7 +622,11 @@ export function useRecordingScreenModel() {
                 ? rememberMicDelay(guidedRoute, micDelayMs + measured.residualMs)
                 : undefined
             )
-            .catch((error) => console.warn("Layer self-align failed", error));
+            .catch((error) => console.warn("Layer self-align failed", error))
+            // Where it belongs is known now: mix it.
+            .finally(() =>
+              appActions.settleClipOverdubMix(pendingOverdubSave.ideaId, pendingOverdubSave.clipId).catch(() => {})
+            );
         }
         // Pins dropped while layering mark moments of the song: they land on the
         // take the layer rides, at the layer's place on it (they used to vanish).
@@ -1210,16 +1221,25 @@ export function useRecordingScreenModel() {
   function checkGuideAnchorLater(anchorEpochMs: number, basePositionMs: number) {
     guideStartShiftRef.current = null;
     const token = guideScheduleRef.current.token;
-    setTimeout(() => {
-      try {
+    const read = async () => {
+      const readings: PositionReading[] = [];
+      for (let i = 0; i < 9; i += 1) {
         if (guideScheduleRef.current.token !== token || !guideMixPlayer.playing || guideMixPlayer.isBuffering) return;
-        const laterEpochMs = Date.now() - ((guideMixPlayer.currentTime ?? 0) * 1000 - basePositionMs);
-        guideStartShiftRef.current = laterEpochMs - anchorEpochMs;
-        persistLog("record.timing", `guide start read again after 2 s: ${Math.round(laterEpochMs - anchorEpochMs)}ms later`);
-      } catch {
-        // The player was released with the screen; nothing to compare.
+        const askedAt = Date.now();
+        const positionMs = (guideMixPlayer.currentTime ?? 0) * 1000 - basePositionMs;
+        readings.push({ askedAt, answeredAt: Date.now(), positionMs });
+        await waitPlainMs(37);
       }
-    }, 2000);
+      const startEpochMs = steadyStartEpochMs(readings);
+      if (startEpochMs != null) guideStartShiftRef.current = startEpochMs - anchorEpochMs;
+      const slowest = Math.max(...readings.map((r) => r.answeredAt - r.askedAt));
+      persistLog(
+        "record.timing",
+        `guide start read again after 2 s: ${startEpochMs != null ? `${Math.round(startEpochMs - anchorEpochMs)}ms later` : "too busy to say"} (slowest answer ${slowest}ms)`
+      );
+    };
+    // The player may be released with the screen; then there is nothing to compare.
+    setTimeout(() => void read().catch(() => {}), 2000);
   }
 
   /**
@@ -2518,6 +2538,7 @@ export function useRecordingScreenModel() {
             `(captureStart=${captureStartEpochMs != null ? "measured" : "MISSING"}, ` +
             `anchor=${downbeatEpochMs != null ? "measured" : "MISSING"})`
         );
+        captureStartUsedRef.current = captureStartEpochMs;
         recording.commitHeadTrim(headMs);
         if (downbeatEpochMs != null && captureStartEpochMs != null && anchor?.msPerPulse) {
           setLiveTakeGrid({
@@ -2873,6 +2894,7 @@ export function useRecordingScreenModel() {
               `(guideStart=${guideStartEpochMs != null ? "measured" : "MISSING"}, ` +
               `captureStart=${captureStartEpochMs != null ? "measured" : "MISSING"})`
           );
+          captureStartUsedRef.current = captureStartEpochMs;
           recording.commitHeadTrim(headMs);
         } finally {
           setIsArmingRecording(false);
@@ -3038,6 +3060,7 @@ export function useRecordingScreenModel() {
             `(target=${guideStartEpochMs != null ? "guide" : "pulse0"}, ` +
             `captureStart=${captureStartEpochMs != null ? "measured" : "MISSING"})`
         );
+        captureStartUsedRef.current = captureStartEpochMs;
         recording.commitHeadTrim(headMs);
         if (musicalStartEpochMs != null && captureStartEpochMs != null && anchor?.msPerPulse) {
           setLiveTakeGrid({

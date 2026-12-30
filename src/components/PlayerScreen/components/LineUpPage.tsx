@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { I18nManager, Modal, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle } from "react-native";
+import { I18nManager, Modal, Platform, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, {
@@ -64,6 +64,8 @@ export type LineUpTransport = {
 const OPENING_SPAN_MS = 3600;
 /** The real mix waits this long after the last move. */
 const SETTLE_MS = 2500;
+/** Android's renderer looks this far ahead for peaks, so what it makes comes out this late. */
+const RENDER_LAG_MS = Platform.OS === "android" ? 5 : 0;
 const STEPS = [-10, -1, 1, 10] as const;
 /** The picture waits this long for the player to reach a new spot before following again. */
 const ARRIVE_WITHIN_MS = 1500;
@@ -145,7 +147,7 @@ function useLineUpAudio(audioUri: string | null, durationMs: number, stored: num
   const rough = useMemo(() => (stored ? lineUpWaveFromStored(stored, durationMs) : null), [durationMs, stored]);
   const done = !audioUri || measured?.uri === audioUri;
   const mine = measured?.uri === audioUri ? measured : null;
-  return { wave: mine?.wave ?? rough, sound: mine?.sound ?? null, done };
+  return { wave: mine?.wave ?? rough, sound: mine?.sound ?? null, done, isRough: !mine?.wave };
 }
 
 /** A sound only the native mixer can make: other layers, or a tone. Null until it is. */
@@ -186,7 +188,8 @@ function LineUp({
   closeRef,
 }: InnerProps) {
   const { t } = useTranslation();
-  const lengthMs = Math.max(1, mainTransport.durationMs || songDurationMs);
+  // Kept as it was on opening: a new mix a hair longer would slide the whole picture.
+  const [lengthMs] = useState(() => Math.max(1, mainTransport.durationMs || songDurationMs));
   const song = useLineUpAudio(songAudioUri, songDurationMs, songPeaks);
   const layer = useLineUpAudio(stem.audioUri, stem.durationMs, stem.waveformPeaks);
 
@@ -213,25 +216,25 @@ function LineUp({
     const layerSound = toned ?? layer.sound;
     if (!songSound || !layerSound) return null;
     const take = { sound: songSound, gainDb: takeGainDb, offsetMs: 0 };
-    const mine = { sound: layerSound, gainDb: layerGainDb, offsetMs: placed };
+    const mine = { sound: layerSound, gainDb: layerGainDb, offsetMs: toned ? placed - RENDER_LAG_MS : placed };
     if (hear === "song") return [take];
     if (hear === "layer") return [mine];
-    return [backing ? { sound: backing, gainDb: backingGainDb, offsetMs: 0 } : take, mine];
+    return [backing ? { sound: backing, gainDb: backingGainDb, offsetMs: -RENDER_LAG_MS } : take, mine];
   }, [backing, backingGainDb, hear, layer.sound, layerGainDb, placed, song.sound, takeGainDb, toned]);
-  const [wasPlaying] = useState(mainTransport.isPlaying);
-  const own = useLineUpPlayer({ parts, lengthMs, startMs: opensAt, playWhenReady: wasPlaying });
-  const onMain = own.failed || (song.done && layer.done && !parts);
+  const own = useLineUpPlayer({ parts, lengthMs, startMs: opensAt, playWhenReady: false });
+  // No light mix to be had here: the page works on the song's own player throughout.
+  const fallback = own.failed || (song.done && layer.done && !parts);
+  // While the sounds are still being read, the song plays on its own player, so Play always
+  // does something (founder, 2026-12-30: a minute of a key that did nothing).
+  const onMain = fallback || !own.isReady;
   const transport: LineUpTransport = onMain ? mainTransport : own;
   const transportRef = useRef(transport);
   transportRef.current = transport;
   const mainRef = useRef(mainTransport);
   mainRef.current = mainTransport;
   useEffect(() => {
-    if (wasPlaying) void mainRef.current.pause().catch(() => {});
-  }, [wasPlaying]);
-  useEffect(() => {
-    if (onMain && hear !== mainHear) onMainHear(hear);
-  }, [hear, mainHear, onMain, onMainHear]);
+    if (fallback && hear !== mainHear) onMainHear(hear);
+  }, [fallback, hear, mainHear, onMainHear]);
 
   const center = useSharedValue(opensAt);
   const span = useSharedValue(Math.min(OPENING_SPAN_MS, lengthMs * 2));
@@ -289,8 +292,27 @@ function LineUp({
       }
       center.value = now;
     },
-    [lengthMs]
+    [lengthMs, progress]
   );
+  // The song changes hands: to the page's own player when it is ready, back if that fails.
+  const { isReady: ownReady } = own;
+  const ownRef = useRef(own);
+  ownRef.current = own;
+  const heldByRef = useRef<"main" | "own">("main");
+  useEffect(() => {
+    const to = ownReady && !fallback ? "own" : "main";
+    if (to === heldByRef.current) return;
+    heldByRef.current = to;
+    const [from, next] = to === "own" ? [mainRef.current, ownRef.current] : [ownRef.current, mainRef.current];
+    const carryOn = from.isPlaying;
+    const at = carryOn ? from.progress.value * lengthMs : center.value;
+    awaited.value = { ms: at, since: Date.now() };
+    void from.pause().catch(() => {});
+    void next
+      .seekTo(at)
+      .then(() => (carryOn ? next.play() : undefined))
+      .catch(() => {});
+  }, [awaited, center, fallback, lengthMs, ownReady]);
   useEffect(() => {
     if (Math.abs(opensAt - transportRef.current.progress.value * lengthMs) > 1) void seek(opensAt);
     // Once, as the page opens.
@@ -353,10 +375,10 @@ function LineUp({
       if (next === from) return null;
       placedRef.current = next;
       setPlaced(next);
-      onNudge(stem.id, next - from, onMain ? undefined : SETTLE_MS);
+      onNudge(stem.id, next - from, fallback ? undefined : SETTLE_MS);
       return from;
     },
-    [offset, onMain, onNudge, songDurationMs, stem.durationMs, stem.id]
+    [fallback, offset, onNudge, songDurationMs, stem.durationMs, stem.id]
   );
   const place = useCallback(
     (nextMs: number) => {
@@ -490,7 +512,7 @@ function LineUp({
       />
       <View style={styles.row}>
         <LiveText value={timeText} style={styles.time} />
-        {(onMain && isRendering) || own.isWorking || !song.done || !layer.done ? <Spinner size="small" color={colors.primaryDeep} /> : null}
+        {(fallback && isRendering) || own.isWorking || !song.done || !layer.done ? <Spinner size="small" color={colors.primaryDeep} /> : null}
         <View style={styles.fill} />
         <InkKey
           // Haptics vocabulary: `light` — a toggle settles.
@@ -512,6 +534,8 @@ function LineUp({
         view={view}
         songWave={song.wave}
         layerWave={layer.wave}
+        songRough={song.isRough}
+        layerRough={layer.isRough}
         lengthMs={lengthMs}
         layerDurationMs={stem.durationMs}
         minOffsetMs={minOffsetMs}

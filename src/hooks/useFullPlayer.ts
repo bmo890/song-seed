@@ -1,3 +1,4 @@
+import { setLoadedSource } from "../services/loadedSource";
 import { useAudioPlayer, type AudioStatus } from "expo-audio";
 import { useThrottledAudioPlayerStatus } from "./useThrottledAudioPlayerStatus";
 import {
@@ -24,7 +25,8 @@ import {
   isBackgroundPositionHeld,
   subscribeBackgroundPositionHold,
 } from "../services/backgroundPosition";
-import { appActions } from "../state/actions";
+import { appActions, isClipOverdubMixPending } from "../state/actions";
+import { buildClipOverdubMixInputs } from "../domain/overdub";
 import { useStore } from "../state/useStore";
 
 /** Clips whose stale rendered mix is already being healed — don't double-schedule. */
@@ -103,8 +105,32 @@ async function resolvePlayableUriWithDiagnostics(
       .finally(() => mixSelfHealInFlight.delete(clip.id));
   }
 
+  // Layers that can be heard but were never mixed (the app closed while it was being made,
+  // or making it failed): without this the take plays bare for good.
+  if (
+    !usingMix &&
+    clip.overdub &&
+    buildClipOverdubMixInputs(clip).length > 1 &&
+    !isClipOverdubMixPending(ideaId, clip.id) &&
+    !mixSelfHealInFlight.has(clip.id)
+  ) {
+    mixSelfHealInFlight.add(clip.id);
+    void appActions
+      .rerenderClipOverdubMix(ideaId, clip.id)
+      .catch((error) => console.warn(`[playback] missing mix not made for clip ${clip.id}`, error))
+      .finally(() => mixSelfHealInFlight.delete(clip.id));
+  }
+
   return playbackUri;
 }
+
+type SourceSwap = {
+  operationId: number;
+  clipId: string;
+  play: boolean;
+  /** Where someone moved the song while it was being swapped. */
+  seekMs: number | null;
+};
 
 type Args = {
   onBeforePlayNew?: () => Promise<void> | void;
@@ -179,7 +205,9 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
   // replaced, so a second swap started then (a nudge, then another; Solo right after Mute)
   // read "paused" and the song stopped for good (2026-12-30). The answer is carried over,
   // and a play or pause pressed meanwhile changes it.
-  const swapRef = useRef<{ operationId: number; clipId: string; play: boolean } | null>(null);
+  const swapRef = useRef<SourceSwap | null>(null);
+  /** Counts pauses: a play still waiting for the audio session gives way to a later one. */
+  const pausesRef = useRef(0);
   const previousDidJustFinishRef = useRef(false);
   const lastPublishedPlaybackRef = useRef({
     at: 0,
@@ -665,11 +693,10 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
           // Load paused, land on the position, then play: the same order a
           // source swap uses (syncPlayerSource), so nothing is heard from 0:00.
           await replacePlaybackSource(player, playbackUri, false, { seekToStart: false });
+          await waitForSwappedSource(player);
           if (!isOperationActive(operationId)) return;
           holdSourcePositionAt(startMs);
           await player.seekTo(startMs / 1000);
-          if (!isOperationActive(operationId)) return;
-          await waitForSwappedSource(player);
           if (!isOperationActive(operationId)) return;
           if (autoplayWhenLoadedRef.current) {
             await player.play();
@@ -678,12 +705,20 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
         } else {
           // Read the autoplay intent as late as possible so a play-press that arrived
           // during the (slow) load window is honored on this same load.
-          await replacePlaybackSource(player, playbackUri, autoplayWhenLoadedRef.current, {
+          const playsOnLoad = autoplayWhenLoadedRef.current;
+          await replacePlaybackSource(player, playbackUri, playsOnLoad, {
             shouldStillPlay: () => isOperationActive(operationId) && autoplayWhenLoadedRef.current,
           });
           if (!isOperationActive(operationId)) return;
+          // Pressed while it loaded, after the line above had already decided.
+          if (!playsOnLoad && autoplayWhenLoadedRef.current) {
+            await waitForSwappedSource(player);
+            if (!isOperationActive(operationId)) return;
+            if (autoplayWhenLoadedRef.current) await player.play();
+          }
         }
         currentSourceUriRef.current = playbackUri;
+        setLoadedSource(playbackUri);
         // Publish the active target only after the source has loaded. That keeps the UI and
         // persisted player state from pointing at a clip that never actually became playable.
         setPlayerTarget({ ideaId, clipId: clip.id });
@@ -728,7 +763,12 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
     const underWay = swapRef.current;
     const takesOver = underWay?.operationId === operationIdRef.current && underWay.clipId === clip.id;
     const operationId = ++operationIdRef.current;
-    const swap = { operationId, clipId: clip.id, play: takesOver ? underWay.play : shouldPlay };
+    const swap: SourceSwap = {
+      operationId,
+      clipId: clip.id,
+      play: takesOver ? underWay.play : shouldPlay,
+      seekMs: takesOver ? underWay.seekMs : null,
+    };
     swapRef.current = swap;
     beginForegroundAudioLoad();
     try {
@@ -755,10 +795,14 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
         if (!isOperationActive(operationId)) return;
 
         await replacePlaybackSource(player, playbackUri, false);
+        await waitForSwappedSource(player);
         if (!isOperationActive(operationId)) return;
 
         // While playing, the song kept time through the swap: land where it would be now.
-        const safeResumeAtMs = clampMs(sameClip && swap.play ? fromMs + (Date.now() - swapStartedAt) : fromMs);
+        // Someone who moved it meanwhile chose the place themselves.
+        const safeResumeAtMs = clampMs(
+          swap.seekMs ?? (sameClip && swap.play ? fromMs + (Date.now() - swapStartedAt) : fromMs)
+        );
         holdSourcePositionAt(safeResumeAtMs);
         await player.seekTo(safeResumeAtMs / 1000);
         if (!isOperationActive(operationId)) return;
@@ -771,12 +815,14 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
               currentTime: safeResumeAtMs / 1000,
             },
             getClipPlaybackDurationMs(clip) ?? 0,
-            safeResumeAtMs
+            safeResumeAtMs,
+            { keepPlace: true, shouldStillPlay: () => isOperationActive(operationId) && swap.play }
           );
           if (!isOperationActive(operationId)) return;
         }
 
         currentSourceUriRef.current = playbackUri;
+        setLoadedSource(playbackUri);
         setPlayerTarget({ ideaId, clipId: clip.id });
       } catch (err) {
         releaseSourcePositionHold();
@@ -837,12 +883,16 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
   const togglePlayer = useCallback(async () => {
     const latestStatus = statusRef.current;
     try {
-      if (latestStatus.playing) {
+      // While a source is being swapped the engine reads paused though the song goes on;
+      // what was last asked for is what the key shows.
+      if (swapRef.current ? swapRef.current.play : latestStatus.playing) {
+        pausesRef.current += 1;
         if (swapRef.current) swapRef.current.play = false;
         await player.pause();
         return;
       }
       if (swapRef.current) swapRef.current.play = true;
+      const pauses = pausesRef.current;
 
       if (await reconcileToStoreTargetBeforePlay()) return;
 
@@ -852,6 +902,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
         playerDurationRef.current,
         playerPositionRef.current,
         {
+          shouldStillPlay: () => pausesRef.current === pauses,
           onRestartFromEnd: () => {
             playerPositionRef.current = 0;
           },
@@ -865,6 +916,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
   const pausePlayer = useCallback(async () => {
     // A pause while a clip is still loading holds: it must not start once ready.
     autoplayWhenLoadedRef.current = false;
+    pausesRef.current += 1;
     if (swapRef.current) swapRef.current.play = false;
     try {
       await player.pause();
@@ -876,6 +928,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
   const playPlayer = useCallback(async () => {
     const latestStatus = statusRef.current;
     if (swapRef.current) swapRef.current.play = true;
+    const pauses = pausesRef.current;
     try {
       if (await reconcileToStoreTargetBeforePlay()) return;
 
@@ -885,6 +938,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
         playerDurationRef.current,
         playerPositionRef.current,
         {
+          shouldStillPlay: () => pausesRef.current === pauses,
           onRestartFromEnd: () => {
             playerPositionRef.current = 0;
           },
@@ -902,6 +956,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
     // Hold the reported position AT the target until the native clock converges.
     // Seeks inside long files land slowly; without the gate, stale pre-seek ticks
     // keep flowing out and the playhead visibly jumps back before settling.
+    if (swapRef.current) swapRef.current.seekMs = targetMs;
     holdSourcePositionAt(targetMs);
     await player.seekTo(targetMs / 1000);
     playerPositionRef.current = targetMs;

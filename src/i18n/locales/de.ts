@@ -1563,7 +1563,7 @@ export const de = {
     slower: "Langsamer",
     faster: "Schneller",
     options: "Player-Optionen",
-    layerUnavailable: "Spur nicht verfügbar",
+    mixNotMade: "Spurmix nicht erstellt", layerUnavailable: "Spur nicht verfügbar",
     layerStartFailed: "Die Spuraufnahme ließ sich nicht starten.",
     savedOne: "Spuren kombiniert",
     flattenedTake: "Dieser Take enthält jetzt alle Spuren.",

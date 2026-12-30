@@ -135,6 +135,8 @@ export function setRecordingInputPending(pending: boolean) {
     recordingInputPendingUntil = pending ? Date.now() + RECORDING_INPUT_PENDING_MS : 0;
 }
 
+const CALL_ROUTE_BOUND_MS = 300;
+
 async function releaseCallRouteOutsideRecording() {
     if (Platform.OS !== "android") return;
     if (Date.now() < recordingInputPendingUntil || takeHoldsRecorder()) return;
@@ -142,7 +144,12 @@ async function releaseCallRouteOutsideRecording() {
         if (role === "recording") return;
     }
     try {
-        await SongNookMetronomeModule?.releaseCallAudioRoute?.();
+        // Bounded: it waits its turn behind whatever else the phone is reading, and Play
+        // must not wait with it.
+        await Promise.race([
+            SongNookMetronomeModule?.releaseCallAudioRoute?.(),
+            new Promise<void>((resolve) => setTimeout(resolve, CALL_ROUTE_BOUND_MS)),
+        ]);
     } catch {
         // Best effort: playback goes ahead either way.
     }

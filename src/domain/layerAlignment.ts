@@ -24,6 +24,13 @@ export const MIN_LAYER_ALIGN_CONFIDENCE = 8;
 export const MAX_LAYER_ALIGN_HALF_DISAGREEMENT_MS = 4;
 /** Shorter than this and the halves cannot each be trusted. */
 export const MIN_LAYER_ALIGN_MS = 4000;
+/** Far enough to see the next beat of a slow song, and so know a beat is what was matched. */
+const BEAT_SEARCH_MS = 1300;
+/** A fit this close to the best one is as good as it. */
+const RIVAL_SHARE = 0.7;
+/** No phone's own delay is longer; past it, one beat is being taken for another. */
+const MAX_BEAT_LAG_MS = 150;
+const NEAR_MS = 40;
 /** Corrections smaller than this are measurement noise, not misplacement. */
 export const MIN_LAYER_CORRECTION_MS = 2;
 
@@ -96,8 +103,10 @@ function bestLag(
   layer: Float64Array,
   guide: Float64Array,
   baseShift: number,
-  searchMs: number
-): { lagMs: number; confidence: number } | null {
+  searchMs: number,
+  /** Look around this lag instead of around none. */
+  centreMs = 0
+): { lagMs: number; confidence: number; rivals: number[] } | null {
   // Coarse: 4 ms resolution across the whole search.
   const factor = 4;
   const layerCoarse = sumDown(layer, factor);
@@ -105,7 +114,8 @@ function bestLag(
   const coarseSearch = Math.ceil(searchMs / factor);
   const scores: number[] = [];
   const lags: number[] = [];
-  for (let lag = -coarseSearch; lag <= coarseSearch; lag += 1) {
+  const centre = Math.round(centreMs / factor);
+  for (let lag = centre - coarseSearch; lag <= centre + coarseSearch; lag += 1) {
     const value = score(layerCoarse, guideCoarse, Math.round(baseShift / factor) - lag);
     if (value != null) {
       scores.push(value);
@@ -133,13 +143,21 @@ function bestLag(
   const deviation = Math.sqrt(variance / Math.max(1, count));
   const confidence = deviation > 0 ? (scores[best] - mean) / deviation : 0;
 
+  const rivals = lags.filter(
+    (lag, i) =>
+      Math.abs(lag - lags[best]) > 40 &&
+      scores[i] - mean > RIVAL_SHARE * (scores[best] - mean) &&
+      scores[i] >= (scores[i - 1] ?? -Infinity) &&
+      scores[i] >= (scores[i + 1] ?? -Infinity)
+  );
+
   // Fine: 1 ms around the coarse peak, then parabolic interpolation.
   const fine: { lag: number; value: number }[] = [];
   for (let lag = lags[best] - 6; lag <= lags[best] + 6; lag += 1) {
     const value = score(layer, guide, baseShift - lag);
     if (value != null) fine.push({ lag, value });
   }
-  if (fine.length < 3) return { lagMs: lags[best], confidence };
+  if (fine.length < 3) return { lagMs: lags[best], confidence, rivals };
   let peak = 0;
   for (let i = 1; i < fine.length; i += 1) if (fine[i].value > fine[peak].value) peak = i;
   let lagMs = fine[peak].lag;
@@ -150,7 +168,7 @@ function bestLag(
     const denom = a - 2 * b + c;
     if (denom !== 0) lagMs += (0.5 * (a - c)) / denom;
   }
-  return { lagMs, confidence };
+  return { lagMs, confidence, rivals };
 }
 
 /**
@@ -174,18 +192,55 @@ export function measureLayerAgainstGuide(args: {
   if (layer.length < MIN_LAYER_ALIGN_MS) return null;
   const baseShift = Math.round(args.offsetMs - args.guideStartMs);
 
-  const whole = bestLag(layer, guide, baseShift, searchMs);
+  let whole = bestLag(layer, guide, baseShift, Math.max(searchMs, BEAT_SEARCH_MS));
   if (!whole || whole.confidence < MIN_LAYER_ALIGN_CONFIDENCE) return null;
+  if (whole.rivals.length > 0) {
+    // A steady beat fits a beat early and a beat late as well as where it is. Only the
+    // nearest fit can be a phone's own delay, and only a short one; else nothing moves.
+    const nearest = [whole.lagMs, ...whole.rivals].reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a));
+    if (Math.abs(nearest) > MAX_BEAT_LAG_MS) return null;
+    const there = bestLag(layer, guide, baseShift, NEAR_MS, nearest);
+    if (!there) return null;
+    whole = { ...there, confidence: whole.confidence };
+  }
   const half = Math.floor(layer.length / 2);
-  const first = bestLag(normalizedFlux(toMillisecondGrid(args.layer.bins, args.layer.binMs).slice(0, half)), guide, baseShift, searchMs);
+  const first = bestLag(normalizedFlux(toMillisecondGrid(args.layer.bins, args.layer.binMs).slice(0, half)), guide, baseShift, NEAR_MS, whole.lagMs);
   const second = bestLag(
     normalizedFlux(toMillisecondGrid(args.layer.bins, args.layer.binMs).slice(half)),
     guide,
     baseShift + half,
-    searchMs
+    NEAR_MS,
+    whole.lagMs
   );
   if (!first || !second) return null;
   if (Math.abs(first.lagMs - second.lagMs) > MAX_LAYER_ALIGN_HALF_DISAGREEMENT_MS) return null;
   if (Math.abs(whole.lagMs) > searchMs - 20) return null;
   return { residualMs: whole.lagMs, confidence: whole.confidence, halvesMs: [first.lagMs, second.lagMs] };
+}
+
+/**
+ * How far a headphone layer's notes fall behind the song's, for the diagnostic log only: the
+ * microphone heard no song, but someone playing along strikes with it. Both are blurred by
+ * ~20 ms, the looseness of a hand. An indication, never a reason to move a layer.
+ */
+export function nearestRhythmMatch(args: {
+  layer: { bins: ArrayLike<number>; binMs: number };
+  guide: { bins: ArrayLike<number>; binMs: number };
+  guideStartMs: number;
+  offsetMs: number;
+}): { lagMs: number; confidence: number } | null {
+  const blurred = (envelope: { bins: ArrayLike<number>; binMs: number }) => {
+    const flux = normalizedFlux(toMillisecondGrid(envelope.bins, envelope.binMs));
+    const out = new Float64Array(flux.length);
+    let sum = 0;
+    for (let i = 0; i < flux.length + 10; i += 1) {
+      if (i < flux.length) sum += flux[i];
+      if (i >= 21) sum -= flux[i - 21];
+      if (i >= 10) out[i - 10] = sum;
+    }
+    return out;
+  };
+  const layer = blurred(args.layer);
+  if (layer.length < MIN_LAYER_ALIGN_MS) return null;
+  return bestLag(layer, blurred(args.guide), Math.round(args.offsetMs - args.guideStartMs), 250);
 }

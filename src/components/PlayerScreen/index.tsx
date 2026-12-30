@@ -499,18 +499,23 @@ function PlayerScreenInner({
     [heardAloneIds, playerClip]
   );
   const soloKey = soloInputs ? JSON.stringify(soloInputs) : null;
-  const [soloMix, setSoloMix] = useState<{ key: string; uri: string } | null>(null);
+  const soloClipId = playerClip?.id ?? null;
+  const [soloMix, setSoloMix] = useState<{ key: string; uri: string; clipId: string | null } | null>(null);
   const soloInputsRef = useRef(soloInputs);
   soloInputsRef.current = soloInputs;
   useEffect(() => {
     const inputs = soloInputsRef.current;
-    if (!soloKey || !inputs) return;
+    if (!soloKey || !inputs) {
+      // The next solo must not begin with this one.
+      setSoloMix(null);
+      return;
+    }
     let live = true;
     // A short settle so a run of nudges or quick taps renders once.
     const timer = setTimeout(() => {
       renderSoloMixFile(inputs)
         .then((uri) => {
-          if (live) setSoloMix({ key: soloKey, uri });
+          if (live) setSoloMix({ key: soloKey, uri, clipId: soloClipId });
         })
         .catch((error) => {
           if (!live) return;
@@ -524,11 +529,11 @@ function PlayerScreenInner({
       live = false;
       clearTimeout(timer);
     };
-  }, [soloKey]);
+  }, [soloClipId, soloKey]);
   useEffect(() => releaseSoloMixFiles, []);
   // Until a new set's file is ready the previous one keeps sounding (as a mute does);
   // with nothing soloed the clip's own mix comes straight back.
-  const soloMixUri = soloKey ? soloMix?.uri ?? null : null;
+  const soloMixUri = soloKey && soloMix?.clipId === soloClipId ? soloMix.uri : null;
   const soloPending = !!soloKey && soloMix?.key !== soloKey;
   const playbackClip = useMemo(
     () =>
@@ -1807,6 +1812,7 @@ function PlayerScreenInner({
                   soloedLayerIds={soloedLayerIds}
                   onSoloLayer={toggleSoloLayer}
                   onToggleLayerMute={layerKit.mute ? handleToggleStemMute : undefined}
+                  isMixUpdating={isMixUpdating || soloPending}
                   layerLanesFooter={layerKit.mergeAndCombine ? layerLanesFooter : undefined}
                   draggingMarkerId={draggingMarkerId}
                   draggingMarkerX={draggingMarkerX}

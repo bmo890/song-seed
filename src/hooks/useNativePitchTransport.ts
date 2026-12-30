@@ -280,7 +280,8 @@ export function useNativePitchTransport({
   const twinPause = useCallback(async () => {
     if (!twinSource) return;
     twinLastCommandAtRef.current = Date.now();
-    if (sourceRef.current.isPlaying) await sourceRef.current.pause();
+    // Always asked: "playing" lags behind, and a pause skipped on it left the song going.
+    await sourceRef.current.pause();
   }, [twinSource]);
   const twinSeek = useCallback(async (positionMs: number) => {
     if (!twinSource) return;

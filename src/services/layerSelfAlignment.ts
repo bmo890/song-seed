@@ -13,6 +13,7 @@ import {
   MIN_LAYER_ALIGN_MS,
   MIN_LAYER_CORRECTION_MS,
   measureLayerAgainstGuide,
+  nearestRhythmMatch,
   type LayerAlignment,
 } from "../domain/layerAlignment";
 
@@ -111,7 +112,17 @@ export async function selfAlignRecordedLayer(args: {
   });
   if (!result) {
     console.log("[timing] layer self-align: no song heard in the layer (headphones?) — kept the modelled place");
-    persistLog("record.timing", "layer self-align: no song heard, kept its place");
+    const near = nearestRhythmMatch({
+      layer: { bins: layerBins, binMs: layerEnvelope.binMs },
+      guide: guideEnvelope,
+      guideStartMs: startMs,
+      offsetMs: args.offsetMs,
+    });
+    persistLog(
+      "record.timing",
+      "layer self-align: no song heard, kept its place" +
+        (near ? `; its notes fall ${Math.round(near.lagMs)}ms after the song's (strength ${near.confidence.toFixed(1)})` : "")
+    );
     return null;
   }
   console.log(

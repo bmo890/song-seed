@@ -9,6 +9,7 @@ import { Press } from "./Press";
 import { useLayerPrefsStore } from "../../state/useLayerPrefsStore";
 import { fmtDuration } from "../../utils";
 import { InkOption } from "./InkOption";
+import { Spinner } from "./Spinner";
 
 /**
  * The layers a take carries, under its reel (2026-10-17, founder: "sit orderly,
@@ -362,6 +363,7 @@ export function OverdubLayerLanes({
   onSoloLane,
   onToggleMuteLane,
   footer,
+  updating,
   playhead,
 }: {
   lanes: OverdubLayerLane[];
@@ -379,6 +381,8 @@ export function OverdubLayerLanes({
   onToggleMuteLane?: (id: string) => void;
   /** Under the lanes: Merge layers, Combine layers. */
   footer?: React.ReactNode;
+  /** What plays doesn't hold these layers as they are yet: their mix is being made. */
+  updating?: boolean;
   /** The reel's playhead, carried down through the lanes to show they share its time. */
   playhead?: { progress: SharedValue<number>; durationMs: number };
 }) {
@@ -426,6 +430,7 @@ export function OverdubLayerLanes({
             size={13}
             color={colors.textSecondary}
           />
+          {updating ? <Spinner size={12} color={colors.textSecondary} accessibilityLabel={t("player.updatingMix")} /> : null}
         </Pressable>
         {isCollapsed ? null : <LayerFoldAllKey layerIds={layerIds} />}
         </View>

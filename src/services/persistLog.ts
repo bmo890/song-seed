@@ -68,6 +68,8 @@ export type PersistLogEvent =
   | "lineup.preview"
   | "mix.head"
   | "mix.made"
+    | "app.stalled"
+    | "play.slow"
     // Playback click: the full player's metronome over a recorded take
     | "click.started"
     | "click.failed"

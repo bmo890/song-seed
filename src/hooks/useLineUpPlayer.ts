@@ -33,6 +33,8 @@ export function useLineUpPlayer({
   durationMs: number;
   isPlaying: boolean;
   isWorking: boolean;
+  /** Its first mix is in place: until then there is nothing here to play. */
+  isReady: boolean;
   failed: boolean;
   play: () => Promise<void>;
   pause: () => Promise<void>;
@@ -49,6 +51,7 @@ export function useLineUpPlayer({
   const [isPlaying, setIsPlaying] = useState(playWhenReady);
   const [isWorking, setIsWorking] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   useFrameCallback(() => {
     if (!running.value) return;
@@ -136,6 +139,7 @@ export function useLineUpPlayer({
       current.current = next;
       await next.player.seekTo(at / 1000);
       drop(before);
+      if (alive.current) setIsReady(true);
       const tookMs = Date.now() - askedAt;
       if (tookMs > 700) persistLog("lineup.preview", `slow: ${tookMs}ms for ${Math.round(lengthMs / 1000)}s`);
       if (alive.current && current.current === next && wantsPlay.current) next.player.play();
@@ -192,7 +196,7 @@ export function useLineUpPlayer({
   );
 
   return useMemo(
-    () => ({ progress, durationMs: lengthMs, isPlaying, isWorking, failed, play, pause, seekTo }),
-    [failed, isPlaying, isWorking, lengthMs, pause, play, progress, seekTo]
+    () => ({ progress, durationMs: lengthMs, isPlaying, isWorking, isReady, failed, play, pause, seekTo }),
+    [failed, isPlaying, isReady, isWorking, lengthMs, pause, play, progress, seekTo]
   );
 }
