@@ -59,6 +59,9 @@ const PLAYER_ROOM = 64;
  * sight. Collections lie open in columns, loose ideas lie beneath. The library always
  * wins; the Table only remembers where loose things were put and what was piled up.
  */
+/** How long without a key counts as done typing. */
+const TYPING_PAUSE_MS = 500;
+
 export function TableScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation();
@@ -196,12 +199,27 @@ export function TableScreen() {
       .map(({ id }) => id);
   }, [contents, needle]);
   const found = useMemo(() => (foundIds ? new Set(foundIds) : null), [foundIds]);
+  // A pause in typing brings the first match into view (founder, 2026-12-30). A hand on the
+  // page, or a step to another match, comes first.
+  const toFirst = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stayPut = () => {
+    if (toFirst.current) clearTimeout(toFirst.current);
+    toFirst.current = null;
+  };
   const goToFound = (index: number) => {
+    stayPut();
     if (!foundIds?.length) return;
     const at = index % foundIds.length;
     setFoundAt(at);
     flyToIdea(foundIds[at]!);
   };
+  const goToFoundNow = useRef(goToFound);
+  goToFoundNow.current = goToFound;
+  useEffect(() => {
+    if (!search?.trim()) return;
+    toFirst.current = setTimeout(() => goToFoundNow.current(0), TYPING_PAUSE_MS);
+    return stayPut;
+  }, [search]);
 
   // ── Doing things ───────────────────────────────────────────────────────────
   const collectionTitle = (id: string) =>
@@ -569,7 +587,10 @@ export function TableScreen() {
           colorOf={colorOf}
           footRoom={footRoom}
           typing={typing}
-          onTouch={() => typing && Keyboard.dismiss()}
+          onTouch={() => {
+            stayPut();
+            if (typing) Keyboard.dismiss();
+          }}
           onTap={onTap}
           onCircled={(ids) => {
             setCircling(false);
