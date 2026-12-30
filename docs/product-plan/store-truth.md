@@ -246,7 +246,7 @@ Apple appends the same subscription paragraph as before (below, per language in
   releases automatically on approval (founder, 2026-12-29); Play goes live on approval.
   Tested in the iPhone simulator only, not on a real phone or on Android.
   Apple: submitted 2026-12-29, "Waiting for Review". Google: 28 (1.0.4) at 100%, all
-  countries, sent 2026-12-30 together with the Data safety (location) change; no phones lost.
+  countries, sent 2026-12-30 with the Data safety (location) change; PUBLISHED the same day.
 - **1.0.4 second pass, 2026-12-26 (founder: "Fix all", so builds 36 / 25 are superseded):**
   a play from the card or a headset resumes the pitch engine natively (only what the
   system itself paused); the song comes back after a call on iPhone; Android asks for the
