@@ -43,7 +43,7 @@ import { appActions } from "../../state/actions";
 import { saveClipTextEdits } from "../../state/clipTextEdits";
 import { layerAffordances } from "../../domain/layerAffordances";
 import { useStore } from "../../state/useStore";
-import { switchPlayerView } from "../../state/playerView";
+import { PlayerFaceSwitch } from "../common/PlayerFaceSwitch";
 import { openCollectionCover, openIdeaPhoto } from "../../services/ideaPhotoActions";
 import { isPlaybackNearEnd } from "../../services/transportPlayback";
 import { PlayerTimeline } from "./components/PlayerTimeline";
@@ -53,7 +53,7 @@ import { PlayerPracticeDrawers } from "./components/PlayerPracticeDrawers";
 import { PlayerSupportSections, type NotesTarget } from "./components/PlayerSupportSections";
 import { PlayerLayersBench, openCombineChooser, type LayerSheetHandle } from "./components/PlayerLayersBench";
 import type { LineUpHear } from "./components/LineUpStage";
-import { MAX_LAYERS_PER_TAKE, buildSoloMixInputs, TAKE_SOLO_ID } from "../../domain/overdub";
+import { MAX_LAYERS_PER_TAKE, buildLineUpMixPlan, buildSoloMixInputs, TAKE_SOLO_ID } from "../../domain/overdub";
 import { releaseSoloMixFiles, renderSoloMixFile } from "../../services/soloMix";
 import { useLayerPrefsStore } from "../../state/useLayerPrefsStore";
 import { usePracticePrefsStore } from "../../state/usePracticePrefsStore";
@@ -79,7 +79,7 @@ import { PinDetailModal } from "./components/PinDetailModal";
 import { PlayerLyricsWriter } from "./components/PlayerLyricsWriter";
 import { playerScreenStyles } from "./styles";
 import { getVisibleTimelineRange } from "./helpers";
-import { openIdeaInCollection, openSketchPage } from "../../navigation";
+import { openIdeaInCollection, openSketchPage, openWhatIsPlaying } from "../../navigation";
 import { AppAlert } from "../common/AppAlert";
 import { getClipOverdubStemCount, getClipPlaybackDurationMs } from "../../domain/clipPresentation";
 import { canAddOverdubLayer, FREE_OVERDUB_LAYERS, isPracticeToolPro, isTowardOriginal, type PracticeTool } from "../../domain/proGating";
@@ -98,8 +98,6 @@ const PRACTICE_SPEED_MAX = 1.5;
 const KEEP_SETTLE_MS = 700;
 /** How much song plays before a layer comes in when its sheet plays it. */
 const LAYER_RUN_UP_MS = 2000;
-
-const openListening = () => switchPlayerView("listening");
 
 // Stable empty arrays so hiding reel markers doesn't churn the memoized timeline.
 const EMPTY_MARKERS: PracticeMarker[] = [];
@@ -492,6 +490,11 @@ function PlayerScreenInner({
     const muted = playerClip?.overdub?.stems.find((stem) => stem.id === lineUp.stemId)?.isMuted;
     return muted ? [TAKE_SOLO_ID, lineUp.stemId] : [];
   }, [lineUp, playerClip, soloedLayerIds]);
+  const lineUpStemId = lineUp?.stemId;
+  const lineUpMixPlan = useMemo(
+    () => (playerClip && lineUpStemId ? buildLineUpMixPlan(playerClip, lineUpStemId) : null),
+    [lineUpStemId, playerClip]
+  );
   const soloInputs = useMemo(
     () => (playerClip && heardAloneIds.length > 0 ? buildSoloMixInputs(playerClip, heardAloneIds) : null),
     [heardAloneIds, playerClip]
@@ -1444,6 +1447,13 @@ function PlayerScreenInner({
     if (!ideaId) return;
     openSketchPage(nav, { ideaId, initialSongTab: "chart", chartEditToken: Date.now() });
   }, []);
+  const openPlace = useCallback(() => {
+    const { minimizePlayer, navigation: nav } = queueOpenIdeaRef.current;
+    const ideaId = playerIdeaIdRef.current;
+    if (!ideaId) return;
+    minimizePlayer();
+    openWhatIsPlaying(nav, ideaId);
+  }, []);
   const handleQueueOpenIdea = useCallback((ideaId: string) => {
     const { minimizePlayer, navigation: nav } = queueOpenIdeaRef.current;
     minimizePlayer();
@@ -1584,6 +1594,7 @@ function PlayerScreenInner({
       adjustRootGain: wrap(appActions.adjustClipOverdubRootGain, t("player.rootGainFailed")),
       toggleRootToneFlag: wrap(appActions.toggleClipOverdubRootToneFlag, t("player.rootToneFailed")),
       adjustStemGain: wrap(appActions.adjustClipOverdubStemGain, t("player.layerGainFailed")),
+      settleMix: wrap(appActions.settleClipOverdubMix, t("player.layerTimingFailed")),
       nudgeStem: wrap(appActions.nudgeClipOverdubStem, t("player.layerTimingFailed")),
       toggleStemMute: wrap(appActions.toggleClipOverdubStemMute, t("player.layerMuteFailed")),
       toggleStemToneFlag: wrap(appActions.toggleClipOverdubStemToneFlag, t("player.layerToneFailed")),
@@ -1595,6 +1606,7 @@ function PlayerScreenInner({
     adjustRootGain: handleAdjustRootGain,
     toggleRootToneFlag: handleToggleRootToneFlag,
     adjustStemGain: handleAdjustStemGain,
+    settleMix,
     nudgeStem: handleNudgeStem,
     toggleStemMute: handleToggleStemMute,
     toggleStemToneFlag: handleToggleStemToneFlag,
@@ -1728,9 +1740,12 @@ function PlayerScreenInner({
         header={
           <PlayerHeaderSection
             clipTitle={playerClip.title}
-            projectTitle={playerIdea.kind === "project" ? playerIdea.title : null}
+            placeTitle={
+              playerIdea.kind === "project"
+                ? playerIdea.title
+                : playerCollections?.find((collection) => collection.id === playerIdea.collectionId)?.title
+            }
             createdAt={playerClip.createdAt}
-            overdubLayerCount={data.clipOverdubStemCount}
             photoUri={artUris(playerArt)?.thumbUri}
             photoIsCover={!!playerArt?.coverOf}
             onOpenPhoto={() =>
@@ -1743,7 +1758,7 @@ function PlayerScreenInner({
             dragGesture={dismissGesture}
             onDismiss={runMinimize}
             onOverflow={lifecycle.handleOverflowMenu}
-            onListen={openListening}
+            onOpenPlace={openPlace}
           />
         }
         stickyTop={
@@ -2099,6 +2114,8 @@ function PlayerScreenInner({
             onToggleQueueExpanded={toggleQueueExpanded}
             onClose={lifecycle.stopSessionAndClose}
           />
+          {/* With a tool or a page open, the room is theirs. */}
+          {ui.mode === "player" && !isReading ? <PlayerFaceSwitch face="tools" /> : null}
           </View>
           </GestureDetector>
         }
@@ -2380,6 +2397,8 @@ function PlayerScreenInner({
           onPauseMainPlayback={practicePitchTransport.pause}
           onAdjustStemGain={handleAdjustStemGain}
           onNudgeStem={handleNudgeStem}
+          onSettleMix={settleMix}
+          lineUpMixPlan={lineUpMixPlan}
           lineUpHear={lineUp?.hear ?? null}
           onLineUp={setLineUp}
           transport={{

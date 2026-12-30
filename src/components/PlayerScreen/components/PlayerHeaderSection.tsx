@@ -1,7 +1,9 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
 import { GestureDetector, type PanGesture } from "react-native-gesture-handler";
 import type { SharedValue } from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
+import { UserText } from "../../../i18n";
 import { IconButton } from "../../common/IconButton";
 import { IdeaPhotoThumb, useShownPhoto } from "../../common/IdeaPhotoThumb";
 import { Press } from "../../common/Press";
@@ -13,9 +15,9 @@ import { useTranslation } from "react-i18next";
 
 type PlayerHeaderSectionProps = {
   clipTitle: string;
-  projectTitle?: string | null;
+  /** The sketch it is a take of, else the collection it lies in. */
+  placeTitle?: string | null;
   createdAt: number;
-  overdubLayerCount?: number;
   /** The idea's photo, small copy, and the sheet that shows it whole. */
   photoUri?: string | null;
   /** The picture is the collection's cover, not the sketch's own photo. */
@@ -35,15 +37,14 @@ type PlayerHeaderSectionProps = {
   /** Tapping the grabber closes the sheet — the card's handle is also its exit. */
   onDismiss: () => void;
   onOverflow: () => void;
-  /** To the listening page: the picture and the transport, no tools. */
-  onListen: () => void;
+  /** To the sketch this is a take of, or a loose clip's card in its collection. */
+  onOpenPlace: () => void;
 };
 
 export function PlayerHeaderSection({
   clipTitle,
-  projectTitle,
+  placeTitle,
   createdAt,
-  overdubLayerCount = 0,
   photoUri,
   photoIsCover = false,
   onOpenPhoto,
@@ -54,10 +55,11 @@ export function PlayerHeaderSection({
   dragGesture,
   onDismiss,
   onOverflow,
-  onListen,
+  onOpenPlace,
 }: PlayerHeaderSectionProps) {
   const { t } = useTranslation();
   const photo = useShownPhoto(photoUri);
+  const openPlaceLabel = t("nowPlaying.openPlace", { name: placeTitle || clipTitle });
   const grabber = (
     <Pressable
       style={grabberStyles.grabberRow}
@@ -114,38 +116,41 @@ export function PlayerHeaderSection({
       ) : null}
       <View style={[playerScreenStyles.titleBlock, photo.shown ? artStyles.words : null]}>
         <View style={playerScreenStyles.titleRow}>
-          <Text style={[playerScreenStyles.title, playerScreenStyles.titleFlex]}>
-            {clipTitle}
-          </Text>
-          <View style={headerKeyStyles.keys}>
-            {/* A door to the same clip's other face; its pair is Tools on that page. */}
-            <IconButton
-              icon="disc-outline"
-              tone="muted"
-              size={20}
-              onPress={onListen}
-              accessibilityLabel={t("nowPlaying.open")}
-              testID="player-listen"
-            />
-            {overflowMenuButton}
-          </View>
+          <Press
+            haptic="navigate"
+            style={playerScreenStyles.titleFlex}
+            onPress={onOpenPlace}
+            accessibilityRole="button"
+            accessibilityLabel={`${clipTitle}, ${openPlaceLabel}`}
+          >
+            <Text style={playerScreenStyles.title}>{clipTitle}</Text>
+          </Press>
+          {overflowMenuButton}
         </View>
+        {/* One line: where it lives (the way there), when, and the time. How many layers
+            there are is said once, over the lanes under the reel. */}
         <View style={playerScreenStyles.metaRow}>
-          {projectTitle ? (
-            <>
-              <Text style={playerScreenStyles.metaText}>{projectTitle}</Text>
-              <Text style={playerScreenStyles.metaDot}>•</Text>
-            </>
+          {placeTitle ? (
+            <Press
+              haptic="navigate"
+              style={headerStyles.place}
+              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+              onPress={onOpenPlace}
+              accessibilityRole="button"
+              accessibilityLabel={openPlaceLabel}
+              testID="playing-place"
+            >
+              <UserText style={[playerScreenStyles.metaText, headerStyles.placeText]} numberOfLines={1}>
+                {placeTitle}
+              </UserText>
+              <Ionicons
+                name={I18nManager.isRTL ? "chevron-back" : "chevron-forward"}
+                size={12}
+                color={colors.textMuted}
+              />
+            </Press>
           ) : null}
-          <Text style={playerScreenStyles.metaText}>{formatClipDate(createdAt)}</Text>
-          {overdubLayerCount > 0 ? (
-            <>
-              <Text style={playerScreenStyles.metaDot}>•</Text>
-              <Text style={playerScreenStyles.metaText}>
-                {t("navigation.layerCount", { count: overdubLayerCount })}
-              </Text>
-            </>
-          ) : null}
+          <Text style={playerScreenStyles.metaText} numberOfLines={1}>{formatClipDate(createdAt)}</Text>
           <View style={playerScreenStyles.metaSpacer} />
           <LiveTimeReadout
             sharedProgress={sharedProgress}
@@ -176,12 +181,18 @@ const artStyles = StyleSheet.create({
   },
 });
 
-const headerKeyStyles = StyleSheet.create({
-  // Far enough apart that the two touch areas don't overlap.
-  keys: {
+const headerStyles = StyleSheet.create({
+  // A long name gives way; the date and the time never do.
+  place: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xxl,
+    gap: spacing.xs,
+    flexShrink: 1,
+    minWidth: 0,
+    marginEnd: spacing.xs,
+  },
+  placeText: {
+    flexShrink: 1,
   },
 });
 

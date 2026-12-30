@@ -3247,7 +3247,7 @@ export const pt = {
     capoForPlaybackA11y: "Manter as formas com capotraste na {{fret}}ª casa",
     moveChordsA11y: "Mover os acordes para a tonalidade da reprodução",
   },
-  nowPlaying: { open: "Tocando agora", upNext: "A seguir", position: "Posição" },
+  nowPlaying: { open: "Tocando agora", listen: "Ouvir", studio: "Estúdio", openPlace: "Abrir {{name}}", upNext: "A seguir", position: "Posição" },
   mediaDock: {
     queue: "Fila",
     shuffle: "Aleatório",

@@ -148,3 +148,25 @@ export function parseWavLayout(header: Uint8Array, fileSize: number): WavLayout 
     }
     return null;
 }
+
+/**
+ * Starts a WAV later without copying its audio: everything before the new first frame
+ * becomes a JUNK chunk, which every reader steps over, and a new `data` header sits right
+ * before that frame. Null when there is nothing to cut, or nothing would be left.
+ */
+export function planWavHeadCut(layout: WavLayout, cutMs: number): { offset: number; bytes: Uint8Array }[] | null {
+    let cutBytes = Math.round((cutMs * layout.sampleRate) / 1000) * layout.blockAlign;
+    // Chunks are word-aligned, so an odd cut (24-bit mono) takes one frame more.
+    if (cutBytes % 2) cutBytes += layout.blockAlign;
+    if (cutBytes < 8 || cutBytes >= layout.dataBytes) return null;
+    const chunk = (id: string, size: number) => {
+        const bytes = new Uint8Array(8);
+        for (let i = 0; i < 4; i += 1) bytes[i] = id.charCodeAt(i);
+        bytes.set(encodeU32LE(size), 4);
+        return bytes;
+    };
+    return [
+        { offset: layout.dataStart + cutBytes - 8, bytes: chunk("data", layout.dataBytes - cutBytes) },
+        { offset: layout.dataStart - 8, bytes: chunk("JUNK", cutBytes - 8) },
+    ];
+}

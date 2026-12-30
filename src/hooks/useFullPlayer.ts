@@ -15,6 +15,7 @@ import {
   getClipPlaybackUri,
 } from "../domain/clipPresentation";
 import { activateAndPlay, replacePlaybackSource, waitForSwappedSource } from "../services/transportPlayback";
+import { mixHasLateLayer } from "../services/mixInputHeads";
 import { isSoloMixUri } from "../services/soloMix";
 import { getLockScreenArtworkUrl, prefetchLockScreenArtwork } from "../services/lockScreenArtwork";
 import { beginForegroundAudioLoad, endForegroundAudioLoad } from "../services/audioForegroundActivity";
@@ -90,6 +91,16 @@ async function resolvePlayableUriWithDiagnostics(
       }
     }
     return clip.audioUri;
+  }
+
+  // Mixes made before 2026-12-30 on Android hold their layers ~45 ms late; made again
+  // once, behind the one that plays now.
+  if (usingMix && mixHasLateLayer(clip) && !mixSelfHealInFlight.has(clip.id)) {
+    mixSelfHealInFlight.add(clip.id);
+    void appActions
+      .rerenderClipOverdubMix(ideaId, clip.id)
+      .catch((error) => console.warn(`[playback] mix refresh failed for clip ${clip.id}`, error))
+      .finally(() => mixSelfHealInFlight.delete(clip.id));
   }
 
   return playbackUri;

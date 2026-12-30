@@ -98,7 +98,8 @@ The hard rules below are non-negotiable.
 - Line up (founder, 2026-12-30, `LineUpPage`): a layer's timing has its own page, never a strip
   in the sheet. The song stands above a shared line, the layer hangs below it, and the playhead
   stays in the middle like the reel: the upper half moves through time, the lower half moves the
-  layer, a pinch zooms about the playhead. Match joins any spot in the song to any spot in the
+  layer, a pinch zooms about the playhead. It is the one page with a player of its own
+  (`useLineUpPlayer`): a move is heard at once, and the real mix is made once it settles. Match joins any spot in the song to any spot in the
   layer, and nothing moves until Bring together. Placement is free, never snapped.
 - EQ (2026-11-23, founder's look): one strip (`common/LevelToneStrip`) in the
   player's EQ tab, a layer's sheet and the Edit view's EQ tab; the Tools tabs read
@@ -155,8 +156,10 @@ The hard rules below are non-negotiable.
   shows one picture: the sketch's photo, else its collection's cover (`artForIdea`).
 - Listening page (2026-12-29): the player sheet has two faces. Now playing is the dock at
   full size (the lock screen's picture, title, one line of time, transport, up next) and stays
-  listen-only; anything to work with is behind its one key, Tools. The dock opens the face
-  last used; no Settings toggle. Single clips, takes and setlists open the tools.
+  listen-only; anything to work with is in Studio. The switch is two ink tabs, Listen · Studio
+  (founder, 2026-12-30, `PlayerFaceSwitch`), the last thing on both faces, in the same spot;
+  never a glyph in the header. The title and the place under it go to the sketch (a loose
+  clip: its card in its collection). The dock opens the face last used; no Settings toggle. Single clips, takes and setlists open the tools.
 - Places (2026-12-28, Pro): names in a list, never a map; off until turned on. Never store
   coordinates, never let a place leave in Send, a share or an archive.
 

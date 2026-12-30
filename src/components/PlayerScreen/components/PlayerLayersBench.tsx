@@ -5,6 +5,7 @@ import { LevelToneStrip } from "../../common/LevelToneStrip";
 import { Ionicons } from "@expo/vector-icons";
 import { LineUpPage, type LineUpTransport } from "./LineUpPage";
 import type { LineUpHear } from "./LineUpStage";
+import type { LineUpMixPlan } from "../../../domain/overdub";
 import { WarmModal } from "../../common/WarmModal";
 import { BottomSheet } from "../../common/BottomSheet";
 import { Button } from "../../common/Button";
@@ -96,7 +97,9 @@ type Props = {
   onPlayLayer: (stemId: string) => Promise<void>;
   onPauseMainPlayback: () => Promise<void>;
   onAdjustStemGain: (stemId: string, deltaDb: number) => void;
-  onNudgeStem: (stemId: string, deltaMs: number) => void;
+  onNudgeStem: (stemId: string, deltaMs: number, settleMs?: number) => void;
+  onSettleMix: () => void;
+  lineUpMixPlan: LineUpMixPlan | null;
   /** What the Line up page plays while it is open; null while it is closed. */
   lineUpHear: LineUpHear | null;
   onLineUp: (lineUp: { stemId: string; hear: LineUpHear } | null) => void;
@@ -126,6 +129,8 @@ export const PlayerLayersBench = React.forwardRef<LayerSheetHandle, Props>(funct
     onPauseMainPlayback,
     onAdjustStemGain,
     onNudgeStem,
+    onSettleMix,
+    lineUpMixPlan,
     lineUpHear,
     onLineUp,
     transport,
@@ -361,6 +366,8 @@ export const PlayerLayersBench = React.forwardRef<LayerSheetHandle, Props>(funct
               grid={rootRecordingGrid}
               recordedAtMs={baselineOffsetMs}
               transport={transport}
+              mixPlan={lineUpMixPlan}
+              onSettle={onSettleMix}
               isRendering={isRendering}
               hear={lineUpHear ?? "both"}
               onHear={(hear) => onLineUp({ stemId: selectedStem.id, hear })}

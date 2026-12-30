@@ -418,6 +418,40 @@ export function buildSoloMixInputs(clip: ClipVersion, soloedIds: readonly string
 }
 
 /**
+ * What the Line up page needs to make its own light mix (domain/lineUpMix): how loud the
+ * song and the layer are in the real one, and what has to be rendered first because only
+ * the native mixer can make it (other layers, a tone).
+ */
+export type LineUpMixPlan = {
+  takeGainDb: number;
+  layerGainDb: number;
+  /** The song with its other layers and tone, when it is more than the bare take. */
+  backing: { inputs: NativeMixedRenderInput[]; gainDb: number } | null;
+  /** The layer through its own tone, when it has one. */
+  tonedLayer: NativeMixedRenderInput[] | null;
+};
+
+export function buildLineUpMixPlan(clip: ClipVersion, stemId: string): LineUpMixPlan | null {
+  const stem = clip.overdub?.stems.find((candidate) => candidate.id === stemId);
+  if (!clip.audioUri || !stem?.audioUri || !clip.overdub) return null;
+  const rest = clip.overdub.stems.filter((other) => other.id !== stemId && other.audioUri && !other.isMuted);
+  const root = getClipOverdubRootSettings(clip);
+  const headroomDb = getMixHeadroomDb(2 + rest.length);
+  const inputs =
+    rest.length > 0 || !isTonePresetNeutral(root.tonePreset)
+      ? buildClipOverdubMixInputs({ ...clip, overdub: { ...clip.overdub, stems: rest } })
+      : null;
+  return {
+    takeGainDb: root.gainDb + headroomDb,
+    layerGainDb: clampOverdubGainDb(stem.gainDb) + headroomDb,
+    backing: inputs ? { inputs, gainDb: headroomDb - getMixHeadroomDb(1 + rest.length) } : null,
+    tonedLayer: isTonePresetNeutral(stem.tonePreset)
+      ? null
+      : [{ inputUri: stem.audioUri, gainDb: 0, offsetMs: 0, tonePreset: stem.tonePreset }],
+  };
+}
+
+/**
  * Merging layers into one (founder, 2026-10-18): a harmony sung in five short
  * spots becomes ONE "Harmony" layer. The merged layer starts where the earliest
  * picked layer starts; every picked layer is mixed in at its own place, with

@@ -68,6 +68,7 @@ import {
 } from "../domain/overdub";
 import { ensurePreviewAudioDirectory, importAudioAsset, loadManagedAudioMetadata, MANAGED_WAVEFORM_PEAK_COUNT, renderImportToM4a } from "../services/audioStorage";
 import { renderMixedFile } from "../services/pitchShift";
+import { EXACT_MIX_MARK } from "../services/mixInputHeads";
 import {
     clearPendingWorkspaceArchiveOperation,
     upsertPendingWorkspaceArchiveOperation,
@@ -277,7 +278,7 @@ async function buildImportedClipOverdubMix(
     });
 
     const extension = rendered.outputUri.match(/\.([a-zA-Z0-9]+)(?:\?|$)/)?.[1]?.toLowerCase() ?? "m4a";
-    const previewUri = `${SONG_NOOK_PREVIEW_AUDIO_DIR}/${clipId}-preview-${Date.now()}-${Math.random()
+    const previewUri = `${SONG_NOOK_PREVIEW_AUDIO_DIR}/${clipId}${EXACT_MIX_MARK}${Date.now()}-${Math.random()
         .toString(36)
         .slice(2, 8)}.${extension}`;
 
@@ -510,7 +511,7 @@ async function runQueuedClipOverdubRerender(queueKey: string, ideaId: string, cl
 function scheduleClipOverdubRerender(
     ideaId: string,
     clipId: string,
-    options?: { immediate?: boolean; force?: boolean }
+    options?: { immediate?: boolean; force?: boolean; settleMs?: number }
 ) {
     const queueKey = buildOverdubRenderQueueKey(ideaId, clipId);
     const existing = overdubRenderQueue.get(queueKey);
@@ -539,7 +540,7 @@ function scheduleClipOverdubRerender(
         entry.timer = setTimeout(() => {
             entry.timer = null;
             void runQueuedClipOverdubRerender(queueKey, ideaId, clipId);
-        }, options?.immediate ? 0 : OVERDUB_PREVIEW_RENDER_DEBOUNCE_MS);
+        }, options?.immediate ? 0 : options?.settleMs ?? OVERDUB_PREVIEW_RENDER_DEBOUNCE_MS);
     });
 }
 
@@ -1831,7 +1832,7 @@ export const appActions = {
         await scheduleClipOverdubRerender(ideaId, clipId, { force: true });
     },
 
-    nudgeClipOverdubStem: async (ideaId: string, clipId: string, stemId: string, deltaMs: number) => {
+    nudgeClipOverdubStem: async (ideaId: string, clipId: string, stemId: string, deltaMs: number, settleMs?: number) => {
         const { state, match, stem } = resolveOverdubStem(ideaId, clipId, stemId);
 
         const nextOffsetMs = clampClipOverdubStemOffsetMs(
@@ -1845,8 +1846,12 @@ export const appActions = {
         state.updateClipOverdubStem(ideaId, clipId, stemId, {
             offsetMs: nextOffsetMs,
         });
-        await scheduleClipOverdubRerender(ideaId, clipId, { force: true });
+        await scheduleClipOverdubRerender(ideaId, clipId, { force: true, settleMs });
     },
+
+    /** Leaving Line up: a mix still waiting for the layer to settle is made now. */
+    settleClipOverdubMix: (ideaId: string, clipId: string) =>
+        scheduleClipOverdubRerender(ideaId, clipId, { immediate: true }),
 
     /** Re-place a just-recorded layer where measurement says it was really played
      *  (services/layerSelfAlignment.ts). Moves its recorded place too, so Original

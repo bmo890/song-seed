@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Image, Platform, StyleSheet, Text, View } from "react-native";
+import { BackHandler, I18nManager, Image, Platform, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { Easing, FadeIn, FadeOut, runOnJS, withTiming } from "react-native-reanimated";
@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { BottomSheet } from "./common/BottomSheet";
 import { useShownPhoto } from "./common/IdeaPhotoThumb";
-import { InkKey, inkKeyColor } from "./common/InkKey";
+import { PlayerFaceSwitch } from "./common/PlayerFaceSwitch";
 import { Press } from "./common/Press";
 import { Slider } from "./common/Slider";
 import { TransportBar } from "./common/TransportBar";
@@ -24,8 +24,7 @@ import { upNextRowCount } from "../domain/listeningView";
 import { QUEUE_ROW_HEIGHT } from "../domain/queueListing";
 import { resolvePreviousAction } from "../domain/transportPrevious";
 import { UserText } from "../i18n";
-import { openIdeaInCollection } from "../navigation";
-import { switchPlayerView } from "../state/playerView";
+import { openIdeaInCollection, openWhatIsPlaying } from "../navigation";
 import { findClipInIdea, findIdeaInLibrary } from "../state/librarySelectors";
 import { useStore } from "../state/useStore";
 import { fmtDuration } from "../utils";
@@ -45,7 +44,7 @@ type ListeningViewProps = {
 /**
  * The listening page (founder, 2026-12-29): the player sheet's quiet face, for a playlist
  * or a queue played to be heard. The lock screen's picture, the title, one line of time,
- * the transport and what comes next. Everything to work with is behind Tools.
+ * the transport and what comes next. Everything to work with is in Studio.
  *
  * It is the media dock at full size: same engine controls, same queue sheet, and the root
  * provider goes on driving the queue. It lies over the pre-mounted full player.
@@ -142,6 +141,13 @@ export function ListeningView({ navigation, isActive, live }: ListeningViewProps
     [navigation]
   );
 
+  const openPlace = useCallback(() => {
+    const ideaId = lastRef.current?.ideaId;
+    if (!ideaId) return;
+    navigation.goBack();
+    openWhatIsPlaying(navigation, ideaId);
+  }, [navigation]);
+
   if (!playing) return <View style={s.page} />;
 
   return (
@@ -152,7 +158,7 @@ export function ListeningView({ navigation, isActive, live }: ListeningViewProps
       testID="listening-view"
     >
       <GestureDetector gesture={dismissGesture}>
-        <View style={[s.body, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        <View style={[s.body, { paddingBottom: insets.bottom + FOOT_PADDING }]}>
           <Press
             // Silent: putting the page down only takes you back.
             haptic="navigate"
@@ -167,16 +173,31 @@ export function ListeningView({ navigation, isActive, live }: ListeningViewProps
 
           <ListeningArt photoUri={playing.photoLargeUri} color={playing.workspaceColor} />
 
-          <View style={s.words}>
+          <Press
+            // Silent: it goes to the sketch, or the clip's place in its collection.
+            haptic="navigate"
+            style={s.words}
+            onPress={openPlace}
+            accessibilityRole="button"
+            accessibilityLabel={t("nowPlaying.openPlace", { name: playing.subtitle || playing.title })}
+            testID="playing-place"
+          >
             <UserText style={playing.titleIsName ? s.titleNamed : s.titleMachine} numberOfLines={1}>
               {playing.title}
             </UserText>
             {playing.subtitle && playing.subtitle !== playing.title ? (
-              <UserText style={s.place} numberOfLines={1}>
-                {playing.subtitle}
-              </UserText>
+              <View style={s.placeRow}>
+                <UserText style={s.place} numberOfLines={1}>
+                  {playing.subtitle}
+                </UserText>
+                <Ionicons
+                  name={I18nManager.isRTL ? "chevron-back" : "chevron-forward"}
+                  size={13}
+                  color={colors.textMuted}
+                />
+              </View>
             ) : null}
-          </View>
+          </Press>
 
           <ListeningProgress
             // A new clip is a new line: a drag never carries over and seeks into it.
@@ -186,6 +207,9 @@ export function ListeningView({ navigation, isActive, live }: ListeningViewProps
             onSeek={player.seekTo}
           />
 
+          {/* The full player's footer, to the point: the transport and the switch stay put
+              as the faces change. */}
+          <View>
           <TransportBar
             isPlaying={isPlaying}
             canGoPrevious
@@ -202,16 +226,8 @@ export function ListeningView({ navigation, isActive, live }: ListeningViewProps
           />
 
           {rows > 0 ? <UpNext rows={rows} /> : null}
-
-          <InkKey
-            // Haptics (Press default): `tap` — an acknowledged press.
-            style={s.tools}
-            label={t("player.tools")}
-            glyph={<Ionicons name="options-outline" size={16} color={inkKeyColor("idle")} />}
-            onPress={() => switchPlayerView("tools")}
-            accessibilityLabel={t("mediaDock.openPlayer")}
-            testID="listening-tools"
-          />
+          <PlayerFaceSwitch face="listening" />
+          </View>
         </View>
       </GestureDetector>
 
@@ -350,7 +366,7 @@ const UpNext = memo(function UpNext({ rows }: { rows: number }) {
   };
 
   return (
-    <View style={{ minHeight: UP_NEXT_LABEL_HEIGHT + rows * QUEUE_ROW_HEIGHT }}>
+    <View style={{ marginTop: spacing.md, minHeight: UP_NEXT_LABEL_HEIGHT + rows * QUEUE_ROW_HEIGHT }}>
       {titles.length > 0 ? <Text style={s.upNextLabel}>{t("nowPlaying.upNext")}</Text> : null}
       {titles.map((title, offset) => (
         <Press
@@ -371,6 +387,8 @@ const UpNext = memo(function UpNext({ rows }: { rows: number }) {
 });
 
 const UP_NEXT_LABEL_HEIGHT = 20;
+/** `transportFooterZone`'s own, under the full player's transport. */
+const FOOT_PADDING = 10;
 
 const s = StyleSheet.create({
   page: {
@@ -428,9 +446,15 @@ const s = StyleSheet.create({
     textAlign: "center",
     fontVariant: ["tabular-nums"],
   },
+  placeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
   place: {
     ...textTokens.supporting,
     textAlign: "center",
+    flexShrink: 1,
   },
   progress: {
     direction: "ltr",
@@ -455,9 +479,5 @@ const s = StyleSheet.create({
   },
   upNextTitle: {
     ...textTokens.body,
-  },
-  tools: {
-    alignSelf: "center",
-    minHeight: 32,
   },
 });

@@ -3246,7 +3246,7 @@ export const es = {
     capoForPlaybackA11y: "Mantener las posiciones con el capo en el traste {{fret}}",
     moveChordsA11y: "Mover los acordes a la tonalidad de la reproducción",
   },
-  nowPlaying: { open: "Reproduciendo", upNext: "A continuación", position: "Posición" },
+  nowPlaying: { open: "Reproduciendo", listen: "Escuchar", studio: "Estudio", openPlace: "Abrir {{name}}", upNext: "A continuación", position: "Posición" },
   mediaDock: {
     queue: "Cola",
     shuffle: "Aleatorio",

@@ -1,3 +1,4 @@
+import { trustedGuideStartShiftMs } from "../../../domain/guideStart";
 import { returnHome } from "../../../navigation";
 import { keepPlaceWithClip, notePlaceForTake } from "../../../services/recordedPlaces";
 import { useNavigation } from "@react-navigation/native";
@@ -522,6 +523,7 @@ export function useRecordingScreenModel() {
   // Phase-locked guide start scheduled during the count-in (overdubs). The token
   // invalidates an in-flight schedule when the guide is stopped/cancelled; the promise
   // resolves with the guide's measured start epoch for the head-trim math.
+  const guideStartShiftRef = useRef<number | null>(null);
   const guideScheduleRef = useRef<{ token: number; promise: Promise<number | null> | null }>({
     token: 0,
     promise: null,
@@ -572,11 +574,13 @@ export function useRecordingScreenModel() {
         const requestedTrimMs = payload.headTrimRequestedMs ?? 0;
         const punchInFileMs =
           requestedTrimMs > 0 ? requestedTrimMs + HEAD_TRIM_SAFETY_EARLY_MS - (payload.headTrimmedMs ?? 0) : 0;
-        const punchOffsetMs = punchMs - punchInFileMs;
+        // Only a take cut to the song's start was placed by that reading.
+        const startShiftMs = requestedTrimMs > 0 ? trustedGuideStartShiftMs(guideStartShiftRef.current) : 0;
+        const punchOffsetMs = punchMs - punchInFileMs - startShiftMs;
         persistLog(
           "record.timing",
           `layer saved: start ${Math.round(punchMs)}ms, cut ${Math.round(payload.headTrimmedMs ?? 0)} of ` +
-            `${Math.round(requestedTrimMs)}ms, placed at ${Math.round(punchOffsetMs)}ms`
+            `${Math.round(requestedTrimMs)}ms, steady start ${Math.round(startShiftMs)}ms, placed at ${Math.round(punchOffsetMs)}ms`
         );
         const guideUriAtSave = useStore.getState().recordingGuideMixUri;
         const stemId = await appActions.attachRecordedOverdubStem(
@@ -1188,13 +1192,16 @@ export function useRecordingScreenModel() {
 
   /** The start is read off the player's first moving position, the least settled one it
    *  gives. Read it again once playback is steady and log the difference: a layer placed
-   *  on a wrong first reading is off by exactly that much. Logged only; moves nothing. */
+   *  on a wrong first reading is off by exactly that much, so the save places it by this one
+   *  (domain/guideStart.ts; every Android layer in the log of 2026-12-30 was 14-34 ms off). */
   function checkGuideAnchorLater(anchorEpochMs: number, basePositionMs: number) {
+    guideStartShiftRef.current = null;
     const token = guideScheduleRef.current.token;
     setTimeout(() => {
       try {
         if (guideScheduleRef.current.token !== token || !guideMixPlayer.playing || guideMixPlayer.isBuffering) return;
         const laterEpochMs = Date.now() - ((guideMixPlayer.currentTime ?? 0) * 1000 - basePositionMs);
+        guideStartShiftRef.current = laterEpochMs - anchorEpochMs;
         persistLog("record.timing", `guide start read again after 2 s: ${Math.round(laterEpochMs - anchorEpochMs)}ms later`);
       } catch {
         // The player was released with the screen; nothing to compare.

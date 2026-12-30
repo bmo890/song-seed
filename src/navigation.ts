@@ -351,6 +351,19 @@ export function openSketchPage(navigation: any, params: { ideaId: string } & Rec
 }
 
 /**
+ * From what is playing to where it lives (founder, 2026-12-30): a sketch's take opens the
+ * sketch, a loose clip its card in its collection.
+ */
+export function openWhatIsPlaying(navigation: any, ideaId: string) {
+  const idea = useStore
+    .getState()
+    .workspaces.flatMap((workspace) => workspace.ideas)
+    .find((candidate) => candidate.id === ideaId);
+  if (idea?.kind === "project") openSketchPage(navigation, { ideaId });
+  else openIdeaInCollection(navigation, ideaId);
+}
+
+/**
  * Jump to a clip/song's HOME — its collection, scrolled to and highlighting the
  * card (the same treatment as "view in collection" from Search/Activity). Used
  * by the queue's per-row arrow. Falls back to the idea's own detail page if it

@@ -65,6 +65,8 @@ export type PersistLogEvent =
     // "Export for DAW": a take written onto the bar lines
     | "export.bar"
     | "lineup.wave"
+  | "lineup.preview"
+  | "mix.head"
     // Playback click: the full player's metronome over a recorded take
     | "click.started"
     | "click.failed"

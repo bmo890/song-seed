@@ -341,12 +341,14 @@ The player sheet has two faces: the full player, to work on a clip, and **Now pl
 - **What is on it:** the picture (`artPhotoForIdea`, else `common/WorkspaceArt`, so it matches
   the lock screen), the title (Lora only when it reads as a name), where it lives, the canon
   `Slider` as the one line of time, `TransportBar`, up to three "Up next" rows, and the
-  `Tools` ink key. Nothing else: a new tool goes in the full player.
+  `PlayerFaceSwitch`. Nothing else: a new tool goes in the full player.
 - **It is the dock at full size.** `isListeningOpen` and `isPlayerScreenMounted` are never both
   true; while it is up the root provider drives the queue and the full player underneath
   behaves as it does docked (frozen, its reel asleep, a solo let go).
-- **Switching:** the disc glyph beside the full player's "…" and `Tools` on the page. Only these
-  write the last view (`usePlayerViewPrefsStore`). The dock's tap and swipe, and a collection's
+- **Switching:** `common/PlayerFaceSwitch`, two ink tabs (Listen · Studio) under the transport,
+  in the same spot on both faces (founder, 2026-12-30; the disc glyph is retired). It stands
+  down while Tools or a page is open. Only it
+  writes the last view (`usePlayerViewPrefsStore`). The dock's tap and swipe, and a collection's
   Play all, open the last view; one clip, a sketch's takes and a setlist open the tools.
 - **Nothing moves between tracks:** the up-next rows are reserved from the phone's height and
   the queue's length, so the picture keeps its size as the queue runs out.

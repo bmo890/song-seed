@@ -10,6 +10,7 @@ import {
   clampPitchShiftSemitones,
   type PitchShiftCapabilities,
 } from "../domain/pitchShift";
+import { cutMixInputHeads } from "./mixInputHeads";
 
 function normalizeCapabilities(
   capabilities: NativePitchShiftCapabilities | null | undefined
@@ -85,5 +86,10 @@ export async function renderMixedFile(
     throw new Error("Mixed audio rendering requires at least one input.");
   }
 
-  return SongNookPitchShiftModule.renderMixedFile(request);
+  const { inputs, release } = await cutMixInputHeads(request.inputs);
+  try {
+    return await SongNookPitchShiftModule.renderMixedFile({ ...request, inputs });
+  } finally {
+    release();
+  }
 }

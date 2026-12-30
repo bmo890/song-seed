@@ -206,18 +206,12 @@ export const playerScreenStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    flexWrap: "wrap",
   },
   metaText: {
     fontFamily: "PlusJakartaSans_400Regular",
     fontSize: 12,
     lineHeight: 16,
     color: colors.textSecondary,
-  },
-  metaDot: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.textMuted,
   },
   metaSpacer: {
     flexGrow: 1,

@@ -24,7 +24,8 @@ jest.mock("../../state/useStore", () => {
     return { useStore: create((...args: unknown[]) => ({ ...createPlayerSlice(...args), workspaces: [] })) };
 });
 jest.mock("../common/ProMark", () => ({ ProMarkText: "ProMarkText" }));
-jest.mock("../../navigation", () => ({ openIdeaInCollection: jest.fn() }));
+jest.mock("../common/SegmentedControl", () => ({ SegmentedControl: "SegmentedControl" }));
+jest.mock("../../navigation", () => ({ openIdeaInCollection: jest.fn(), openWhatIsPlaying: jest.fn() }));
 jest.mock("../QueuePanel", () => ({ QueuePanel: "QueuePanel", QUEUE_SHEET_COLLAPSED_HEIGHT: 470 }));
 jest.mock("../common/BottomSheet", () => ({ BottomSheet: "BottomSheet" }));
 jest.mock("../common/Slider", () => ({ Slider: "Slider" }));
@@ -54,6 +55,7 @@ jest.mock("react-native-gesture-handler", () => {
 
 import React from "react";
 import { ListeningView } from "../ListeningView";
+import { openWhatIsPlaying } from "../../navigation";
 import { useStore } from "../../state/useStore";
 import { usePlayerViewPrefsStore } from "../../state/usePlayerViewPrefsStore";
 
@@ -141,9 +143,11 @@ describe("the listening page", () => {
     });
 
     it("hands over to the tools without touching the queue, and remembers it", () => {
-        const { press } = mount();
+        const { tree } = mount();
         const { playerQueue, playerTarget } = useStore.getState();
-        press("listening-tools");
+        TestRenderer.act(() => {
+            tree.root.findByType("SegmentedControl").props.onSelect("tools");
+        });
         expect(useStore.getState()).toMatchObject({
             isListeningOpen: false,
             isPlayerScreenMounted: true,
@@ -151,6 +155,13 @@ describe("the listening page", () => {
             playerTarget,
         });
         expect(usePlayerViewPrefsStore.getState().lastView).toBe("tools");
+    });
+
+    it("goes from the title to where the clip lives, and puts the page down", () => {
+        const { press, navigation } = mount();
+        press("playing-place");
+        expect(navigation.goBack).toHaveBeenCalledTimes(1);
+        expect(openWhatIsPlaying).toHaveBeenCalledWith(navigation, "i1");
     });
 
     it("seeks where the line is let go, and keeps the last page while a closed session slides away", async () => {

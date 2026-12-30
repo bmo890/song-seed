@@ -15,7 +15,12 @@ import { useTranslation } from "react-i18next";
 import { buildGridRulerModel } from "../../../domain/gridRuler";
 import { lineUpWaveFromStored, type LineUpWave } from "../../../domain/lineUpWave";
 import { clampClipOverdubStemOffsetMs } from "../../../domain/overdub";
-import { measureLineUpWave } from "../../../services/lineUpWaves";
+import type { LineUpMixPart, LineUpSound } from "../../../domain/lineUpMix";
+import type { LineUpMixPlan } from "../../../domain/overdub";
+import { useLineUpPlayer } from "../../../hooks/useLineUpPlayer";
+import type { NativeMixedRenderInput } from "../../../../modules/songnook-pitch-shift";
+import { measureLineUpAudio } from "../../../services/lineUpWaves";
+import { renderSoloMixFile } from "../../../services/soloMix";
 import type { RecordingGrid } from "../../../types";
 import { signedNumberText } from "../../../i18n/direction";
 import { colors, radii, spacing, text as textTokens } from "../../../design/tokens";
@@ -38,9 +43,10 @@ import type { BenchStemEntry } from "./PlayerLayersBench";
  * apart, close enough to see single notes, and Match brings any spot of the layer to any
  * spot of the song.
  *
- * It has no player of its own. It plays, pauses and seeks the main transport, so what is
- * heard is the take's own mix, rendered again after each move: the sound follows when the
- * finger lifts, and is exact to the millisecond.
+ * It plays a light mix of its own, made in memory after each move (useLineUpPlayer), so a
+ * layer can be moved as freely as the finger likes; the take's real mix is made once, when
+ * the layer settles or the page closes. Audio it can't hold in memory (over 15 minutes) falls
+ * back to the main transport, whose mix is rendered again after each move.
  */
 
 /** The player's transport, as this page needs it. */
@@ -55,6 +61,8 @@ export type LineUpTransport = {
 };
 
 const OPENING_SPAN_MS = 3600;
+/** The real mix waits this long after the last move. */
+const SETTLE_MS = 2500;
 const STEPS = [-10, -1, 1, 10] as const;
 /** The picture waits this long for the player to reach a new spot before following again. */
 const ARRIVE_WITHIN_MS = 1500;
@@ -93,20 +101,26 @@ type Props = {
   /** Where the layer was recorded: what "as recorded" and Reset mean. */
   recordedAtMs: number;
   transport: LineUpTransport;
+  mixPlan: LineUpMixPlan | null;
   /** A new mix is on its way. */
   isRendering: boolean;
   hear: LineUpHear;
   onHear: (hear: LineUpHear) => void;
-  onNudge: (stemId: string, deltaMs: number) => void;
+  onNudge: (stemId: string, deltaMs: number, settleMs?: number) => void;
+  /** The layer is where it stays: make the real mix now. */
+  onSettle: () => void;
   onClose: () => void;
 };
+type InnerProps = Props & { closeRef: React.RefObject<() => void> };
 
 export function LineUpPage(props: Props) {
+  // The way out hands the place back to the player, whichever way it is taken.
+  const closeRef = useRef(props.onClose);
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
+    <Modal visible={props.visible} animationType="slide" onRequestClose={() => closeRef.current()}>
       <ModalGestureRoot>
         <SafeAreaProvider>
-          <LineUp {...props} />
+          <LineUp {...props} closeRef={closeRef} />
         </SafeAreaProvider>
       </ModalGestureRoot>
       <ModalDialogLayer active={props.visible} />
@@ -115,13 +129,13 @@ export function LineUpPage(props: Props) {
 }
 
 /** The stored wave at once, the measured one as soon as it is ready. */
-function useLineUpWave(audioUri: string | null, durationMs: number, stored: number[] | undefined) {
-  const [measured, setMeasured] = useState<{ uri: string; wave: LineUpWave | null } | null>(null);
+function useLineUpAudio(audioUri: string | null, durationMs: number, stored: number[] | undefined) {
+  const [measured, setMeasured] = useState<{ uri: string; wave: LineUpWave | null; sound: LineUpSound | null } | null>(null);
   useEffect(() => {
     if (!audioUri) return;
     let gone = false;
-    void measureLineUpWave(audioUri, durationMs, () => gone).then((wave) => {
-      if (!gone) setMeasured({ uri: audioUri, wave });
+    void measureLineUpAudio(audioUri, durationMs, () => gone).then((audio) => {
+      if (!gone) setMeasured({ uri: audioUri, wave: audio?.wave ?? null, sound: audio?.sound ?? null });
     });
     return () => {
       gone = true;
@@ -129,7 +143,28 @@ function useLineUpWave(audioUri: string | null, durationMs: number, stored: numb
   }, [audioUri, durationMs]);
   const rough = useMemo(() => (stored ? lineUpWaveFromStored(stored, durationMs) : null), [durationMs, stored]);
   const done = !audioUri || measured?.uri === audioUri;
-  return { wave: (measured?.uri === audioUri ? measured?.wave : null) ?? rough, done };
+  const mine = measured?.uri === audioUri ? measured : null;
+  return { wave: mine?.wave ?? rough, sound: mine?.sound ?? null, done };
+}
+
+/** A sound only the native mixer can make: other layers, or a tone. Null until it is. */
+function useRenderedSound(inputs: NativeMixedRenderInput[] | null, durationMs: number) {
+  const key = inputs ? JSON.stringify(inputs) : null;
+  const [made, setMade] = useState<{ key: string; sound: LineUpSound } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let gone = false;
+    void renderSoloMixFile(JSON.parse(key))
+      .then((uri) => measureLineUpAudio(uri, durationMs, () => gone))
+      .then((audio) => {
+        if (!gone && audio) setMade({ key, sound: audio.sound });
+      })
+      .catch((error) => console.warn("[line up] backing render failed", error));
+    return () => {
+      gone = true;
+    };
+  }, [durationMs, key]);
+  return key && made?.key === key ? made.sound : null;
 }
 
 function LineUp({
@@ -139,28 +174,64 @@ function LineUp({
   songPeaks,
   grid,
   recordedAtMs,
-  transport,
+  transport: mainTransport,
+  mixPlan,
   isRendering,
-  hear,
-  onHear,
+  hear: mainHear,
+  onHear: onMainHear,
   onNudge,
+  onSettle,
   onClose,
-}: Props) {
+  closeRef,
+}: InnerProps) {
   const { t } = useTranslation();
-  const lengthMs = Math.max(1, transport.durationMs || songDurationMs);
-  const song = useLineUpWave(songAudioUri, songDurationMs, songPeaks);
-  const layer = useLineUpWave(stem.audioUri, stem.durationMs, stem.waveformPeaks);
+  const lengthMs = Math.max(1, mainTransport.durationMs || songDurationMs);
+  const song = useLineUpAudio(songAudioUri, songDurationMs, songPeaks);
+  const layer = useLineUpAudio(stem.audioUri, stem.durationMs, stem.waveformPeaks);
 
-  const transportRef = useRef(transport);
-  transportRef.current = transport;
+  const backing = useRenderedSound(mixPlan?.backing?.inputs ?? null, songDurationMs);
+  const toned = useRenderedSound(mixPlan?.tonedLayer ?? null, stem.durationMs);
+  const [hear, setHear] = useState<LineUpHear>(mainHear);
+  // The page is ahead of the store by a render, so it counts from its own last word.
+  const placedRef = useRef(stem.offsetMs);
+  const [placed, setPlaced] = useState(stem.offsetMs);
 
   // It opens where the player is, unless the layer isn't there to be seen.
   const [opensAt] = useState(() => {
-    const now = transport.progress.value * lengthMs;
+    const now = mainTransport.progress.value * lengthMs;
     const start = Math.max(0, Math.min(lengthMs, stem.offsetMs));
-    if (transport.isPlaying || (now > start && now < stem.offsetMs + stem.durationMs)) return now;
+    if (mainTransport.isPlaying || (now > start && now < stem.offsetMs + stem.durationMs)) return now;
     return start;
   });
+
+  const takeGainDb = mixPlan?.takeGainDb ?? 0;
+  const layerGainDb = mixPlan?.layerGainDb ?? 0;
+  const backingGainDb = mixPlan?.backing?.gainDb ?? 0;
+  const parts = useMemo<LineUpMixPart[] | null>(() => {
+    const songSound = song.sound;
+    const layerSound = toned ?? layer.sound;
+    if (!songSound || !layerSound) return null;
+    const take = { sound: songSound, gainDb: takeGainDb, offsetMs: 0 };
+    const mine = { sound: layerSound, gainDb: layerGainDb, offsetMs: placed };
+    if (hear === "song") return [take];
+    if (hear === "layer") return [mine];
+    return [backing ? { sound: backing, gainDb: backingGainDb, offsetMs: 0 } : take, mine];
+  }, [backing, backingGainDb, hear, layer.sound, layerGainDb, placed, song.sound, takeGainDb, toned]);
+  const [wasPlaying] = useState(mainTransport.isPlaying);
+  const own = useLineUpPlayer({ parts, lengthMs, startMs: opensAt, playWhenReady: wasPlaying });
+  const onMain = own.failed || (song.done && layer.done && !parts);
+  const transport: LineUpTransport = onMain ? mainTransport : own;
+  const transportRef = useRef(transport);
+  transportRef.current = transport;
+  const mainRef = useRef(mainTransport);
+  mainRef.current = mainTransport;
+  useEffect(() => {
+    if (wasPlaying) void mainRef.current.pause().catch(() => {});
+  }, [wasPlaying]);
+  useEffect(() => {
+    if (onMain && hear !== mainHear) onMainHear(hear);
+  }, [hear, mainHear, onMain, onMainHear]);
+
   const center = useSharedValue(opensAt);
   const span = useSharedValue(Math.min(OPENING_SPAN_MS, lengthMs * 2));
   const offset = useSharedValue(stem.offsetMs);
@@ -267,9 +338,6 @@ function LineUp({
   };
 
   // ── Placing the layer ────────────────────────────────────────────────────
-  // The page is ahead of the store by a render, so it counts from its own last word.
-  const placedRef = useRef(stem.offsetMs);
-  const [placed, setPlaced] = useState(stem.offsetMs);
   const [past, setPast] = useState<number[]>([]);
   useEffect(() => {
     placedRef.current = stem.offsetMs;
@@ -284,10 +352,10 @@ function LineUp({
       if (next === from) return null;
       placedRef.current = next;
       setPlaced(next);
-      onNudge(stem.id, next - from);
+      onNudge(stem.id, next - from, onMain ? undefined : SETTLE_MS);
       return from;
     },
-    [offset, onNudge, songDurationMs, stem.durationMs, stem.id]
+    [offset, onMain, onNudge, songDurationMs, stem.durationMs, stem.id]
   );
   const place = useCallback(
     (nextMs: number) => {
@@ -302,6 +370,20 @@ function LineUp({
     setPast(past.slice(0, -1));
     moveTo(last);
   };
+  const leave = () => {
+    if (!onMain) {
+      const { isPlaying: carryOn } = own;
+      const main = mainRef.current;
+      void own.pause();
+      void main
+        .seekTo(center.value)
+        .then(() => (carryOn ? main.play() : undefined))
+        .catch(() => {});
+    }
+    onSettle();
+    onClose();
+  };
+  closeRef.current = leave;
   const minOffsetMs = clampClipOverdubStemOffsetMs(-1e9, songDurationMs, stem.durationMs);
   const maxOffsetMs = clampClipOverdubStemOffsetMs(1e9, songDurationMs, stem.durationMs);
 
@@ -376,7 +458,7 @@ function LineUp({
           navigator, where that component can't ask what is beneath it. */}
       <View style={styles.header}>
         <View style={styles.side}>
-          <IconButton icon="chevron-back" noHaptic onPress={onClose} accessibilityLabel={t("common.back")} />
+          <IconButton icon="chevron-back" noHaptic onPress={leave} accessibilityLabel={t("common.back")} />
         </View>
         <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
           {t("lineUp.title")}
@@ -402,7 +484,7 @@ function LineUp({
       />
       <View style={styles.row}>
         <LiveText value={timeText} style={styles.time} />
-        {isRendering || !song.done || !layer.done ? <Spinner size="small" color={colors.primaryDeep} /> : null}
+        {(onMain && isRendering) || own.isWorking || !song.done || !layer.done ? <Spinner size="small" color={colors.primaryDeep} /> : null}
         <View style={styles.fill} />
         <InkKey
           // Haptics vocabulary: `light` — a toggle settles.
@@ -502,7 +584,7 @@ function LineUp({
               { key: "layer", label: t("lineUp.layer") },
             ]}
             value={hear}
-            onChange={onHear}
+            onChange={setHear}
           />
         </View>
         <View style={styles.transport}>
