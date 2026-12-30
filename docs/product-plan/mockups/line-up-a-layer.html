@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Line up a layer</title>
-<meta name="claude:search" content="A working touch prototype of a page for lining up a recorded layer with its song. The song's wave sits above a shared line and the layer's below it. Pinch to zoom, slide the layer, match two hits, and hear both loop. Shown in a phone frame on a computer and full screen on a phone.">
+<meta name="claude:search" content="A working touch prototype of a page for lining up a recorded layer with its song. The song's wave sits above a shared line and the layer's below it. Pinch to zoom, slide the layer, mark a spot in each to bring them together, and hear both loop. Shown in a phone frame on a computer and full screen on a phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
 <style>
@@ -35,6 +35,7 @@ canvas{display:block;width:100%;touch-action:none}
 #moved b{font-weight:600}#moved button{color:var(--deep);font-weight:600;height:40px}
 #steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 20px}
 #steps button{background:var(--high);border-radius:8px;height:44px;font-weight:600;font-variant-numeric:tabular-nums}
+#pair{display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:0 20px}#pair button{border-radius:8px;height:44px;font-weight:600;background:var(--high)}#pair #join{background:var(--wash);color:var(--deep)}
 .ends{font-size:13px;color:var(--soft);height:24px}
 #foot{margin-top:8px;height:56px;gap:10px}
 #play{width:52px;height:52px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;flex:none}#play svg{fill:currentColor;stroke-width:1}
@@ -44,7 +45,7 @@ canvas{display:block;width:100%;touch-action:none}
 @media(max-height:640px){#stage{min-height:140px}.ends{display:none}}
 </style></head><body><div id="app">
 <div id="side"><h1>Line up a layer</h1><p>Turn your sound on. The song and the layer are made up, and the layer is well out of time on purpose.</p>
-<ol><li><b>Slide the lower half</b> to move the layer. The song stays put.</li><li><b>Slide the upper half</b> to look along the song. The layer goes with it.</li><li><b>Pinch</b>, or scroll with a mouse, to zoom from the whole song down to a third of a second.</li><li><b>Play</b> repeats what is on screen, and you hear the layer move as you slide it.</li><li><b>Match</b>: tap a hit in the song, then the same hit in the layer.</li></ol>
+<ol><li><b>Slide the lower half</b> to move the layer. The song stays put.</li><li><b>Slide the upper half</b> to look along the song. The layer goes with it.</li><li><b>Pinch</b>, or scroll with a mouse, to zoom from the whole song down to a third of a second.</li><li><b>Play</b> repeats what is on screen, and you hear the layer move as you slide it.</li><li><b>Match</b>: tap any spot in the song and any spot in the layer. Drag either marker to adjust it, then press Bring together.</li></ol>
 <button class="cbtn" data-c="phone" hidden>Comment on 1A</button></div>
 <div id="phone">
 <header><div class="l"><button id="back" aria-label="Start this sample again"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div><h2>Line up</h2><div class="r">
@@ -54,6 +55,7 @@ canvas{display:block;width:100%;touch-action:none}
 <div class="row" id="where"><span id="time"></span><button id="fit">Whole song</button></div>
 <div id="stage"><canvas id="cv" aria-label="The song above the line, the layer below it"></canvas><span class="lab" id="ls">Song</span><span class="lab" id="ll">Layer 1 &nbsp;↔</span><div id="msg" hidden><span></span></div></div>
 <div class="row" id="moved"><b id="off"></b><button id="reset">As recorded</button></div>
+<div id="pair" hidden><button id="cancel">Cancel</button><button id="join" disabled>Bring together</button></div>
 <div id="steps"><button data-s="-10">−10 ms</button><button data-s="-1">−1 ms</button><button data-s="1">+1 ms</button><button data-s="10">+10 ms</button></div>
 <div class="row ends"><span>Earlier</span><span>Later</span></div>
 <div class="row" id="foot"><button id="play" aria-label="Play"></button><div id="hear"><button data-h="both" aria-pressed="true">Both</button><button data-h="song" aria-pressed="false">Song</button><button data-h="layer" aria-pressed="false">Layer</button></div><button id="match" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-4 5 4M7 16l5 4 5-4"/></svg>Match</button></div>
@@ -73,7 +75,7 @@ function levels(a){const step=SR*.002,n=Math.ceil(a.length/step),l=[new Float32A
 const PS=levels(song),PL=levels(layer);
 function peak(L,a,b){if(b<=0)return 0;let k=0;while(k<L.length-1&&(b-a)/2>=2**(k+1))k++;const s=2*2**k,p=L[k];let m=0;for(let i=Math.max(0,Math.floor(a/s));i<=Math.floor((b-.001)/s)&&i<p.length;i++)m=Math.max(m,p[i]);return m}
 // ── State
-const REC=AT+WRONG;let off=REC,from=REC-1500,span=3600,past=[],hear='both',match=null,mark=null,anim=0;
+const REC=AT+WRONG;let off=REC,from=REC-1500,span=3600,past=[],hear='both',match=false,ps=null,pl=null,anim=0;
 const low=300,clampView=()=>{span=Math.min(LEN,Math.max(low,span));from=Math.min(LEN-span,Math.max(0,from))};
 function keep(o=off){past.push(o);$('undo').disabled=false}
 function setOff(v){off=Math.round(Math.max(-LLEN+500,Math.min(LEN-500,v)));liveLayer();draw()}
@@ -93,12 +95,15 @@ function draw(){
  for(let u=u0;u<from-off+span;u+=ms*(B+G)){if(u<0||u>LLEN)continue;const p=peak(PL,u,u+ms*(B+G));if(p>.004)g.fillRect(X(u+off),mid+1,B,p*half)}
  g.globalAlpha=1;g.fillStyle=C.soft;g.fillRect(0,mid-.5,w,1);
  if(off>from&&off<from+span){g.fillStyle=C.deep;g.fillRect(X(off),mid,1.5,h-mid)}
- if(mark!=null){g.fillStyle=C.deep;g.fillRect(X(mark)-1,0,2,mid);g.beginPath();g.arc(X(mark),mid,5,0,7);g.fill()}
+ if(match){g.fillStyle=g.strokeStyle=C.deep;g.lineWidth=2;const a=ps==null?null:X(ps),b=pl==null?null:X(pl+off),dot=(x,y)=>{g.beginPath();g.arc(x,y,11,0,7);g.fill()};
+  if(a!=null){g.fillRect(a-1,46,2,mid-46);dot(a,46)}if(b!=null){g.fillRect(b-1,mid,2,h-mid-46);dot(b,h-46)}
+  if(a!=null&&b!=null&&Math.abs(a-b)>3){const d=Math.sign(a-b);g.setLineDash([4,4]);g.beginPath();g.moveTo(b,mid+14);g.lineTo(a,mid+14);g.stroke();g.setLineDash([]);g.beginPath();g.moveTo(a-d*8,mid+8);g.lineTo(a,mid+14);g.lineTo(a-d*8,mid+20);g.stroke()}}
  const now=playing?pos():null;if(now!=null){g.fillStyle=C.play;g.fillRect(X(now)-.75,0,1.5,h)}
  [g,w,h]=fit($('map'));const pad=20,W=w-40,M=t=>pad+t/LEN*W;
  g.fillStyle=C.soft;for(let x=0;x<W;x+=3){const p=peak(PS,x/W*LEN,(x+3)/W*LEN);g.fillRect(pad+x,30-p*24,2,p*24)}
  g.fillStyle=C.terra;for(let x=0;x<W;x+=3){const a=x/W*LEN-off;if(a<0||a>LLEN)continue;const p=peak(PL,a,a+3/W*LEN);g.fillRect(pad+x,32,2,p*16)}
  const bw=Math.max(10,span/LEN*W),bx=Math.min(pad+W-bw,Math.max(pad,M(from+span/2)-bw/2));g.strokeStyle=C.deep;g.lineWidth=1.5;g.fillStyle='rgba(184,125,107,.12)';g.beginPath();g.roundRect(bx,2,bw,50,5);g.fill();g.stroke();
+ if(match){g.fillStyle=C.deep;if(ps!=null)g.fillRect(M(ps)-1,2,2.5,28);if(pl!=null)g.fillRect(M(pl+off)-1,32,2.5,20)}
  if(now!=null){g.fillStyle=C.play;g.fillRect(M(now),4,1.5,46)}
  $('time').textContent=clock(from)+' – '+clock(from+span);$('fit').textContent=span>=LEN*.98?'To the layer':'Whole song';
  const d=off-REC;$('off').textContent=d?Math.abs(d)+' ms '+(d<0?'earlier':'later'):'As recorded';$('reset').hidden=!d;
@@ -115,21 +120,25 @@ let lt=0;function liveLayer(){if(!playing)return;clearTimeout(lt);lt=setTimeout(
 function tick(){if(!playing)return;const p=pos();if(p>=from+span||p<from-200)pass(from);draw();raf=requestAnimationFrame(tick)}
 const ico=on=>$('play').innerHTML=on?'<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';ico(false);
 $('play').onclick=()=>{audio();ac.resume();playing=!playing;ico(playing);$('play').setAttribute('aria-label',playing?'Pause':'Play');if(playing){pass(from);tick()}else{stopSrc(ss);stopSrc(sl);cancelAnimationFrame(raf);draw()}};
-// ── Match: one hit in each, brought together
+// ── Match: a spot in the song, a spot in the layer, in any order; nothing moves until asked
 function say(t){$('msg').hidden=!t;$('msg').firstChild.textContent=t||''}
-function setMatch(v){match=v;mark=v=='layer'?mark:null;$('match').setAttribute('aria-pressed',!!v);say(v=='song'?'Tap a hit in the song':v=='layer'?'Now the same hit in the layer':'');draw()}
-$('match').onclick=()=>setMatch(match?null:'song');
-function hit(L,t){const r=Math.min(260,Math.max(12,span/390*24)),p=L[0];let best=-1,at=t;for(let i=Math.max(0,(t-r)/2|0);i<(t+r)/2&&i<p.length-3;i++){const v=Math.max(p[i],p[i+1],p[i+2])-((p[i-2]||0)+(p[i-4]||0)+(p[i-6]||0))/3;if(v>best){best=v;at=i*2}}return best>.06?at:t}
-function tap(t,below){if(match=='song'){if(below)return;mark=hit(PS,t);match='layer';say('Now the same hit in the layer');draw()}else if(match=='layer'){if(!below)return void(mark=hit(PS,t),draw());const h=hit(PL,t-off);keep();setOff(mark-h);setMatch(null)}}
+function told(){const both=ps!=null&&pl!=null;$('join').disabled=!both;say(!match||both?'':ps!=null?'Now tap a spot in the layer':pl!=null?'Now tap a spot in the song':'Tap a spot in the song');draw()}
+function setMatch(v){match=v;ps=pl=null;$('match').setAttribute('aria-pressed',v);$('pair').hidden=!v;$('steps').hidden=v;document.querySelector('.ends').style.visibility=v?'hidden':'';told()}
+$('match').onclick=()=>setMatch(!match);$('cancel').onclick=()=>setMatch(false);
+$('join').onclick=()=>{const to=ps,d=ps-pl;keep();setMatch(false);setOff(d);if(to<from||to>from+span)glide(to-span/2,span)};
+// A tap is taken where it is; only a clear start of a note right beside it pulls it over
+function near(L,t){const r=10/cv.clientWidth*span,p=L[0],rise=i=>Math.max(p[i],p[i+1]||0)-Math.max(p[i-2]||0,p[i-3]||0,p[i-4]||0);let best=t,gap=r;for(let i=Math.max(0,(t-r)/2|0);i<=(t+r)/2&&i<p.length;i++){const v=rise(i);if(v>.12&&v>=rise(i-1)&&v>=rise(i+1)&&Math.abs(i*2-t)<gap){gap=Math.abs(i*2-t);best=i*2}}return best}
+const inSong=t=>Math.min(LEN,Math.max(0,t)),inLayer=t=>Math.min(LLEN,Math.max(0,t));
+function tap(t,below){if(below){if(t<off-span*.03||t>off+LLEN)return;pl=inLayer(near(PL,t-off))}else ps=inSong(near(PS,t));told()}
 // ── Fingers: the half you touch decides what moves; two fingers zoom about themselves
 const cv=$('cv'),F=new Map();let g0=null;
 const px=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 function begin(){const f=[...F.values()],w=cv.clientWidth;if(f.length>=2){const a=f[0][0],b=f[1][0],m=(a+b)/2;g0={k:'zoom',d:Math.max(24,Math.hypot(a-b,f[0][1]-f[1][1])),t:from+m/w*span,span}}else g0=null}
-cv.onpointerdown=e=>{cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);const p=px(e);if(g0&&g0.k=='layer'&&g0.on){if(off!=g0.off)keep(g0.off)}F.set(e.pointerId,p);if(F.size==1){const below=p[1]>cv.clientHeight/2;g0={k:below&&!match?'layer':'look',below,x:p[0],from,off,on:false}}else begin()};
+cv.onpointerdown=e=>{cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);const p=px(e);if(g0&&g0.k=='layer'&&g0.on){if(off!=g0.off)keep(g0.off)}F.set(e.pointerId,p);if(F.size==1){const below=p[1]>cv.clientHeight/2;const at=below?pl:ps,x=at==null?null:((below?at+off:at)-from)/span*cv.clientWidth,pin=match&&x!=null&&Math.abs(x-p[0])<24;g0={k:pin?'pin':below&&!match?'layer':'look',below,x:p[0],from,off,at,on:false}}else begin()};
 cv.onpointermove=e=>{if(!F.has(e.pointerId))return;const p=px(e),w=cv.clientWidth;F.set(e.pointerId,p);if(!g0)return;
  if(g0.k=='zoom'){const f=[...F.values()];if(f.length<2)return;const m=(f[0][0]+f[1][0])/2,d=Math.max(24,Math.hypot(f[0][0]-f[1][0],f[0][1]-f[1][1]));span=Math.min(LEN,Math.max(low,g0.span*g0.d/d));from=g0.t-m/w*span;clampView();return draw()}
  const dx=p[0]-g0.x;if(!g0.on){if(Math.abs(dx)<5)return;g0.on=true;g0.x=p[0];return}
- if(g0.k=='layer')setOff(g0.off+(p[0]-g0.x)/w*span);else{from=g0.from-(p[0]-g0.x)/w*span;clampView();draw()}};
+ const ms=(p[0]-g0.x)/w*span;if(g0.k=='layer')setOff(g0.off+ms);else if(g0.k=='pin'){if(g0.below)pl=inLayer(g0.at+ms);else ps=inSong(g0.at+ms);draw()}else{from=g0.from-(p[0]-g0.x)/w*span;clampView();draw()}};
 const up=e=>{if(!F.has(e.pointerId))return;const p=px(e);F.delete(e.pointerId);if(g0&&g0.k!='zoom'){if(!g0.on&&e.type=='pointerup'&&match)tap(from+p[0]/cv.clientWidth*span,g0.below);else if(g0.k=='layer'&&g0.on&&off!=g0.off)keep(g0.off)}g0=null};
 cv.onpointerup=up;cv.onpointercancel=up;
 cv.addEventListener('wheel',e=>{e.preventDefault();const w=cv.clientWidth,x=px(e)[0];if(Math.abs(e.deltaX)>Math.abs(e.deltaY))from+=e.deltaX/w*span;else{const t=from+x/w*span;span=Math.min(LEN,Math.max(low,span*1.0025**e.deltaY));from=t-x/w*span}clampView();draw()},{passive:false});
@@ -140,7 +149,7 @@ $('fit').onclick=()=>span>=LEN*.98?glide(off-1500,3600):glide(0,LEN);
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{keep();setOff(off+ +b.dataset.s)});
 $('reset').onclick=()=>{keep();setOff(REC)};
 $('undo').onclick=()=>{if(past.length)setOff(past.pop());$('undo').disabled=!past.length};
-$('back').onclick=()=>{past=[];$('undo').disabled=true;setMatch(null);setOff(REC);glide(REC-1500,3600)};
+$('back').onclick=()=>{past=[];$('undo').disabled=true;setMatch(false);setOff(REC);glide(REC-1500,3600)};
 document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{hear=b.dataset.h;document.querySelectorAll('[data-h]').forEach(x=>x.setAttribute('aria-pressed',x==b));level();draw()});
 new ResizeObserver(draw).observe($('stage'));draw();
 (async()=>{try{const c=await window.claude?.use('comments');if(c)document.querySelectorAll('[data-c]').forEach(b=>{b.hidden=false;b.onclick=()=>c.openComposer({element:$(b.dataset.c)}).catch(()=>{})})}catch(e){}})();
