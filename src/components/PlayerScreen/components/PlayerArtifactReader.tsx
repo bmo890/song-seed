@@ -28,9 +28,9 @@ type Props = {
   showTranspose?: boolean;
   /** The player's live pitch bend, for the reminder under the key (0 = none). */
   playbackPitch?: number;
-  /** Text-size multiplier from the reading bar's Aa control. */
+  /** Text-size multiplier from the size line under the page. */
   zoom: number;
-  /** Chords over the lyrics. The Aa sheet can turn them off for a words-only
+  /** Chords over the lyrics. The reading sheet can turn them off for a words-only
    *  read. Ignored when the version has no chords. */
   showChords?: boolean;
   /** Follow: scroll in lock-step with the playhead. */

@@ -5,6 +5,8 @@ import type { ContentDirection } from "../../../types";
 import { UserTextInput } from "../../../i18n";
 import { useKeyboardOverlap } from "../../../hooks/useKeyboardOverlap";
 import { useTranslation } from "react-i18next";
+import { ReadingSizeLine } from "../../common/ReadingSheet";
+import { useChartPrefsStore } from "../../../state/useChartPrefsStore";
 import { toast } from "../../common/toastStore";
 import { readWriterBase, sameBase, saveWriterLyrics, type WriterBase } from "../writerLyricsSave";
 
@@ -33,6 +35,7 @@ export function PlayerLyricsWriter({
   textDirection: ContentDirection;
 }) {
   const { t } = useTranslation();
+  const zoom = useChartPrefsStore((s) => s.readingZoom);
   const [text, setText] = useState(initialText);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef(false);
@@ -99,7 +102,7 @@ export function PlayerLyricsWriter({
   return (
     <View ref={frameRef} style={[styles.fill, { paddingBottom: keyboardOverlap }]}>
       <UserTextInput
-        style={styles.input}
+        style={[styles.input, { fontSize: 17 * zoom, lineHeight: 28 * zoom }]}
         value={text}
         onChangeText={handleChangeText}
         onBlur={flush}
@@ -110,6 +113,8 @@ export function PlayerLyricsWriter({
         scrollEnabled
         textAlignVertical="top"
       />
+      {/* Over the keys, so it is there while you write. */}
+      <ReadingSizeLine />
     </View>
   );
 }
@@ -124,8 +129,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.lg,
     fontFamily: "Lora_500Medium",
-    fontSize: 17,
-    lineHeight: 28,
     color: colors.textPrimary,
   },
 });

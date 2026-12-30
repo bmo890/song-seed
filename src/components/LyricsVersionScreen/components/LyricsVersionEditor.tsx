@@ -11,7 +11,7 @@ import { dirIcon } from "../../../design/directionalIcons";
 import { styles as appStyles } from "../../../styles";
 import { colors, radii, spacing } from "../../../design/tokens";
 import { styles } from "../styles";
-import { ReadingSizeKey } from "../../common/ReadingSheet";
+import { ReadingSizeLine } from "../../common/ReadingSheet";
 import { useChartPrefsStore } from "../../../state/useChartPrefsStore";
 import { WordFinderSheet } from "../../common/WordFinderSheet";
 import { ensurePro } from "../../common/proUpsell";
@@ -172,7 +172,6 @@ export function LyricsVersionEditor({
           >
             <Ionicons name="ellipsis-horizontal" size={18} color={colors.textStrong} />
           </Pressable>
-          <ReadingSizeKey />
         </View>
         {/* Save is the page's one primary: a soft key in the tonal wash. */}
         <Button label={t("lyrics.save")} variant="primary" onPress={onSave} disabled={!canSave} />
@@ -200,6 +199,8 @@ export function LyricsVersionEditor({
           </View>
         </View>
       </View>
+
+      <ReadingSizeLine />
 
       <WordFinderSheet
         visible={wordFinderVisible}

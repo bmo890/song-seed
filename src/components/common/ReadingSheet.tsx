@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { BottomSheet } from "./BottomSheet";
 import { Slider } from "./Slider";
+import { ChordZoomBar } from "../LyricsVersionScreen/components/chords/ChordZoomBar";
 import { Stepper } from "./Stepper";
 import { Press } from "./Press";
 import { InkOption } from "./InkOption";
@@ -29,6 +30,7 @@ export function ReadingSheet({
   ideaId,
   hasChords,
   hasLyricChords,
+  sizeOnPage = false,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -37,6 +39,8 @@ export function ReadingSheet({
   hasChords: boolean;
   /** The lyric page has chords to show or hide. */
   hasLyricChords: boolean;
+  /** The page carries its own size line (ReadingSizeLine): not said twice. */
+  sizeOnPage?: boolean;
 }) {
   const { t } = useTranslation();
   const zoom = useChartPrefsStore((s) => s.readingZoom);
@@ -48,7 +52,7 @@ export function ReadingSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.body}>
-        <View style={styles.row}>
+        {sizeOnPage ? null : <View style={styles.row}>
           <Text style={styles.label}>{t("reading.size")}</Text>
           <Text style={styles.smallA}>{t("reading.aa")}</Text>
           <Slider
@@ -62,7 +66,7 @@ export function ReadingSheet({
             accessibilityLabel={t("player.lyricSize")}
           />
           <Text style={styles.bigA}>{t("reading.aa")}</Text>
-        </View>
+        </View>}
 
         {showCapo ? (
           <View style={styles.row}>
@@ -118,33 +122,16 @@ export function ReadingSheet({
   );
 }
 
-/** The Aa key with its sheet, for a page of words alone: size only, no key or capo. */
-export function ReadingSizeKey() {
+/**
+ * The text size, always on the page (founder, 2026-12-30: "I don't need to click an extra
+ * button to be able to zoom in and out"). The last line of every page of lyrics, read or
+ * written, on the sketch's page and in the player; it moves the one reading size.
+ */
+export function ReadingSizeLine() {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Press
-        feel="glyph"
-        // haptics.ts: tap → a control acted (a sheet opens).
-        haptic="tap"
-        style={styles.aaKey}
-        onPress={() => setOpen(true)}
-        hitSlop={6}
-        accessibilityRole="button"
-        accessibilityLabel={t("player.lyricSize")}
-      >
-        <Text style={styles.aaGlyph}>{t("reading.aa")}</Text>
-      </Press>
-      <ReadingSheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        ideaId={null}
-        hasChords={false}
-        hasLyricChords={false}
-      />
-    </>
-  );
+  const zoom = useChartPrefsStore((s) => s.readingZoom);
+  const setZoom = useChartPrefsStore((s) => s.setReadingZoom);
+  return <ChordZoomBar compact zoom={zoom} onChange={setZoom} label={t("player.lyricSize")} />;
 }
 
 /** What the Aa key says beside its glyph: the capo in force, else nothing. The
@@ -207,16 +194,6 @@ const styles = StyleSheet.create({
     fontFamily: "PlusJakartaSans_500Medium",
     fontSize: 14,
     color: colors.textSecondary,
-  },
-  aaKey: {
-    minHeight: 34,
-    justifyContent: "center",
-  },
-  aaGlyph: {
-    fontFamily: "Lora_600SemiBold",
-    fontSize: 18,
-    letterSpacing: -0.5,
-    color: colors.textStrong,
   },
   chords: {
     minHeight: 56,

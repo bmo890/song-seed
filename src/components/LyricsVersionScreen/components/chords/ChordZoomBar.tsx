@@ -14,10 +14,13 @@ export function ChordZoomBar({
   zoom,
   onChange,
   compact = false,
+  label,
 }: {
   zoom: number;
   onChange: (value: number) => void;
   compact?: boolean;
+  /** What a screen reader calls the slider. */
+  label?: string;
 }) {
   const { t } = useTranslation();
   const atDefault = Math.abs(zoom - 1) < 0.001;
@@ -32,6 +35,7 @@ export function ChordZoomBar({
         detent={0.1}
         value={zoom}
         onValueChange={onChange}
+        accessibilityLabel={label}
       />
       <Ionicons name="text" size={20} color={colors.textMuted} />
       <Pressable

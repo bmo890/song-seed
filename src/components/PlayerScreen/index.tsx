@@ -62,7 +62,6 @@ import { looksMachineNamed } from "../../domain/titleNaming";
 import { HelpSheet } from "../common/HelpSheet";
 import { HelpButton } from "../common/HelpButton";
 import { LayerLanesFoot } from "../common/OverdubLayerLanes";
-import { ChordZoomBar } from "../LyricsVersionScreen/components/chords/ChordZoomBar";
 import { OVERDUB_HELP } from "../common/helpContent";
 import { PlayerArtifactReader, FollowSpeedControl } from "./components/PlayerArtifactReader";
 import { lyricChordSummary, selectAnySketch } from "./components/PlayerArtifactDoors";
@@ -70,7 +69,7 @@ import { buildLyricPreview } from "../../domain/pagePreview";
 import type { ListeningBelow } from "../../domain/reelLanes";
 import { InkKey, inkKeyColor } from "../common/InkKey";
 import { MarksToggle } from "./components/MarksToggle";
-import { ReadingSheet, readingKeyLabel } from "../common/ReadingSheet";
+import { ReadingSheet, ReadingSizeLine, readingKeyLabel } from "../common/ReadingSheet";
 import { linesFromText } from "../common/SongReading";
 import { useChartPrefsStore, useReadingChordShift } from "../../state/useChartPrefsStore";
 import { playbackChordShift, transposeChordSheet, transposeLyricsLines } from "../../domain/transpose";
@@ -1703,8 +1702,8 @@ function PlayerScreenInner({
     ui,
   ]);
 
-  // Reading text size: the Aa button opens the shared slider sheet (ChordZoomBar).
-  const [textSizeOpen, setTextSizeOpen] = useState(false);
+  // The reading sheet: capo and chords. The text size is on the page itself.
+  const [readingSheetOpen, setReadingSheetOpen] = useState(false);
 
   if (!playerIdea || !playerClip) {
     // The clip can vanish mid-collapse (an audition ends → queue clears while the
@@ -1977,24 +1976,22 @@ function PlayerScreenInner({
                           if (guardSpeedStep(value)) handleSpeedTap(value);
                         }}
                       />
-                    ) : ui.readingArtifact === "lyrics" || hasChart ? (
-                      // Aa opens the reading sheet the songbook reader and a
-                      // setlist page share: size, key, capo, chords. Beside the
-                      // glyph, the key or capo in force, so it shows on stage.
+                    ) : !!lyricsChordLines || hasChart ? (
+                      // Opens the reading sheet's capo and chords (the size is a line on
+                      // the page). It says the capo in force, so it shows on stage.
                       <Press
                         feel="glyph"
                         // haptics.ts: tap → a control acted (a sheet opens).
                         haptic="tap"
                         style={playerScreenStyles.readingAaButton}
-                        onPress={() => setTextSizeOpen(true)}
+                        onPress={() => setReadingSheetOpen(true)}
                         hitSlop={6}
                         accessibilityRole="button"
                         accessibilityLabel={t("reading.sheetA11y")}
                       >
-                        <Text style={playerScreenStyles.readingAaGlyph}>{t("reading.aa")}</Text>
-                        {readingKeyText ? (
-                          <Text style={playerScreenStyles.readingAaKey}>{readingKeyText}</Text>
-                        ) : null}
+                        <Text style={readingKeyText ? playerScreenStyles.readingAaKey : playerScreenStyles.reelExpandText}>
+                          {readingKeyText ?? t("player.chords")}
+                        </Text>
                       </Press>
                     ) : null}
                     {playerIdea.kind === "project" && !playerReadOnly ? (
@@ -2202,6 +2199,7 @@ function PlayerScreenInner({
                 isPlaying={effectiveIsPlaying}
                 playbackRate={effectivePlaybackRate}
               />
+              {ui.readingArtifact === "lyrics" ? <ReadingSizeLine /> : null}
             </>
           ) : ui.mode === "practice" ? (
             <PlayerPracticeDrawers
@@ -2426,8 +2424,9 @@ function PlayerScreenInner({
       />
 
       <ReadingSheet
-        visible={textSizeOpen}
-        onClose={() => setTextSizeOpen(false)}
+        visible={readingSheetOpen}
+        onClose={() => setReadingSheetOpen(false)}
+        sizeOnPage
         ideaId={playerIdea?.id ?? null}
         hasChords={!!lyricsChordLines || hasChart}
         hasLyricChords={!!lyricsChordLines && ui.readingArtifact !== "chart"}

@@ -9,8 +9,7 @@ import { ChordChart } from "./chords/ChordChart";
 import { IconButton } from "../../common/IconButton";
 import { ReadOnlyLine } from "../../common/ReadOnlyLine";
 import type { ReadOnlyReason } from "../../../hooks/useReadOnly";
-import { ReadingSizeKey } from "../../common/ReadingSheet";
-import { ChordZoomBar } from "./chords/ChordZoomBar";
+import { ReadingSizeLine } from "../../common/ReadingSheet";
 import { LyricsChordsToggle } from "../../common/LyricsChordsToggle";
 import { TransposeChip } from "../../common/TransposeChip";
 import { useChartPrefsStore } from "../../../state/useChartPrefsStore";
@@ -52,7 +51,6 @@ export function LyricsVersionPreview({
   scrollIndicator,
 }: LyricsVersionPreviewProps) {
   const { t } = useTranslation();
-  const [zoom, setZoom] = useState(1);
   const [viewMode, setViewMode] = useState<"lyrics" | "chords">(hasChords ? "chords" : "lyrics");
   const chordView = viewMode === "chords";
   // The app's one reading size: set here, it is the player's and the songbook's too.
@@ -74,8 +72,6 @@ export function LyricsVersionPreview({
         {/* Bare glyph, matching the Chart tab: a solid terracotta circle is the
             record FAB's identity and shouldn't be lent to an edit action. */}
         <View style={controls.keys}>
-          {/* The chord view carries its own size bar under the chart. */}
-          {chordView ? null : <ReadingSizeKey />}
           {readOnlyReason ? (
             <ReadOnlyLine reason={readOnlyReason} />
           ) : (
@@ -115,8 +111,7 @@ export function LyricsVersionPreview({
                   />
                 </View>
               ) : null}
-              <ChordChart lines={displayLines} editable={false} zoom={zoom} />
-              <ChordZoomBar zoom={zoom} onChange={setZoom} />
+              <ChordChart lines={displayLines} editable={false} zoom={readingZoom} />
             </>
           ) : (
             <>
@@ -137,6 +132,7 @@ export function LyricsVersionPreview({
           )}
         </View>
       </View>
+      <ReadingSizeLine />
     </View>
   );
 }

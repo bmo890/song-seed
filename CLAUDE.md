@@ -160,6 +160,9 @@ The hard rules below are non-negotiable.
   (founder, 2026-12-30, `PlayerFaceSwitch`), the last thing on both faces, in the same spot;
   never a glyph in the header. The title and the place under it go to the sketch (a loose
   clip: its card in its collection). The dock opens the face last used; no Settings toggle. Single clips, takes and setlists open the tools.
+- Text size (founder, 2026-12-30): a page of lyrics, read or written, carries its size slider on
+  the page (`ReadingSizeLine`, the last line, over the keys while typing), never behind a key.
+  One reading size everywhere. In the player, capo and chords keep their own key beside Follow.
 - Places (2026-12-28, Pro): names in a list, never a map; off until turned on. Never store
   coordinates, never let a place leave in Send, a share or an archive.
 

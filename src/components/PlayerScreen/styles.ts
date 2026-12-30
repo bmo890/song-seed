@@ -135,12 +135,6 @@ export const playerScreenStyles = StyleSheet.create({
     gap: 7,
     minHeight: 44,
   },
-  readingAaGlyph: {
-    fontFamily: "Lora_600SemiBold",
-    fontSize: 18,
-    letterSpacing: -0.5,
-    color: colors.textStrong,
-  },
   readingAaKey: {
     fontFamily: "PlusJakartaSans_600SemiBold",
     fontSize: 15,
