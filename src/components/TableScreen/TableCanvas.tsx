@@ -74,6 +74,9 @@ type Props = {
   colorOf: (workspaceId: string) => string | undefined;
   /** Room the page's own bars take at the foot. */
   footRoom: number;
+  /** The keyboard is up: the map steps aside, and touching the paper puts the keyboard away. */
+  typing: boolean;
+  onTouch: () => void;
   onTap: (target: TableTarget, part: "play" | "body", point: TablePoint) => void;
   onCircled: (ideaIds: string[]) => void;
   /** Held and let go without going anywhere. */
@@ -117,6 +120,8 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
     clock,
     colorOf,
     footRoom,
+    typing,
+    onTouch,
     onTap,
     onCircled,
     onPick,
@@ -723,6 +728,7 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
   return (
     <View
       style={s.page}
+      onTouchStart={onTouch}
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
         if (w.value && Math.abs(w.value - width) > 1) {
@@ -809,7 +815,7 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
         <View style={s.zoomHint} pointerEvents="none">
           <Text style={s.wordsText}>{t("table.zoomOut")}</Text>
         </View>
-      ) : (
+      ) : typing ? null : (
         <TableMinimap layout={layout} vx={vx} vy={vy} z={z} w={w} h={h} bottom={footRoom + 14} onMoved={saveView} />
       )}
     </View>

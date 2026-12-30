@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, Keyboard, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { CollectionCoverById } from "../common/CollectionCover";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
@@ -23,6 +23,7 @@ import {
   type TableTarget,
 } from "../../domain/table";
 import { useMiniPlayerContext } from "../../hooks/FullPlayerProvider";
+import { useKeyboardOverlap } from "../../hooks/useKeyboardOverlap";
 import { UserText } from "../../i18n";
 import { openSketchPage, visitCollection, type RootStackParamList } from "../../navigation";
 import { letIdeaGo } from "../../services/sortActions";
@@ -62,6 +63,10 @@ export function TableScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  // Typing in Find: the page ends where the keyboard starts, so all of the Table can still
+  // be looked over (founder, 2026-12-30). What floats on it waits: there is little room.
+  const page = useRef<View>(null);
+  const keyboard = useKeyboardOverlap(page);
   const { params } = useRoute<RouteProp<RootStackParamList, "Table">>();
   const table = useTable(params.scope);
   const { contents, layout, piles, memory } = table;
@@ -160,6 +165,7 @@ export function TableScreen() {
     void player.resetInlinePlayer();
   }, [player]);
 
+  const typing = search != null && keyboard > 0;
   const footRoom = playing ? PLAYER_ROOM : 0;
   useEffect(() => {
     toastStore.setPageClearance((sideways ? 8 : 72) + insets.bottom + footRoom);
@@ -471,8 +477,9 @@ export function TableScreen() {
   const foot = picked.size > 0 && !carried ? onPicked : tools;
 
   return (
+    <View ref={page} style={s.main} collapsable={false}>
     <SafeAreaView style={[appStyles.screen, sideways ? s.pageSideways : null]} edges={sideways ? ["top", "left", "right"] : ["top"]}>
-      <View style={s.main}>
+      <View style={[s.main, typing ? { paddingBottom: keyboard } : null]}>
       <View style={[s.bar, sideways ? s.barSideways : null]}>
         {count > 0 || circling ? (
           <>
@@ -561,6 +568,8 @@ export function TableScreen() {
           clock={player.clock}
           colorOf={colorOf}
           footRoom={footRoom}
+          typing={typing}
+          onTouch={() => typing && Keyboard.dismiss()}
           onTap={onTap}
           onCircled={(ids) => {
             setCircling(false);
@@ -575,13 +584,13 @@ export function TableScreen() {
             <Text style={s.hint}>{hint}</Text>
           </Animated.View>
         ) : null}
-        {!holding ? (
+        {!holding && !typing ? (
           <View style={[s.steps, { bottom: footRoom + 14 }]}>
             <IconButton icon="arrow-undo-outline" tone="strong" noMirror accessibilityLabel={t("table.undo")} disabled={!table.canUndo} noHaptic onPress={() => void table.undo()} testID="table-undo" />
             <IconButton icon="arrow-redo-outline" tone="strong" noMirror accessibilityLabel={t("table.redo")} disabled={!table.canRedo} noHaptic onPress={() => void table.redo()} testID="table-redo" />
           </View>
         ) : null}
-        {!holding ? (
+        {!holding && !typing ? (
           <View style={[s.zoom, { bottom: footRoom + 14 }]}>
             <IconButton
               icon={zoomedOut ? "add" : "remove"}
@@ -614,7 +623,7 @@ export function TableScreen() {
 
       </View>
 
-      <View style={sideways ? [s.rail, { paddingBottom: insets.bottom }] : [s.foot, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+      {typing && !sideways ? null : <View style={sideways ? [s.rail, { paddingBottom: insets.bottom }] : [s.foot, { paddingBottom: Math.max(insets.bottom, 6) }]}>
         {foot.map((action) => (
           <Press
             key={action.key}
@@ -633,7 +642,7 @@ export function TableScreen() {
             </Text>
           </Press>
         ))}
-      </View>
+      </View>}
 
       <ScopeSheet
         visible={overlay?.kind === "scope"}
@@ -736,6 +745,7 @@ export function TableScreen() {
         helperText=""
       />
     </SafeAreaView>
+    </View>
   );
 }
 
