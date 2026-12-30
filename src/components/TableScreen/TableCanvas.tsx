@@ -725,6 +725,17 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
       style={s.page}
       onLayout={(event) => {
         const { width, height } = event.nativeEvent.layout;
+        if (w.value && Math.abs(w.value - width) > 1) {
+          // The phone was turned: what was in the middle stays there, short of showing bare
+          // paper past the edge.
+          const paper = bounds.value;
+          const settle = (at: number, was: number, is: number, from: number, full: number) => {
+            const [low, high] = restsBetween(is / z.value, from, full);
+            return Math.min(high + 18, Math.max(low - 18, at + (was - is) / 2 / z.value));
+          };
+          vx.value = settle(vx.value, w.value, width, paper.x, paper.w);
+          vy.value = settle(vy.value, h.value, height, paper.y, paper.h);
+        }
         w.value = width;
         h.value = height;
         setSize({ w: width, h: height });

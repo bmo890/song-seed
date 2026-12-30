@@ -24,6 +24,7 @@ import { AppDialogHost } from "./AppDialog";
 import { dialogStore } from "./dialogStore";
 import { durations, springs } from "../../design/motion";
 import { ModalGestureRoot } from "./ModalGestureRoot";
+import { useModalOrientations } from "./modalOrientations";
 
 export type BottomSheetRef = { close: () => void };
 
@@ -47,6 +48,9 @@ type BottomSheetProps = {
   children: ReactNode;
 };
 
+/** On a phone lying on its side a sheet keeps a readable width, in the middle. */
+const SIDEWAYS_WIDTH = 480;
+
 const HANDLE_ZONE = 30; // drag zone height (padding 10+10 + handle)
 
 export const BottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
@@ -57,7 +61,8 @@ export const BottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
     const insets = useSafeAreaInsets();
     // While open, this sheet hosts any app dialog (iOS cannot stack Modals from the root).
     useEffect(() => (visible ? dialogStore.registerSheetHost() : undefined), [visible]);
-    const { height: windowHeight } = useWindowDimensions();
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+    const orientations = useModalOrientations();
     const translateY = useRef(new Animated.Value(0)).current;
     const keyboardOffset = useRef(new Animated.Value(0)).current;
     const isClosingRef = useRef(false);
@@ -253,6 +258,7 @@ export const BottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
         animationType="fade"
         statusBarTranslucent
         navigationBarTranslucent
+        supportedOrientations={orientations}
         onRequestClose={closeWithSlide}
       >
         <ModalGestureRoot>
@@ -264,6 +270,7 @@ export const BottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
               style={[
                 styles.modalCard,
                 styles.bottomSheetCard,
+                windowWidth > windowHeight ? { width: SIDEWAYS_WIDTH, alignSelf: "center" } : null,
                 // Cap the card at the expandable ceiling so a tall body (the metronome
                 // sheet with a section open) scrolls inside instead of pushing the
                 // handle and title off the top of the screen.

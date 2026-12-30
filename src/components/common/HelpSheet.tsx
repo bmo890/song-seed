@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BottomSheet } from "./BottomSheet";
 import { colors, radii, spacing } from "../../design/tokens";
@@ -39,12 +39,13 @@ export function HelpSheet({
   lead?: string;
   items: HelpItem[];
 }) {
+  const { height } = useWindowDimensions();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <Text style={[helpStyles.thesis, lead ? helpStyles.thesisWithLead : null]}>{thesis}</Text>
       {lead ? <Text style={helpStyles.lead}>{lead}</Text> : null}
       <ScrollView
-        style={helpStyles.scroll}
+        style={{ maxHeight: Math.min(420, height * 0.5) }}
         contentContainerStyle={helpStyles.list}
         bounces={false}
         showsVerticalScrollIndicator={false}
@@ -82,9 +83,6 @@ const helpStyles = StyleSheet.create({
     lineHeight: 20,
     color: colors.textSecondary,
     marginBottom: spacing.lg,
-  },
-  scroll: {
-    maxHeight: 420,
   },
   list: {
     gap: 14,

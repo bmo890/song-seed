@@ -210,7 +210,8 @@ const sideMenuDrawerStyle = [
 
 const EMPTY_WORKSPACES: Workspace[] = [];
 // Hoisted so a root render never hands the navigators fresh option objects.
-const ROOT_STACK_SCREEN_OPTIONS = { headerShown: false } as const;
+// Every page stands upright; the Table alone turns with the phone.
+const ROOT_STACK_SCREEN_OPTIONS = { headerShown: false, orientation: "portrait_up" } as const;
 // Drawer pages are destinations you teleport between and every visited one stays
 // mounted. `freezeOnBlur` stops the hidden ones from rendering (and from re-running
 // their library-sized derivations) on every store write; a page catches up with

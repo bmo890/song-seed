@@ -178,6 +178,7 @@
       "./plugins/withSongNookAndroidVariants",
       "./plugins/withSongNookBackupRules",
       "./plugins/withSongNookPortraitOptional",
+      "./plugins/withSongNookSidewaysTable",
       "expo-font",
       "expo-sqlite",
       [

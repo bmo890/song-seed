@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { dirIcon } from "../../design/directionalIcons";
 import { BottomSheet } from "./BottomSheet";
@@ -53,6 +53,9 @@ export function SelectionActionSheet({
   subtitle,
 }: SelectionActionSheetProps) {
   const { t } = useTranslation();
+  const { width, height } = useWindowDimensions();
+  // On a phone lying on its side a full menu is taller than the screen, and scrolls.
+  const Rows = width > height ? ScrollView : View;
   const shown = withShareExits(actions);
   const safe = shown.filter((action) => action.tone !== "danger");
   const danger = shown.filter((action) => action.tone === "danger");
@@ -139,6 +142,7 @@ export function SelectionActionSheet({
         ) : null}
       </View>
       {subtitle ? <Text style={sheetLocal.subtitle}>{subtitle}</Text> : null}
+      <Rows>
       <View>
         {safe.map((action, index) => renderRow(action, index === safe.length - 1))}
       </View>
@@ -147,6 +151,7 @@ export function SelectionActionSheet({
           {danger.map((action, index) => renderRow(action, index === danger.length - 1))}
         </View>
       ) : null}
+      </Rows>
     </BottomSheet>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, StyleSheet, Text, View } from "react-native";
+import { BackHandler, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import Animated from "react-native-reanimated";
@@ -66,6 +66,15 @@ export function TableScreen() {
   const { contents, layout, piles, memory } = table;
   const canvas = useRef<TableCanvasHandle>(null);
   const workspaces = useStore((state) => state.workspaces);
+
+  // The one page that turns with the phone (founder, 2026-12-30). The player opened over it
+  // stands upright like everywhere else.
+  const window = useWindowDimensions();
+  const sideways = window.width > window.height;
+  const underPlayer = useStore((state) => state.isPlayerScreenMounted || state.isListeningOpen);
+  useEffect(() => {
+    navigation.setOptions({ orientation: underPlayer ? "portrait_up" : "default" });
+  }, [navigation, underPlayer]);
 
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [draft, setDraft] = useState("");
@@ -152,9 +161,9 @@ export function TableScreen() {
 
   const footRoom = playing ? PLAYER_ROOM : 0;
   useEffect(() => {
-    toastStore.setPageClearance(72 + insets.bottom + footRoom);
+    toastStore.setPageClearance((sideways ? 8 : 72) + insets.bottom + footRoom);
     return () => toastStore.setPageClearance(undefined);
-  }, [footRoom, insets.bottom]);
+  }, [footRoom, insets.bottom, sideways]);
 
   /** Bring an idea into view; inside a folded collection, that collection. */
   const flyToIdea = useCallback(
@@ -461,8 +470,9 @@ export function TableScreen() {
   const foot = picked.size > 0 && !carried ? onPicked : tools;
 
   return (
-    <SafeAreaView style={appStyles.screen} edges={["top"]}>
-      <View style={s.bar}>
+    <SafeAreaView style={[appStyles.screen, sideways ? s.pageSideways : null]} edges={sideways ? ["top", "left", "right"] : ["top"]}>
+      <View style={s.main}>
+      <View style={[s.bar, sideways ? s.barSideways : null]}>
         {count > 0 || circling ? (
           <>
             <IconButton icon="close" accessibilityLabel={t(carried ? "table.putBack" : "common.cancelSelection")} onPress={letAllGo} testID="table-clear" />
@@ -473,7 +483,7 @@ export function TableScreen() {
         ) : (
           <>
             <IconButton icon="chevron-back" noHaptic accessibilityLabel={t("common.back")} onPress={() => navigation.goBack()} testID="table-back" />
-            <View style={s.titles}>
+            <View style={[s.titles, sideways ? s.titlesSideways : null]}>
               <Press
                 haptic="tap"
                 feel="glyph"
@@ -600,13 +610,15 @@ export function TableScreen() {
         ) : null}
       </View>
 
-      <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+      </View>
+
+      <View style={sideways ? [s.rail, { paddingBottom: insets.bottom }] : [s.foot, { paddingBottom: Math.max(insets.bottom, 6) }]}>
         {foot.map((action) => (
           <Press
             key={action.key}
             haptic="tap"
             feel="glyph"
-            style={[s.tool, action.disabled || ((carried || circling) && action.key !== "find") ? s.asleep : null]}
+            style={[s.tool, sideways ? s.toolSideways : null, action.disabled || ((carried || circling) && action.key !== "find") ? s.asleep : null]}
             disabled={action.disabled || !!carried || circling}
             onPress={action.onPress}
             accessibilityRole="button"
@@ -726,6 +738,20 @@ export function TableScreen() {
 }
 
 const s = StyleSheet.create({
+  main: { flex: 1 },
+  /** Lying on its side the phone is short: the tools stand at the end, the bar is one line. */
+  pageSideways: { flexDirection: "row" },
+  barSideways: { minHeight: 44, paddingBottom: 0 },
+  titlesSideways: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
+  rail: {
+    width: 76,
+    marginStart: spacing.lg,
+    marginEnd: -spacing.lg,
+    borderStartWidth: StyleSheet.hairlineWidth,
+    borderStartColor: colors.borderMuted,
+    justifyContent: "center",
+  },
+  toolSideways: { maxHeight: 64, minHeight: 44, paddingTop: 0 },
   bar: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 50, paddingBottom: 6 },
   barPicked: { flex: 1, fontFamily: "PlusJakartaSans_600SemiBold", fontSize: 15, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
   titles: { flex: 1, minWidth: 0 },

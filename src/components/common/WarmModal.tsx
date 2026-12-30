@@ -4,6 +4,7 @@ import { popIn } from "../../design/motion";
 import { colors, radii } from "../../design/tokens";
 import { ModalDialogLayer } from "./AppDialog";
 import { ModalGestureRoot } from "./ModalGestureRoot";
+import { useModalOrientations } from "./modalOrientations";
 
 type Props = {
   visible: boolean;
@@ -15,13 +16,20 @@ type Props = {
 };
 
 export function WarmModal({ visible, onRequestClose, title, children, scrollable }: Props) {
+  const orientations = useModalOrientations();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onRequestClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      supportedOrientations={orientations}
+      onRequestClose={onRequestClose}
+    >
       <ModalGestureRoot>
         <View style={warmModalStyles.backdropFill} />
         <KeyboardAvoidingView style={warmModalStyles.avoid} behavior="padding">
           <View style={warmModalStyles.center}>
-            <Animated.View style={warmModalStyles.card} entering={popIn}>
+            <Animated.View style={[warmModalStyles.card, orientations ? warmModalStyles.cardSideways : null]} entering={popIn}>
               {title ? <Text style={warmModalStyles.title}>{title}</Text> : null}
               {scrollable ? (
                 <ScrollView
@@ -69,6 +77,12 @@ export const warmModalStyles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     shadowRadius: 24,
     elevation: 8,
+  },
+  cardSideways: {
+    width: 480,
+    maxWidth: "100%",
+    alignSelf: "center",
+    padding: 14,
   },
   title: {
     fontFamily: "PlusJakartaSans_600SemiBold",
