@@ -95,6 +95,11 @@ The hard rules below are non-negotiable.
   list; a lane's wave rides the reel's own pan and zoom. Solo is a switch (any
   number at once): the main transport plays a solo mix (`services/soloMix.ts`),
   so there is one player and one playhead; the layer sheet has no audio of its own.
+- Line up (founder, 2026-12-30, `LineUpPage`): a layer's timing has its own page, never a strip
+  in the sheet. The song stands above a shared line, the layer hangs below it, and the playhead
+  stays in the middle like the reel: the upper half moves through time, the lower half moves the
+  layer, a pinch zooms about the playhead. Match joins any spot in the song to any spot in the
+  layer, and nothing moves until Bring together. Placement is free, never snapped.
 - EQ (2026-11-23, founder's look): one strip (`common/LevelToneStrip`) in the
   player's EQ tab, a layer's sheet and the Edit view's EQ tab; the Tools tabs read
   Marks · Loop · Playback · EQ. Top line: the wand `InkKey` "Auto fix", what it

@@ -1,4 +1,4 @@
-import { buildClipOverdubMixInputs, buildSoloMixInputs } from "../overdub";
+import { TAKE_SOLO_ID, buildClipOverdubMixInputs, buildSoloMixInputs } from "../overdub";
 
 const clip = {
   id: "c",
@@ -27,6 +27,14 @@ describe("a solo mix", () => {
     const inputs = buildSoloMixInputs(clip, ["a", "c"])!;
     const heard = inputs.filter((input) => input.gainDb! > -100).map((input) => input.inputUri);
     expect(heard).toEqual(["a.m4a", "c.m4a"]);
+  });
+
+  it("can sound the take alone, or with one layer, for lining up", () => {
+    const heard = (ids: string[]) =>
+      buildSoloMixInputs(clip, ids)!.filter((input) => input.gainDb! > -100).map((input) => input.inputUri);
+    expect(heard([TAKE_SOLO_ID])).toEqual(["take.m4a"]);
+    // A muted layer is still heard while it is being lined up.
+    expect(heard([TAKE_SOLO_ID, "c"])).toEqual(["take.m4a", "c.m4a"]);
   });
 
   it("is nothing when nothing soloed is left", () => {

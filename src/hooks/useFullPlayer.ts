@@ -164,6 +164,11 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
   // only clears after you stop pressing). A different clip still supersedes normally.
   const openingClipIdRef = useRef<string | null>(null);
   const autoplayWhenLoadedRef = useRef(false);
+  // Whether the source swap under way ends playing. The engine is paused while its audio is
+  // replaced, so a second swap started then (a nudge, then another; Solo right after Mute)
+  // read "paused" and the song stopped for good (2026-12-30). The answer is carried over,
+  // and a play or pause pressed meanwhile changes it.
+  const swapRef = useRef<{ operationId: number; clipId: string; play: boolean } | null>(null);
   const previousDidJustFinishRef = useRef(false);
   const lastPublishedPlaybackRef = useRef({
     at: 0,
@@ -709,12 +714,16 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
     resumeAtMs = 0,
     shouldPlay = false
   ) => {
+    const underWay = swapRef.current;
+    const takesOver = underWay?.operationId === operationIdRef.current && underWay.clipId === clip.id;
     const operationId = ++operationIdRef.current;
+    const swap = { operationId, clipId: clip.id, play: takesOver ? underWay.play : shouldPlay };
+    swapRef.current = swap;
     beginForegroundAudioLoad();
     try {
       const playbackUri = await resolvePlayableUriWithDiagnostics(ideaId, clip);
       if (!playbackUri) return;
-      if (currentSourceUriRef.current === playbackUri) return;
+      if (!takesOver && currentSourceUriRef.current === playbackUri) return;
       if (!isOperationActive(operationId)) return;
       lockScreenMetadataRef.current = metadata;
 
@@ -738,12 +747,12 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
         if (!isOperationActive(operationId)) return;
 
         // While playing, the song kept time through the swap: land where it would be now.
-        const safeResumeAtMs = clampMs(sameClip && shouldPlay ? fromMs + (Date.now() - swapStartedAt) : fromMs);
+        const safeResumeAtMs = clampMs(sameClip && swap.play ? fromMs + (Date.now() - swapStartedAt) : fromMs);
         holdSourcePositionAt(safeResumeAtMs);
         await player.seekTo(safeResumeAtMs / 1000);
         if (!isOperationActive(operationId)) return;
 
-        if (shouldPlay) {
+        if (swap.play) {
           await activateAndPlay(
             player,
             {
@@ -766,6 +775,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
         );
       }
     } finally {
+      if (swapRef.current === swap) swapRef.current = null;
       endForegroundAudioLoad();
       if (isMountedRef.current) setEngineOpNonce((n) => n + 1);
     }
@@ -817,9 +827,11 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
     const latestStatus = statusRef.current;
     try {
       if (latestStatus.playing) {
+        if (swapRef.current) swapRef.current.play = false;
         await player.pause();
         return;
       }
+      if (swapRef.current) swapRef.current.play = true;
 
       if (await reconcileToStoreTargetBeforePlay()) return;
 
@@ -842,6 +854,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
   const pausePlayer = useCallback(async () => {
     // A pause while a clip is still loading holds: it must not start once ready.
     autoplayWhenLoadedRef.current = false;
+    if (swapRef.current) swapRef.current.play = false;
     try {
       await player.pause();
     } catch (err) {
@@ -851,6 +864,7 @@ export function useFullPlayer({ onBeforePlayNew }: Args = {}) {
 
   const playPlayer = useCallback(async () => {
     const latestStatus = statusRef.current;
+    if (swapRef.current) swapRef.current.play = true;
     try {
       if (await reconcileToStoreTargetBeforePlay()) return;
 

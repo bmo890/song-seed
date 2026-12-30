@@ -52,7 +52,8 @@ import { PlayerFooterSection } from "./components/PlayerFooterSection";
 import { PlayerPracticeDrawers } from "./components/PlayerPracticeDrawers";
 import { PlayerSupportSections, type NotesTarget } from "./components/PlayerSupportSections";
 import { PlayerLayersBench, openCombineChooser, type LayerSheetHandle } from "./components/PlayerLayersBench";
-import { MAX_LAYERS_PER_TAKE, buildSoloMixInputs } from "../../domain/overdub";
+import type { LineUpHear } from "./components/LineUpStage";
+import { MAX_LAYERS_PER_TAKE, buildSoloMixInputs, TAKE_SOLO_ID } from "../../domain/overdub";
 import { releaseSoloMixFiles, renderSoloMixFile } from "../../services/soloMix";
 import { useLayerPrefsStore } from "../../state/useLayerPrefsStore";
 import { usePracticePrefsStore } from "../../state/usePracticePrefsStore";
@@ -468,20 +469,32 @@ function PlayerScreenInner({
   // only the soloed layers (the take and the rest silent), in time with the reel: one
   // player, one playhead. Not saved: a new clip, or leaving the full player, ends it.
   const [soloedLayerIds, setSoloedLayerIds] = useState<string[]>([]);
+  // While the Line up page is open it says what is heard (2026-12-30); the switches keep
+  // their own state underneath and come straight back when it closes.
+  const [lineUp, setLineUp] = useState<{ stemId: string; hear: LineUpHear } | null>(null);
   const [soloScope, setSoloScope] = useState<string | null>(playerClip?.id ?? null);
   const nextSoloScope = isFocused ? playerClip?.id ?? null : null;
   if (soloScope !== nextSoloScope) {
     setSoloScope(nextSoloScope);
     if (soloedLayerIds.length > 0) setSoloedLayerIds([]);
+    if (lineUp) setLineUp(null);
   }
   const toggleSoloLayer = useCallback((laneId: string) => {
     setSoloedLayerIds((current) =>
       current.includes(laneId) ? current.filter((id) => id !== laneId) : [...current, laneId]
     );
   }, []);
+  const heardAloneIds = useMemo(() => {
+    if (!lineUp) return soloedLayerIds;
+    if (lineUp.hear === "song") return [TAKE_SOLO_ID];
+    if (lineUp.hear === "layer") return [lineUp.stemId];
+    // Both is the mix itself, unless the layer is muted in it.
+    const muted = playerClip?.overdub?.stems.find((stem) => stem.id === lineUp.stemId)?.isMuted;
+    return muted ? [TAKE_SOLO_ID, lineUp.stemId] : [];
+  }, [lineUp, playerClip, soloedLayerIds]);
   const soloInputs = useMemo(
-    () => (playerClip && soloedLayerIds.length > 0 ? buildSoloMixInputs(playerClip, soloedLayerIds) : null),
-    [playerClip, soloedLayerIds]
+    () => (playerClip && heardAloneIds.length > 0 ? buildSoloMixInputs(playerClip, heardAloneIds) : null),
+    [heardAloneIds, playerClip]
   );
   const soloKey = soloInputs ? JSON.stringify(soloInputs) : null;
   const [soloMix, setSoloMix] = useState<{ key: string; uri: string } | null>(null);
@@ -502,6 +515,7 @@ function PlayerScreenInner({
           console.warn("[solo] render failed", error);
           haptic.error(); // Vocabulary: failures fire error.
           setSoloedLayerIds([]);
+          setLineUp((current) => (current ? { ...current, hear: "both" } : current));
         });
     }, 150);
     return () => {
@@ -784,7 +798,8 @@ function PlayerScreenInner({
     movePracticeLoopToPlayhead,
   } = usePracticeLoopController({
     clipId: playerClip?.id,
-    loopSurfaceActive: ui.mode === "practice" || isWriting,
+    // Line up has its own Repeat; two loops would fight over the playhead.
+    loopSurfaceActive: (ui.mode === "practice" || isWriting) && !lineUp,
     durationMs: effectivePlayerDuration,
     playerPosition: effectivePlayerPosition,
     isPlayerPlaying: effectiveIsPlaying,
@@ -976,6 +991,15 @@ function PlayerScreenInner({
       await practicePitchTransport.play();
     },
     [practicePitchTransport]
+  );
+  const { seekTo: transportSeekTo } = practicePitchTransport;
+  const { setDisplayPositionMs } = transportClock;
+  const seekForLineUp = useCallback(
+    async (ms: number) => {
+      setDisplayPositionMs(ms);
+      await transportSeekTo(ms);
+    },
+    [setDisplayPositionMs, transportSeekTo]
   );
   // Repeat (playlist-style): replay the clip from the top when it finishes.
   const replayClip = useCallback(async () => {
@@ -2356,6 +2380,16 @@ function PlayerScreenInner({
           onPauseMainPlayback={practicePitchTransport.pause}
           onAdjustStemGain={handleAdjustStemGain}
           onNudgeStem={handleNudgeStem}
+          lineUpHear={lineUp?.hear ?? null}
+          onLineUp={setLineUp}
+          transport={{
+            progress: timelineAudioProgress,
+            durationMs: effectivePlayerDuration,
+            isPlaying: effectiveIsPlaying,
+            play: practicePitchTransport.play,
+            pause: practicePitchTransport.pause,
+            seekTo: seekForLineUp,
+          }}
           onRenameStem={handleRenameStem}
           onToggleStemToneFlag={handleToggleStemToneFlag}
           onRemoveStem={handleRemoveStem}

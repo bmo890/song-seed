@@ -189,11 +189,6 @@ export function sanitizeTonePreset(value: unknown): string {
   return formatToneFlags(parseToneFlags(value));
 }
 
-/** Fine-alignment steps for nudging a stem against the guide (same interaction pattern
- *  as the Bluetooth calibration tweaks). Coarse placement is the recording flow's job. */
-export const OVERDUB_STEM_NUDGE_STEP_SMALL_MS = 10;
-export const OVERDUB_STEM_NUDGE_STEP_LARGE_MS = 25;
-
 /**
  * The most layers one take carries (founder, 2026-10-17), an eight-track's worth.
  * Each layer makes the mix slower to rebuild and the stack harder to read on a
@@ -390,20 +385,29 @@ const SILENT_INPUT_DB = -120;
  * Everything else is still an input, at SILENT_INPUT_DB, so the file has exactly the
  * mix's length and the reel, the readout and the end of the song never move; the
  * soloed layers keep the full mix's level and tone. A soloed layer plays even when
- * it is muted: soloing it is asking to hear it.
+ * it is muted: soloing it is asking to hear it. TAKE_SOLO_ID among the ids is the take
+ * itself, for the Line up page's "Song" (2026-12-30); the lanes never solo it.
  */
+export const TAKE_SOLO_ID = "take";
+
 export function buildSoloMixInputs(clip: ClipVersion, soloedIds: readonly string[]): NativeMixedRenderInput[] | null {
   const rootAudioUri = clip.audioUri;
   const stems = (clip.overdub?.stems ?? []).filter((stem) => !!stem.audioUri);
   const soloed = new Set(soloedIds);
-  if (!rootAudioUri || !stems.some((stem) => soloed.has(stem.id))) {
+  const takeHeard = soloed.has(TAKE_SOLO_ID);
+  if (!rootAudioUri || (!takeHeard && !stems.some((stem) => soloed.has(stem.id)))) {
     return null;
   }
   const rootSettings = getClipOverdubRootSettings(clip);
   const heard = stems.filter((stem) => !stem.isMuted || soloed.has(stem.id));
   const headroomDb = getMixHeadroomDb(1 + heard.length);
   return [
-    { inputUri: rootAudioUri, gainDb: SILENT_INPUT_DB, offsetMs: 0, tonePreset: "neutral" },
+    {
+      inputUri: rootAudioUri,
+      gainDb: takeHeard ? rootSettings.gainDb + headroomDb : SILENT_INPUT_DB,
+      offsetMs: 0,
+      tonePreset: takeHeard ? rootSettings.tonePreset : "neutral",
+    },
     ...heard.map((stem) => ({
       inputUri: stem.audioUri!,
       gainDb: soloed.has(stem.id) ? clampOverdubGainDb(stem.gainDb) + headroomDb : SILENT_INPUT_DB,
