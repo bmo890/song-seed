@@ -91,6 +91,7 @@ export function ShareImportScreenContent({
               currentCollection={
                 currentCollection
                   ? {
+                      id: currentCollection.id,
                       title: currentCollection.title,
                     }
                   : null

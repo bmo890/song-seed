@@ -285,6 +285,9 @@ export function RecordingScreen() {
         destinationCollectionLabel={
           screen.canPickSaveDestination ? screen.effectiveDestinationCollectionLabel : undefined
         }
+        destinationCollectionId={
+          screen.canPickSaveDestination ? screen.effectiveDestinationCollectionId : undefined
+        }
         destinationWorkspaceColor={
           screen.canPickSaveDestination ? screen.effectiveDestinationWorkspaceColor : undefined
         }

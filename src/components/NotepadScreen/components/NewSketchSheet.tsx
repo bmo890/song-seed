@@ -74,6 +74,7 @@ export function NewSketchSheet({
       saveDisabled={!destination}
       destinationWorkspaceTitle={label?.workspaceTitle}
       destinationCollectionLabel={label?.collectionLabel}
+      destinationCollectionId={label?.collectionLabel ? destination?.collectionId : undefined}
       destinationWorkspaceColor={label?.workspaceColor}
       destinationWorkspaceAvatarKey={label?.workspaceAvatarKey}
       onPressDestination={() => setPickerVisible(true)}

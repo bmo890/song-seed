@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCoverById } from "../common/CollectionCover";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -493,6 +494,7 @@ export function TableScreen() {
                 onPress={() => setOverlay({ kind: "scope" })}
                 testID="table-scope"
               >
+                {table.scope.kind === "collection" ? <CollectionCoverById id={table.scope.id} size={28} /> : null}
                 {/* Never cut short (founder, 2026-12-29): a second line, and smaller type for a long name. */}
                 <UserText value={scopeTitle} style={[s.scopeTitle, scopeTitle.length > 44 ? s.scopeTitleLong : null]}>
                   {scopeTitle}
@@ -755,7 +757,7 @@ const s = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 50, paddingBottom: 6 },
   barPicked: { flex: 1, fontFamily: "PlusJakartaSans_600SemiBold", fontSize: 15, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
   titles: { flex: 1, minWidth: 0 },
-  scope: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", maxWidth: "100%" },
+  scope: { flexDirection: "row", alignItems: "center", gap: spacing.sm, alignSelf: "flex-start", maxWidth: "100%" },
   scopeTitle: { flexShrink: 1, fontFamily: "Lora_600SemiBold", fontSize: 18, lineHeight: 24, color: colors.textPrimary },
   scopeTitleLong: { fontSize: 15, lineHeight: 20 },
   under: { flexDirection: "row", gap: 10 },

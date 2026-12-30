@@ -442,6 +442,8 @@ export function useRecordingScreenModel() {
     saveDestinationOverride?.label ??
     defaultDestinationLabel?.collectionLabel ??
     undefined;
+  const effectiveDestinationCollectionId =
+    saveDestinationOverride?.collectionId ?? (defaultDestinationLabel ? recordingIdea?.collectionId : undefined);
   const effectiveDestinationWorkspaceColor = saveDestinationOverride
     ? saveDestinationOverride.workspaceColor
     : defaultDestinationLabel?.workspaceColor;
@@ -3297,6 +3299,7 @@ export function useRecordingScreenModel() {
     saveDestinationOverride,
     effectiveDestinationWorkspaceTitle,
     effectiveDestinationCollectionLabel,
+    effectiveDestinationCollectionId,
     effectiveDestinationWorkspaceColor,
     effectiveDestinationWorkspaceAvatarKey,
     setSaveDestinationPickerVisible,

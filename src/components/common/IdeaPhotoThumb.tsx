@@ -9,7 +9,7 @@ import { colors, radii } from "../../design/tokens";
  */
 export function IdeaPhotoThumb({ uri, size, onMissing }: { uri: string; size: number; onMissing?: () => void }) {
   return (
-    <View style={[s.frame, { width: size, height: size }]}>
+    <View style={[s.frame, size < 24 ? s.frameSmall : null, { width: size, height: size }]}>
       <Image
         source={{ uri }}
         style={s.image}
@@ -38,6 +38,9 @@ const s = StyleSheet.create({
     borderRadius: radii.lg,
     overflow: "hidden",
     backgroundColor: colors.surfaceContainer,
+  },
+  frameSmall: {
+    borderRadius: radii.sm,
   },
   image: {
     width: "100%",

@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 
 type Props = {
   currentCollection: {
+    id: string;
     title: string;
   } | null;
   currentCollectionPathLabel: string | null;
@@ -59,6 +60,7 @@ export function ShareImportDestinationSection({
         {currentCollection ? (
           <ListRow
             icon={collectionIcon}
+            collectionId={currentCollection.id}
             title={currentCollection.title}
             meta={currentMeta}
             onPress={onImportIntoCurrentCollection}
@@ -89,6 +91,7 @@ export function ShareImportDestinationSection({
               <View key={`${destination.workspaceId}:${destination.collectionId}`} style={styles.nested}>
                 <ListRow
                   icon={collectionIcon}
+                  collectionId={destination.collectionId}
                   title={destination.pathLabel}
                   meta={destination.workspaceTitle}
                   onPress={() => onSelectDestination(destination)}

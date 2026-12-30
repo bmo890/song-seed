@@ -124,6 +124,7 @@ export function FileIntoSheet({
       <ListRow
         key={entry.collectionId}
         icon="folder-outline"
+        collectionId={entry.collectionId}
         title={entry.label}
         meta={[parent, t("brand.ideaCount", { count: entry.itemCount })].filter(Boolean).join("  ·  ")}
         accessory={

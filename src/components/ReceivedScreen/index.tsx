@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCover } from "../common/CollectionCover";
 import { dirIcon } from "../../design/directionalIcons";
 import { getHierarchyIconName } from "../../domain/hierarchy";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -251,7 +252,7 @@ export function ReceivedScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={t("received.openCollection", { title: collection.title })}
                       >
-                        <Ionicons name="folder-outline" size={14} color={colors.textSecondary} />
+                        <CollectionCover collection={collection} size={22} />
                         <UserText value={collection.title} style={receivedStyles.collectionTitle} numberOfLines={1}>
                           {collection.title}
                         </UserText>

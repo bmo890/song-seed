@@ -93,6 +93,7 @@ export function SortByEarScreen() {
         {
           id,
           icon: "folder-outline",
+          collectionId: id,
           title: collection.title,
           meta: here
             ? t("sortByEar.hereNow")

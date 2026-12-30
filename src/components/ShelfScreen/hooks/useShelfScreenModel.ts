@@ -23,6 +23,7 @@ export type ShelfRow = {
   workspaceId: string;
   /** Where the item lives — its collection's title (workspace title as fallback). */
   sourceLabel: string;
+  collectionId: string | null;
   playableClip: ClipVersion | null;
   durationMs: number;
 };
@@ -103,6 +104,7 @@ export function useShelfScreenModel() {
         idea: match.idea,
         workspaceId: match.workspaceId,
         sourceLabel: collection?.title ?? workspace.title,
+        collectionId: collection?.id ?? null,
         playableClip,
         durationMs: playableClip?.durationMs ?? 0,
       });

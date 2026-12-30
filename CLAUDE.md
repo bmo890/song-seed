@@ -143,7 +143,8 @@ The hard rules below are non-negotiable.
 - Collection cover (founder, 2026-12-29, free): every collection has one, always. A new one
   gets a built-in cover not yet in use (`domain/collectionCovers.ts`), existing ones too; a
   person's own photo sits over it and is never replaced. It shows beside the title and in
-  every list of collections, in place of a folder glyph. Built-in covers are simple, bold
+  every row, pile, picker or header that names a collection, in place of a folder glyph (founder,
+  2026-12-30: `CollectionCoverById`, `ListRow collectionId`); not inside a sentence or a meta line. Built-in covers are simple, bold
   shapes: no nature, nothing specific, never busy (masters in `scripts/covers`). What plays
   shows one picture: the sketch's photo, else its collection's cover (`artForIdea`).
 - Listening page (2026-12-29): the player sheet has two faces. Now playing is the dock at

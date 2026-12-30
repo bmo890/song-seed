@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCoverById } from "./CollectionCover";
 import { Press, type PressHaptic } from "./Press";
 import { colors, spacing, text as textTokens } from "../../design/tokens";
 import { dirIcon } from "../../design/directionalIcons";
@@ -17,6 +18,7 @@ import { UserText } from "../../i18n";
  */
 export function ListRow({
   icon,
+  collectionId,
   title,
   meta,
   accessory,
@@ -31,6 +33,8 @@ export function ListRow({
   haptic = "navigate",
 }: {
   icon: ComponentProps<typeof Ionicons>["name"];
+  /** The row is a collection: its cover stands in the glyph's place. */
+  collectionId?: string;
   title: string;
   /** A short line under the title: counts, dates, provenance. */
   meta?: ReactNode;
@@ -52,6 +56,13 @@ export function ListRow({
   haptic?: PressHaptic;
 }) {
   const titleStyle = serifTitle ? rowStyles.titleSerif : rowStyles.title;
+  const glyph = (
+    <Ionicons
+      name={selected ? "checkmark" : icon}
+      size={19}
+      color={selected ? colors.primaryDeep : colors.textStrong}
+    />
+  );
   return (
     <Press
       // Haptics vocabulary: a row only takes you somewhere; navigation is silent.
@@ -65,11 +76,11 @@ export function ListRow({
       onLongPress={onLongPress}
     >
       <View style={rowStyles.icon}>
-        <Ionicons
-          name={selected ? "checkmark" : icon}
-          size={19}
-          color={selected ? colors.primaryDeep : colors.textStrong}
-        />
+        {collectionId ? (
+          <CollectionCoverById id={collectionId} size={22} fallback={glyph} />
+        ) : (
+          glyph
+        )}
       </View>
       <View style={rowStyles.copy}>
         {userTitle ? (
@@ -92,6 +103,8 @@ export function ListRow({
         ) : null}
       </View>
       {accessory ?? null}
+      {/* A cover keeps its place in a selection, so the check moves to the end. */}
+      {collectionId && selected ? <Ionicons name="checkmark" size={18} color={colors.primaryDeep} /> : null}
       {chevron ? <Ionicons name={dirIcon("chevron-forward")} size={14} color={colors.textMuted} /> : null}
     </Press>
   );

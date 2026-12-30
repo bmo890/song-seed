@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "../common/Press";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCoverById } from "../common/CollectionCover";
 import { BottomSheet } from "../common/BottomSheet";
 import { WorkspaceAvatar } from "../common/WorkspaceAvatar";
 import type { SaveDestination } from "../../domain/collectionManagement";
@@ -108,11 +109,7 @@ export function SaveDestinationPickerSheet({
                       index > 0 ? localStyles.rowDivided : null]}
                     onPress={() => onSelect(destination)}
                   >
-                    <Ionicons
-                      name={isSelected ? "folder-open-outline" : "folder-outline"}
-                      size={destination.depth > 0 ? 17 : 19}
-                      color={colors.textStrong}
-                    />
+                    <CollectionCoverById id={destination.collectionId} size={destination.depth > 0 ? 24 : 28} />
                     <View style={localStyles.copy}>
                       <View style={localStyles.titleRow}>
                         <UserText

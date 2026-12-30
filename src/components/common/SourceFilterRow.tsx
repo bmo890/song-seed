@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Switch } from "./Switch";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCoverById } from "./CollectionCover";
 import { styles as baseStyles } from "../../styles";
 import { WorkspaceAvatar } from "./WorkspaceAvatar";
 import { radii, colors } from "../../design/tokens";
@@ -113,6 +114,7 @@ export function SourceFilterRow({
                     size={17}
                     color={included ? colors.primaryDeep : "#c3b6ae"}
                   />
+                  <CollectionCoverById id={collection.id} size={20} />
                   <Text
                     style={[styles.collectionName, included ? null : styles.collectionNameOff]}
                     numberOfLines={1}

@@ -254,7 +254,7 @@ export const TableAreaBox = memo(function TableAreaBox({
   return (
     <Animated.View style={[s.place, s.area, { width: box.w }, place, size, target ? s.areaTarget : null]}>
       <View style={[s.areaHead, inner, box.folded ? s.areaHeadFolded : null]} accessible accessibilityRole="header">
-        {detail === "near" ? <CollectionCover collection={box.area.collection} size={30} /> : null}
+        <CollectionCover collection={box.area.collection} size={detail === "near" ? 30 : 40} />
         <UserText
           value={box.area.collection.title}
           style={[s.areaTitle, detail === "mid" ? s.areaTitleMid : detail === "far" ? s.areaTitleFar : null]}

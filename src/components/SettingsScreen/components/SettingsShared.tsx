@@ -7,6 +7,7 @@ import { colors } from "../../../design/tokens";
 import { Pressable, Text, View } from "react-native";
 import { Spinner } from "../../common/Spinner";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCover } from "../../common/CollectionCover";
 import { Switch } from "../../common/Switch";
 import { Press } from "../../common/Press";
 import { ProMarkText, useProLocked } from "../../common/ProMark";
@@ -392,6 +393,7 @@ export function ToggleRow({
 }
 
 function ScopeRow({
+  cover,
   title,
   subtitle,
   state,
@@ -399,6 +401,7 @@ function ScopeRow({
   onPress,
   disabled = false,
 }: {
+  cover?: ReactNode;
   title: string;
   subtitle: string;
   state: CollectionSelectionState;
@@ -409,6 +412,7 @@ function ScopeRow({
   const content = (
     <>
       <SelectionMark state={state} />
+      {cover}
       <View style={styles.settingsScopeCopy}>
         <Text style={styles.settingsScopeTitle}>{title}</Text>
         <Text style={styles.settingsScopeMeta}>{subtitle}</Text>
@@ -509,6 +513,7 @@ export function CollectionTreeRow({
   return (
     <View>
       <ScopeRow
+        cover={<CollectionCover collection={collection} size={22} />}
         title={collection.title}
         subtitle={inheritedSubtitle}
         state={state}

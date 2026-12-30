@@ -1,6 +1,7 @@
 import { Modal, ScrollView, Text, View } from "react-native";
 import { Press } from "../common/Press";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCoverById } from "../common/CollectionCover";
 import { dirIcon } from "../../design/directionalIcons";
 import { styles } from "../../styles";
 import { Button } from "../common/Button";
@@ -76,6 +77,9 @@ export function CollectionMoveModal({
                           onSelectDestination(destination.workspaceId, destination.parentCollectionId)
                         }
                       >
+                        {destination.parentCollectionId ? (
+                          <CollectionCoverById id={destination.parentCollectionId} size={28} />
+                        ) : null}
                         <View style={styles.collectionMoveOptionCopy}>
                           <Text
                             style={[

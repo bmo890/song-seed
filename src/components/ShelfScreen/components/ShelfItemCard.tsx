@@ -3,6 +3,7 @@ import { ViewInCollectionButton } from "../../common/ViewInCollectionButton";
 import React from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCoverById } from "../../common/CollectionCover";
 import { InlineIdeaCard } from "../../common/InlineIdeaCard";
 import { shelfStyles } from "../styles";
 import { colors } from "../../../design/tokens";
@@ -52,7 +53,11 @@ export function ShelfItemCard({
   const footerContent = showFooter ? (
     <View style={shelfStyles.itemFooter}>
       <View style={shelfStyles.itemSource}>
-        <Ionicons name="folder-outline" size={11} color={colors.textMuted} />
+        <CollectionCoverById
+          id={row.collectionId}
+          size={16}
+          fallback={<Ionicons name="folder-outline" size={11} color={colors.textMuted} />}
+        />
         <Text style={shelfStyles.itemSourceText} numberOfLines={1}>
           {row.sourceLabel}
         </Text>

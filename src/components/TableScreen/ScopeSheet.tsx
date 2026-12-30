@@ -51,6 +51,7 @@ export function ScopeSheet({
               <ListRow
                 key={collection.id}
                 icon="folder-outline"
+                collectionId={collection.id}
                 title={collection.title}
                 serifTitle={false}
                 {...row({ kind: "collection", id: collection.id })}

@@ -3,6 +3,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "./common/Press";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCoverById } from "./common/CollectionCover";
 import { dirIcon } from "../design/directionalIcons";
 import { styles } from "../styles";
 import { radii, shadows, colors, text as textTokens } from "../design/tokens";
@@ -25,7 +26,6 @@ type IoniconName = ComponentProps<typeof Ionicons>["name"];
 // glyph's hue never competes with a signal. One muted tone for every row.
 const NAV_ICON_COLOR = colors.textSecondary;
 const NAV_ICONS = {
-  collection: "folder-outline",
   notepad: "journal-outline",
   shelf: "file-tray-outline",
   compilations: "library-outline",
@@ -268,11 +268,7 @@ export function SideNav({
                       (founder, 2026-10-15: the white wash on the tint was a
                       third tone too many). */}
                   {entry.active ? <View style={sideNavStyles.recentHereTick} /> : null}
-                  <Ionicons
-                    name={NAV_ICONS.collection}
-                    size={15}
-                    color={entry.active ? colors.textStrong : colors.textSecondary}
-                  />
+                  <CollectionCoverById id={entry.id} size={22} />
                   <UserText
                     value={entry.title}
                     style={[sideNavStyles.recentTitle, entry.active ? sideNavStyles.recentTitleActive : null]}

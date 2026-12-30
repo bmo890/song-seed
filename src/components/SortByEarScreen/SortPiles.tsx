@@ -3,11 +3,14 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radii, spacing, text as textTokens } from "../../design/tokens";
 import { UserText } from "../../i18n";
+import { CollectionCoverById } from "../common/CollectionCover";
 import { Press } from "../common/Press";
 
 export type SortPile = {
   id: string;
   icon: ComponentProps<typeof Ionicons>["name"];
+  /** A collection wears its cover in place of the glyph. */
+  collectionId?: string;
   title: string;
   /** How many live there, "Here now", or which workspace it belongs to. */
   meta: string;
@@ -58,7 +61,7 @@ export function SortPiles({
               accessibilityLabel={`${pile.title}, ${pile.meta}`}
               testID={`sort-pile-${pile.id}`}
             >
-              <Ionicons name={pile.icon} size={19} color={target ? colors.primaryDeep : colors.textStrong} />
+              <PileMark pile={pile} size={28} glyph={19} color={target ? colors.primaryDeep : colors.textStrong} />
               <View style={s.copy}>
                 <PileName pile={pile} style={[s.title, target ? s.inkTarget : null]} />
                 <Text style={[s.meta, target ? s.inkTarget : null]} numberOfLines={1}>
@@ -101,7 +104,7 @@ export function SortPileLine({
           accessibilityRole="button"
           accessibilityLabel={`${pile.title}, ${pile.meta}`}
         >
-          <Ionicons name={pile.icon} size={17} color={colors.textStrong} />
+          <PileMark pile={pile} size={20} glyph={17} color={colors.textStrong} />
           <PileName pile={pile} style={s.lineTitle} />
         </Press>
       ))}
@@ -110,6 +113,15 @@ export function SortPileLine({
       </Press>
     </ScrollView>
   );
+}
+
+function PileMark({ pile, size, glyph, color }: { pile: SortPile; size: number; glyph: number; color: string }) {
+  const icon = (
+    <View style={{ width: size, alignItems: "center" }}>
+      <Ionicons name={pile.icon} size={glyph} color={color} />
+    </View>
+  );
+  return pile.collectionId ? <CollectionCoverById id={pile.collectionId} size={size} fallback={icon} /> : icon;
 }
 
 function PileName({ pile, style }: { pile: SortPile; style: ComponentProps<typeof Text>["style"] }) {

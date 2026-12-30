@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { UserText, UserTextInput } from "../../i18n/direction";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCoverById } from "../common/CollectionCover";
 import { dirIcon } from "../../design/directionalIcons";
 import { WarmModal } from "../common/WarmModal";
 import { WorkspaceAvatar } from "../common/WorkspaceAvatar";
@@ -44,6 +45,7 @@ type Props = {
     saving?: boolean;
     destinationWorkspaceTitle?: string;
     destinationCollectionLabel?: string;
+    destinationCollectionId?: string;
     /** Destination workspace identity — the row wears its avatar so you can tell
      *  workspaces apart at a glance, not just by reading. */
     destinationWorkspaceColor?: string;
@@ -84,6 +86,7 @@ export function QuickNameModal({
     saving = false,
     destinationWorkspaceTitle,
     destinationCollectionLabel,
+    destinationCollectionId,
     destinationWorkspaceColor,
     destinationWorkspaceAvatarKey,
     onPressDestination,
@@ -262,9 +265,12 @@ export function QuickNameModal({
                                     {destinationWorkspaceTitle}
                                 </UserText>
                             ) : null}
-                            <Text style={qStyles.destinationCollection} numberOfLines={1}>
-                                {destinationCollectionLabel ?? t("modals.chooseCollection")}
-                            </Text>
+                            <View style={qStyles.destinationPlace}>
+                                <CollectionCoverById id={destinationCollectionId} size={20} />
+                                <Text style={qStyles.destinationCollection} numberOfLines={1}>
+                                    {destinationCollectionLabel ?? t("modals.chooseCollection")}
+                                </Text>
+                            </View>
                         </View>
                         <Ionicons name={dirIcon("chevron-forward")} size={18} color={colors.textMuted} />
                     </Press>
@@ -415,7 +421,13 @@ const qStyles = StyleSheet.create({
         fontSize: 11,
         color: colors.textMuted,
     },
+    destinationPlace: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+    },
     destinationCollection: {
+        flexShrink: 1,
         fontFamily: "PlusJakartaSans_500Medium",
         fontSize: 14,
         color: colors.textPrimary,

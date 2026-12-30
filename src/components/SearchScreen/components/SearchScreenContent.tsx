@@ -4,6 +4,7 @@ import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "../../common/Press";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { CollectionCoverById } from "../../common/CollectionCover";
 import { dirIcon } from "../../../design/directionalIcons";
 import { ScreenHeader } from "../../common/ScreenHeader";
 import { SearchField } from "../../common/SearchField";
@@ -135,11 +136,11 @@ function SearchResultCard({
     >
       <View style={searchScreenStyles.resultHeaderRow}>
         <View style={searchScreenStyles.resultTitleRow}>
-          <Ionicons
-            name={getResultIconName(result)}
-            size={16}
-            color={colors.textSecondary}
-          />
+          {result.kind === "collection" ? (
+            <CollectionCoverById id={result.collectionId} size={22} />
+          ) : (
+            <Ionicons name={getResultIconName(result)} size={16} color={colors.textSecondary} />
+          )}
           <UserText value={result.title} style={searchScreenStyles.resultTitle} numberOfLines={1}>
             <HighlightedText value={result.title} query={query} />
           </UserText>
@@ -168,7 +169,11 @@ function SearchResultCard({
 
       {showOpenIn ? (
         <View style={searchScreenStyles.openInRow}>
-          <Ionicons name="folder-open-outline" size={13} color={colors.primary} />
+          <CollectionCoverById
+            id={result.collectionId}
+            size={18}
+            fallback={<Ionicons name="folder-open-outline" size={13} color={colors.primary} />}
+          />
           <Text style={searchScreenStyles.openInText} numberOfLines={1}>
             {t("search.openIn", { name: result.containerName })}
           </Text>
