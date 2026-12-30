@@ -861,6 +861,7 @@ export const es = {
     noMail: "No hay app de correo. Escribe a {{email}}.",
   },
   settingsAbout: {
+    supportId: "ID de soporte",
     openData: "Datos abiertos",
     openDataLine: "Las herramientas de palabras y los libros vienen de estos proyectos abiertos.",
     openDataUse: {

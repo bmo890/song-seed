@@ -860,6 +860,7 @@ export const pt = {
     noMail: "Sem app de e-mail. Escreva para {{email}}.",
   },
   settingsAbout: {
+    supportId: "ID de suporte",
     openData: "Dados abertos",
     openDataLine: "As ferramentas de palavras e os livros vêm destes projetos abertos.",
     openDataUse: {

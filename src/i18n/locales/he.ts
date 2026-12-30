@@ -820,6 +820,7 @@ export const he = {
     noMail: "אין אפליקציית מייל. כתבו אל {{email}}.",
   },
   settingsAbout: {
+    supportId: "מזהה תמיכה",
     openData: "מידע פתוח",
     openDataLine: "כלי המילים והספרים מגיעים מהפרויקטים הפתוחים האלה.",
     openDataUse: {

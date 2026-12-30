@@ -776,6 +776,7 @@ export const en = {
     noMail: "No mail app. Write to {{email}}.",
   },
   settingsAbout: {
+    supportId: "Support ID",
     openData: "Open data",
     openDataLine: "Word tools and books come from these open projects.",
     openDataUse: {

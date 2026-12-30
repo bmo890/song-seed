@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Image, Linking, Platform, ScrollView, Text, View } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
+import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import { describeInstalledUpdate } from "../../../domain/installedUpdate";
@@ -15,6 +17,7 @@ import { haptic } from "../../../design/haptics";
 import { useTranslation } from "react-i18next";
 import { toast } from "../../common/toastStore";
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from "../../../config/legalLinks";
+import { getBillingAppUserId } from "../../../services/billing";
 import { openFeedbackSheet } from "../../common/feedbackSheetStore";
 
 /**
@@ -23,6 +26,28 @@ import { openFeedbackSheet } from "../../common/feedbackSheetStore";
  */
 export function SettingsAboutView({ onOpenOpenData }: { onOpenOpenData: () => void }) {
   const { t } = useTranslation();
+  // The one name a purchase has (there are no accounts): what a person sends us so Pro
+  // can be put right for them. It stays on the phone until they paste it somewhere.
+  const [supportId, setSupportId] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void getBillingAppUserId().then((id) => {
+      if (live) setSupportId(id);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const copySupportId = async () => {
+    if (!supportId) return;
+    try {
+      await Clipboard.setStringAsync(supportId);
+      haptic.success(); // vocabulary: success, the ID they asked for is copied
+      toast(t("common.copied"), "checkmark-circle-outline");
+    } catch {
+      haptic.error();
+    }
+  };
   const version = Constants.expoConfig?.version ?? "—";
   // Which over-the-air update this launch runs; nothing on the binary's own bundle.
   const installedUpdate = describeInstalledUpdate(
@@ -120,6 +145,15 @@ export function SettingsAboutView({ onOpenOpenData }: { onOpenOpenData: () => vo
               void shareDiagnosticLog();
             }}
           />
+          {supportId ? (
+            <AboutLinkRow
+              label={t("settingsAbout.supportId")}
+              // The end is enough to tell two apart; the tap copies all of it.
+              value={`\u2066…${supportId.slice(-6)}\u2069`}
+              icon="copy-outline"
+              onPress={() => void copySupportId()}
+            />
+          ) : null}
           <AboutLinkRow
             label={t("settingsAbout.replayIntro")}
             icon="sparkles-outline"

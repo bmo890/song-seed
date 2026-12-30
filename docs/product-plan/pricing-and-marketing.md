@@ -78,6 +78,10 @@ trust problem, and some are legal ones.
    backup; "1" is stored once, "0" never. On iPhone it survives reinstalls, Erase
    everything and TestFlight → App Store. An Android reinstall or a new phone of either
    kind starts a new record: those testers need the promotional entitlement.
+   To grant it: the person copies Settings → Help & about → Support ID (RevenueCat's
+   anonymous id, 2026-12-30), then RevenueCat → that customer → Entitlements → Grant. A
+   grant belongs to that install, not to the store account, so assume a reinstall or a new
+   phone needs a new one. Something bought comes back by itself with Restore purchases.
 
 ## 3. Free and Pro
 
