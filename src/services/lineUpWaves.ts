@@ -13,6 +13,44 @@ const MAX_DURATION_MS = 15 * 60_000;
 const isWav = (uri: string) => /\.wav$/i.test(uri.split("?")[0] ?? "");
 const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
+type LineUpAudio = { wave: LineUpWave; sound: LineUpSound };
+/** Sounds already read, newest last: the song isn't decoded again each time the page opens. */
+const KEEP_BYTES = 32 * 1024 * 1024;
+const kept = new Map<string, LineUpAudio>();
+const reading = new Map<string, Promise<LineUpAudio | null>>();
+
+/** A library file's sound, read once however many ask for it. Its file never changes. */
+export function readLineUpAudio(audioUri: string, durationMs: number): Promise<LineUpAudio | null> {
+  const have = kept.get(audioUri);
+  if (have) {
+    kept.delete(audioUri);
+    kept.set(audioUri, have);
+    return Promise.resolve(have);
+  }
+  const already = reading.get(audioUri);
+  if (already) return already;
+  const startedAt = Date.now();
+  const read = measureLineUpAudio(audioUri, durationMs, () => false)
+    .then((audio) => {
+      const tookMs = Date.now() - startedAt;
+      if (tookMs > 700) persistLog("lineup.wave", `slow: ${tookMs}ms for ${Math.round(durationMs / 1000)}s`);
+      if (audio) {
+        kept.set(audioUri, audio);
+        let bytes = 0;
+        for (const { sound } of kept.values()) bytes += sound.samples.byteLength;
+        for (const [uri, { sound }] of kept) {
+          if (bytes <= KEEP_BYTES) break;
+          kept.delete(uri);
+          bytes -= sound.samples.byteLength;
+        }
+      }
+      return audio;
+    })
+    .finally(() => reading.delete(audioUri));
+  reading.set(audioUri, read);
+  return read;
+}
+
 /**
  * Measures a clip's wave every 2 ms (domain/lineUpWave). A compressed clip is first written
  * out as raw audio by the same decoder Export for DAW uses, which starts exactly where the
@@ -24,7 +62,7 @@ export async function measureLineUpAudio(
   audioUri: string,
   durationMs: number,
   isCancelled: () => boolean
-): Promise<{ wave: LineUpWave; sound: LineUpSound } | null> {
+): Promise<LineUpAudio | null> {
   if (durationMs > MAX_DURATION_MS) return null;
   let decodedUri: string | null = null;
   try {

@@ -67,6 +67,7 @@ export type PersistLogEvent =
     | "lineup.wave"
   | "lineup.preview"
   | "mix.head"
+  | "mix.made"
     // Playback click: the full player's metronome over a recorded take
     | "click.started"
     | "click.failed"

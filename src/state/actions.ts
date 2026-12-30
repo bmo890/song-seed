@@ -370,7 +370,9 @@ async function renderClipOverdubMixForRerender(
     }
 
     const previousMixUri = match.clip.overdub?.renderedMixUri ?? null;
+    const startedAt = Date.now();
     const nextMix = await buildImportedClipOverdubMix(match.clip, clipId);
+    persistLog("mix.made", `${Date.now() - startedAt}ms for ${Math.round((match.clip.durationMs ?? 0) / 1000)}s`);
 
     return { nextMix, previousMixUri };
 }

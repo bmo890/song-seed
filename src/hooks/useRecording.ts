@@ -756,6 +756,10 @@ export function useRecording(
               : "native";
           take.facts.captureStartNative = { epochMs: nativeCaptureStart, source };
           const estimated = take.facts.captureStartEstimate.epochMs;
+          persistLog(
+            "record.timing",
+            `capture start: ${source}, estimate ${estimated !== null ? Math.round(estimated - nativeCaptureStart) : "?"}ms later`
+          );
           console.log(
             `[timing] captureStart native=${Math.round(nativeCaptureStart)} (${source})` +
               (estimated !== null

@@ -19,8 +19,9 @@ import type { LineUpMixPart, LineUpSound } from "../../../domain/lineUpMix";
 import type { LineUpMixPlan } from "../../../domain/overdub";
 import { useLineUpPlayer } from "../../../hooks/useLineUpPlayer";
 import type { NativeMixedRenderInput } from "../../../../modules/songnook-pitch-shift";
-import { measureLineUpAudio } from "../../../services/lineUpWaves";
+import { measureLineUpAudio, readLineUpAudio } from "../../../services/lineUpWaves";
 import { renderSoloMixFile } from "../../../services/soloMix";
+import { persistLog } from "../../../services/persistLog";
 import type { RecordingGrid } from "../../../types";
 import { signedNumberText } from "../../../i18n/direction";
 import { colors, radii, spacing, text as textTokens } from "../../../design/tokens";
@@ -134,7 +135,7 @@ function useLineUpAudio(audioUri: string | null, durationMs: number, stored: num
   useEffect(() => {
     if (!audioUri) return;
     let gone = false;
-    void measureLineUpAudio(audioUri, durationMs, () => gone).then((audio) => {
+    void readLineUpAudio(audioUri, durationMs).then((audio) => {
       if (!gone) setMeasured({ uri: audioUri, wave: audio?.wave ?? null, sound: audio?.sound ?? null });
     });
     return () => {
@@ -380,6 +381,11 @@ function LineUp({
         .then(() => (carryOn ? main.play() : undefined))
         .catch(() => {});
     }
+    // The one true answer to "how late was it": what the ear had to correct.
+    persistLog(
+      "record.timing",
+      `line up left at ${Math.round(placedRef.current)}ms, recorded at ${Math.round(stem.recordedOffsetMs ?? stem.offsetMs)}ms`
+    );
     onSettle();
     onClose();
   };
