@@ -6,6 +6,7 @@ import {
   dropAt,
   insideLoop,
   layByMonth,
+  layInOrder,
   layOutTable,
   lineUp,
   pileUp,
@@ -174,6 +175,18 @@ describe.each(libraries)("a %s library", (_name, workspaces) => {
     const layout = layOutTable(contents, piles, memory);
     expect(overlaps(layout)).toEqual([]);
     expect(layout.months.length).toBeGreaterThan(0);
+  });
+
+  it("lays loose ideas out by name, over nothing else", () => {
+    const contents = read([workspace("w", { Ideas: 2, Demos: 4 }, 30)]);
+    const memory = layInOrder(contents, {}, start(contents), "name");
+    const layout = layOutTable(contents, {}, memory);
+    expect(overlaps(layout)).toEqual([]);
+    expect(layout.months).toEqual([]);
+    const reading = [...contents.looseIds].sort(
+      (a, b) => memory.places[a]!.y - memory.places[b]!.y || memory.places[a]!.x - memory.places[b]!.x
+    );
+    expect(reading).toEqual([...contents.looseIds].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
   });
 });
 

@@ -16,6 +16,7 @@ import {
   LABEL_MAX,
   playableIds,
   scopeKey,
+  type TableOrder,
   type TablePoint,
   type TableScope,
   type TableTarget,
@@ -38,11 +39,11 @@ import { toast, toastStore } from "../common/toastStore";
 import { QuickNameModal } from "../modals/QuickNameModal";
 import { FileIntoSheet, PickSketchSheet } from "../SortByEarScreen/PlaceSheets";
 import { ScopeSheet } from "./ScopeSheet";
-import { TableCanvas, type TableCanvasHandle, type TableHeld } from "./TableCanvas";
+import { START_ZOOM, TableCanvas, type TableCanvasHandle, type TableHeld } from "./TableCanvas";
 import { useTable } from "./useTable";
 
 type Overlay =
-  | { kind: "scope" | "help" }
+  | { kind: "scope" | "help" | "arrange" }
   | { kind: "card"; id: string }
   | { kind: "area"; id: string }
   | { kind: "move" | "newCollection" | "nameSketch" | "pickSketch"; ideaIds: string[] }
@@ -302,13 +303,7 @@ export function TableScreen() {
       icon: "grid-outline",
       label: t("table.cleanUp"),
       disabled: contents.looseIds.length < 2,
-      onPress: () =>
-        void table.tidy(inReach()).then((done) => {
-          if (done)
-            toast(t("table.linedUp"), "grid-outline", {
-              action: { label: t("table.byMonth"), onPress: () => void table.byMonth() },
-            });
-        }),
+      onPress: () => setOverlay({ kind: "arrange" }),
     },
     {
       key: "fold",
@@ -414,6 +409,18 @@ export function TableScreen() {
         },
       ]
     : [];
+
+  /** Loose ideas laid out again, seen from their first one. */
+  const arrange = (by: TableOrder | "month") =>
+    void table.arrange(by).then((done) => {
+      if (done) canvas.current?.fly({ x: layout.heap.x - 18, y: layout.heap.y - 16, w: 380, h: 480 }, START_ZOOM);
+    });
+  const arrangeActions: SelectionAction[] = [
+    { key: "lineUp", icon: "grid-outline", label: t("table.lineUp"), onPress: () => void table.tidy(inReach()) },
+    { key: "month", icon: "calendar-outline", label: t("table.byMonth"), onPress: () => arrange("month") },
+    { key: "name", icon: "text-outline", label: t("table.byName"), onPress: () => arrange("name") },
+    { key: "length", icon: "time-outline", label: t("table.byLength"), onPress: () => arrange("length") },
+  ];
 
   const area = overlay?.kind === "area" ? contents.areas.find((entry) => entry.id === overlay.id) : undefined;
   const areaActions: SelectionAction[] = area
@@ -640,6 +647,13 @@ export function TableScreen() {
         title={card?.idea.title}
         subtitle={card?.idea.notes.trim().split("\n")[0] || undefined}
         actions={cardActions}
+        onClose={close}
+      />
+      <SelectionActionSheet
+        visible={overlay?.kind === "arrange"}
+        title={t("table.cleanUp")}
+        titleContext={t("table.toSort", { count: contents.looseIds.length })}
+        actions={arrangeActions}
         onClose={close}
       />
       <SelectionActionSheet

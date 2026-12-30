@@ -126,6 +126,9 @@ The hard rules below are non-negotiable.
   folding can never scatter anything. One finger looks around, a hold picks up. The place
   title is never cut short (a second line, then smaller type); undo and redo sit at the
   foot, by the thumb.
+  Zooming never re-renders the page (2026-12-30): every card is a plain shape, filled in a few
+  a frame while near (`tableFills`); the pinch reads the two fingers itself and ends with the
+  first one up. Clean up is a menu: line up, by month, by name, by length (loose ideas only).
 - Activity (2026-12-28): one grid, no calendar view. Empty days are points; four fixed
   shades by ideas a day, never relative to the busiest. An import never counts on the day
   it arrived; one that kept its original date counts there. Cards say "Recorded", not "Created".

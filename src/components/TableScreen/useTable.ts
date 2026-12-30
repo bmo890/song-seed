@@ -6,6 +6,7 @@ import {
   CARD_W,
   EMPTY_MEMORY,
   layByMonth,
+  layInOrder,
   layOutTable,
   lineUp,
   pileUp,
@@ -21,6 +22,7 @@ import {
   type TableDrop,
   type TableLayout,
   type TableMemory,
+  type TableOrder,
   type TablePile,
   type TablePoint,
   type TableScope,
@@ -347,8 +349,13 @@ export function useTable(firstScope: TableScope) {
     (ids: Set<string>) => change((laid, now) => ({ ...laid, memory: lineUp(now, laid.piles, laid.memory, ids) })),
     [change]
   );
-  const byMonth = useCallback(
-    () => change((laid, now) => ({ ...laid, memory: layByMonth(now, laid.piles, laid.memory) })),
+  const arrange = useCallback(
+    (by: TableOrder | "month") =>
+      change((laid, now) => ({
+        ...laid,
+        memory:
+          by === "month" ? layByMonth(now, laid.piles, laid.memory) : layInOrder(now, laid.piles, laid.memory, by),
+      })),
     [change]
   );
 
@@ -412,7 +419,7 @@ export function useTable(firstScope: TableScope) {
     fold,
     spread,
     tidy,
-    byMonth,
+    arrange,
     letGo,
   };
 }

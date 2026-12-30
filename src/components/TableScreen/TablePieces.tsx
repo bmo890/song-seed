@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useCallback, useSyncExternalStore } from "react";
 import { I18nManager, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,7 @@ import { fmtDuration, isIdeaTitleAutoNamed } from "../../utils";
 import { CollectionCover } from "../common/CollectionCover";
 import { IdeaPhotoThumb, useShownPhoto } from "../common/IdeaPhotoThumb";
 import { WorkspaceArt } from "../common/WorkspaceArt";
+import type { Fills } from "./tableFills";
 
 /** How much of a thing is worth drawing from this far away. */
 export type TableDetail = "near" | "mid" | "far";
@@ -60,7 +61,7 @@ type CardProps = {
   onActivate: (id: string) => void;
 };
 
-export const TableCard = memo(function TableCard({
+const TableCard = memo(function TableCard({
   id,
   idea,
   x,
@@ -151,6 +152,79 @@ export const TableCard = memo(function TableCard({
         {playing && clock ? <Progress clock={clock} /> : null}
       </View>
     </Animated.View>
+  );
+});
+
+/** A card not worth filling in: too far away to read, or not reached yet. One plain view,
+ *  so hundreds of them cost next to nothing. */
+const TableCardShape = memo(function TableCardShape({
+  id,
+  title,
+  x,
+  y,
+  areaCard,
+  picked,
+  lit,
+  dimmed,
+  onActivate,
+}: {
+  id: string;
+  title: string;
+  x: number;
+  y: number;
+  areaCard: boolean;
+  picked: boolean;
+  lit: boolean;
+  dimmed: boolean;
+  onActivate: (id: string) => void;
+}) {
+  return (
+    <View
+      style={[
+        s.place,
+        s.card,
+        { left: x, top: y },
+        areaCard ? null : s.cardFar,
+        picked ? s.cardPicked : null,
+        picked || lit ? s.cardLit : null,
+        dimmed ? s.dimmed : null,
+      ]}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ selected: picked }}
+      accessibilityActions={[{ name: "activate" }]}
+      onAccessibilityAction={() => onActivate(id)}
+    />
+  );
+});
+
+/** One idea's place on the paper: a plain shape, filled in while it is near or held. */
+export const TableSlot = memo(function TableSlot({
+  fills,
+  heldDetail,
+  ...card
+}: Omit<CardProps, "detail"> & {
+  fills: Fills;
+  /** How it is drawn while in the hand; null when it lies on the paper. */
+  heldDetail: TableDetail | null;
+}) {
+  const { id } = card;
+  const listen = useCallback((onChange: () => void) => fills.listen(id, onChange), [fills, id]);
+  const fill = useSyncExternalStore(listen, () => fills.get(id));
+  if (fill || heldDetail) return <TableCard {...card} detail={fill ?? heldDetail!} />;
+  return (
+    <TableCardShape
+      id={id}
+      title={card.idea.title}
+      x={card.x}
+      y={card.y}
+      areaCard={card.areaCard}
+      picked={card.picked}
+      lit={card.target || card.playing != null}
+      dimmed={card.dimmed}
+      onActivate={card.onActivate}
+    />
   );
 });
 

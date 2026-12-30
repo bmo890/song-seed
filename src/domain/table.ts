@@ -1,5 +1,5 @@
 import type { Collection, SongIdea, Workspace } from "../types";
-import { getPlayableClipForIdea } from "./clipPresentation";
+import { getClipPlaybackDurationMs, getPlayableClipForIdea } from "./clipPresentation";
 import { createHiddenDayMatcher, isIdeaInHiddenDays } from "./hiddenDayGroups";
 import { getIdeaCreatedAt } from "./ideaSort";
 import { writableWorkspaces } from "./workspaceVisibility";
@@ -746,6 +746,45 @@ export function layByMonth(contents: TableContents, piles: Record<string, TableP
     x += cols * stepX + 32;
   }
   return { ...memory, places, months };
+}
+
+export type TableOrder = "name" | "length";
+
+/** Every loose idea in one block, read like a page: by name, or longest first. Piles keep
+ *  together above it. */
+export function layInOrder(
+  contents: TableContents,
+  piles: Record<string, TablePile>,
+  memory: TableMemory,
+  order: TableOrder
+): TableMemory {
+  const here = pilesHere(contents, piles);
+  const piled = new Set([...here.values()].flat());
+  const loose = contents.looseIds.filter((id) => !piled.has(id)).map((id) => contents.ideas.get(id)!.idea);
+  const lengths = new Map(
+    loose.map((idea) => {
+      const clip = getPlayableClipForIdea(idea);
+      return [idea.id, clip ? getClipPlaybackDurationMs(clip) ?? 0 : 0];
+    })
+  );
+  const byName = (a: SongIdea, b: SongIdea) =>
+    a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: "base" }) || newestFirst(a, b);
+  loose.sort(order === "name" ? byName : (a, b) => lengths.get(b.id)! - lengths.get(a.id)! || byName(a, b));
+
+  const places = { ...memory.places };
+  let y = 0;
+  for (const [id, ideaIds] of here) {
+    places[id] = { x: 0, y };
+    y += pileSize(ideaIds.length).h + LAY_GAP;
+  }
+  const cols = Math.max(2, Math.min(6, Math.round(Math.sqrt(loose.length * 0.4))));
+  loose.forEach((idea, index) => {
+    places[idea.id] = {
+      x: (index % cols) * (CARD_W + CARD_GAP_X),
+      y: y + Math.floor(index / cols) * (CARD_H + CARD_GAP_Y),
+    };
+  });
+  return { ...memory, places, months: [] };
 }
 
 /** Which of these play, in reading order. */

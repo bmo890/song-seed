@@ -33,7 +33,8 @@ import {
 import { UserText } from "../../i18n";
 import { currentFormatLocale } from "../../i18n/formatLocale";
 import type { InlinePlayerClock } from "../../types";
-import { TableAreaBox, TableCard, TablePileBox, TableWriting, type TableDetail } from "./TablePieces";
+import { TableAreaBox, TableSlot, TablePileBox, TableWriting, type TableDetail } from "./TablePieces";
+import { createFills, type Fill } from "./tableFills";
 import { TableMinimap } from "./TableMinimap";
 import type { Table } from "./useTable";
 
@@ -44,6 +45,8 @@ const HOLD_MS = 300;
 /** A held card near an edge pulls the paper along. */
 const EDGE = 54;
 const EDGE_SPEED = 0.55;
+/** With something in the hand the page may go well past the paper, to put it down there. */
+const ROOM_TO_PUT = { x: 0.7, y: 0.7 };
 
 export type TableHeld = { ideaIds: string[]; pileId: string | null };
 
@@ -79,10 +82,26 @@ type Props = {
   onZoomedOut: (out: boolean) => void;
 };
 
-const detailAt = (z: number): TableDetail => {
+/** A finger resting on a limit must not flicker between two drawings: coming back takes a
+ *  little less than going did. */
+const detailAt = (z: number, was: TableDetail | null): TableDetail => {
   "worklet";
-  return z >= 0.5 ? "near" : z >= 0.24 ? "mid" : "far";
+  if (z >= (was === "near" ? 0.52 : 0.58)) return "near";
+  return z >= (was === "far" ? 0.24 : 0.21) ? "mid" : "far";
 };
+/** Cards filled in (or emptied) per frame, so no single frame has to do them all. */
+const CARDS_A_FRAME = { near: 12, mid: 24 };
+/** How far two fingers part or close before it is a pinch. */
+const PINCH_SLOP = 6;
+
+/** Where the page's edge may lie with no bare paper beside it; in the middle when all of it fits. */
+const restsBetween = (seen: number, from: number, full: number): [number, number] => {
+  "worklet";
+  const middle = from + (full - seen) / 2;
+  return seen >= full ? [middle, middle] : [from, from + full - seen];
+};
+
+const touching = (a: TableRect, b: TableRect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
 const dropKey = (drop: TableDrop | null) => (drop ? JSON.stringify(drop) : "");
 
@@ -127,15 +146,33 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
     return Math.max(0.05, Math.min(START_ZOOM, w.value / (paper.w + 60), (h.value - 40) / (paper.h + 60)));
   });
 
-  /** Some of the paper always shows. */
-  const keepOnPaper = (x: number, y: number, zoom: number) => {
+  /** How much of the page is bare past the paper's edge right now, across and down. */
+  const bareNow = () => {
     "worklet";
     const paper = bounds.value;
-    const wide = w.value / zoom;
-    const tall = h.value / zoom;
+    const past = (at: number, seen: number, from: number, full: number) => {
+      const [low, high] = restsBetween(seen, from, full);
+      return Math.max(0, low - at, at - high) / seen;
+    };
     return {
-      x: Math.min(paper.x + paper.w - wide * 0.3, Math.max(paper.x - wide * 0.7, x)),
-      y: Math.min(paper.y + paper.h - tall * 0.3, Math.max(paper.y - tall * 0.7, y)),
+      x: past(vx.value, w.value / z.value, paper.x, paper.w),
+      y: past(vy.value, h.value / z.value, paper.y, paper.h),
+    };
+  };
+
+  /** Some of the paper always shows, and it draws to the middle once it fits the page. A view that
+   *  is already further out (`bare`) is left there: nothing jumps back. */
+  const keepOnPaper = (x: number, y: number, zoom: number, bare: TablePoint) => {
+    "worklet";
+    const paper = bounds.value;
+    const keep = (at: number, seen: number, from: number, full: number, already: number) => {
+      const slack = seen * Math.max(already, 0.1 + 0.4 * Math.max(0, Math.min(1, full / seen - 1)));
+      const [low, high] = restsBetween(seen, from, full);
+      return Math.min(high + slack, Math.max(low - slack, at));
+    };
+    return {
+      x: keep(x, w.value / zoom, paper.x, paper.w, bare.x),
+      y: keep(y, h.value / zoom, paper.y, paper.h, bare.y),
     };
   };
 
@@ -175,6 +212,7 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
 
   // ── What is near enough to draw ────────────────────────────────────────────
   const [detail, setDetail] = useState<TableDetail>("near");
+  const detailShared = useSharedValue<TableDetail>("near");
   const [drawn, setDrawn] = useState<TableRect | null>(null);
   const drawnShared = useSharedValue<TableRect | null>(null);
   useAnimatedReaction(
@@ -188,17 +226,20 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
         seen.y >= has.y &&
         seen.x + seen.wide <= has.x + has.w &&
         seen.y + seen.tall <= has.y + has.h &&
-        has.w < seen.wide * 4;
+        has.w < seen.wide * 3;
       if (inside) return;
-      const next = { x: seen.x - seen.wide * 0.6, y: seen.y - seen.tall * 0.5, w: seen.wide * 2.2, h: seen.tall * 2 };
+      const next = { x: seen.x - seen.wide * 0.4, y: seen.y - seen.tall * 0.4, w: seen.wide * 1.8, h: seen.tall * 1.8 };
       drawnShared.value = next;
       runOnJS(setDrawn)(next);
     }
   );
   useAnimatedReaction(
-    () => detailAt(z.value),
-    (now, was) => {
-      if (now !== was) runOnJS(setDetail)(now);
+    () => z.value,
+    (zoom) => {
+      const next = detailAt(zoom, detailShared.value);
+      if (next === detailShared.value) return;
+      detailShared.value = next;
+      runOnJS(setDetail)(next);
     }
   );
   useAnimatedReaction(
@@ -207,6 +248,39 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
       if (now !== was) runOnJS(onZoomedOut)(now);
     }
   );
+
+  // Every card is always there as a plain shape. Only those near the page are filled in, a
+  // few a frame from the middle out, so moving the view never waits for them.
+  const [fills] = useState(createFills);
+  useEffect(() => {
+    if (!drawn || shownKey !== scopeKey) return;
+    const wanted = new Map<string, number>();
+    if (detail !== "far") {
+      const midX = drawn.x + drawn.w / 2;
+      const midY = drawn.y + drawn.h / 2;
+      layout.cards.forEach((card, id) => {
+        if (touching({ x: card.x, y: card.y, w: CARD_W, h: CARD_H }, drawn))
+          wanted.set(id, Math.hypot(card.x + CARD_W / 2 - midX, card.y + CARD_H / 2 - midY));
+      });
+    }
+    const fill = detail === "far" ? null : detail;
+    const todo = [...wanted]
+      .filter(([id]) => fills.get(id) !== fill)
+      .sort((a, b) => a[1] - b[1])
+      .map(([id]) => id);
+    const gone = fills.ids().filter((id) => !wanted.has(id));
+    if (todo.length + gone.length === 0) return;
+    const some = CARDS_A_FRAME[fill ?? "mid"];
+    const step = () => {
+      // What comes into view first; what left it is let go after.
+      const next: [string, Fill | null][] = todo.splice(0, some).map((id) => [id, fill]);
+      gone.splice(0, some - next.length).forEach((id) => next.push([id, null]));
+      fills.set(next);
+      if (todo.length + gone.length > 0) frame = requestAnimationFrame(step);
+    };
+    let frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [detail, drawn, fills, layout, scopeKey, shownKey]);
 
   // ── The hand ───────────────────────────────────────────────────────────────
   const [held, setHeld] = useState<TableHeld | null>(null);
@@ -312,7 +386,7 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
     const mx = Math.max(-1, Math.min(1, toward(fx.value, w.value)));
     const my = Math.max(-1, Math.min(1, toward(fy.value, h.value)));
     if (!mx && !my) return;
-    const next = keepOnPaper(vx.value + (mx * step) / z.value, vy.value + (my * step) / z.value, z.value);
+    const next = keepOnPaper(vx.value + (mx * step) / z.value, vy.value + (my * step) / z.value, z.value, ROOM_TO_PUT);
     vx.value = next.x;
     vy.value = next.y;
   }, false);
@@ -322,14 +396,21 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
     "worklet";
     const wx = vx.value + px / z.value;
     const wy = vy.value + py / z.value;
-    const next = keepOnPaper(wx - px / to, wy - py / to, to);
+    const next = keepOnPaper(wx - px / to, wy - py / to, to, ROOM_TO_PUT);
     vx.value = withTiming(next.x, { duration: durations.gentle });
     vy.value = withTiming(next.y, { duration: durations.gentle });
     z.value = withTiming(to, { duration: durations.gentle });
   };
 
   const lastPan = useSharedValue({ x: 0, y: 0 });
-  const pinch = useSharedValue({ z: 1, wx: 0, wy: 0 });
+  /** The two fingers of a pinch, by touch id. */
+  const fingers = useSharedValue<{ a: number; b: number } | null>(null);
+  /** Where the pinch took hold: the paper's point between the fingers, and how far apart they were. */
+  const pinch = useSharedValue<{ z: number; wx: number; wy: number; apart: number; bare: TablePoint } | null>(null);
+  /** Fingers' first distance, until they have moved enough to mean it. */
+  const apartAtFirst = useSharedValue(0);
+  /** Two fingers have been down since the page was last let go: nothing else counts until then. */
+  const twoFingers = useSharedValue(false);
   const loop = useSharedValue<number[]>([]);
 
   const circleDone = useCallback((points: number[]) => {
@@ -350,44 +431,100 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
         lastPan.value = { x: 0, y: 0 };
       })
       .onUpdate((event) => {
+        if (twoFingers.value) return;
         const next = keepOnPaper(
           vx.value - (event.translationX - lastPan.value.x) / z.value,
           vy.value - (event.translationY - lastPan.value.y) / z.value,
-          z.value
+          z.value,
+          bareNow()
         );
         lastPan.value = { x: event.translationX, y: event.translationY };
         vx.value = next.x;
         vy.value = next.y;
       })
       .onEnd((event, finished) => {
-        if (!finished) return;
-        const low = keepOnPaper(-1e9, -1e9, z.value);
-        const high = keepOnPaper(1e9, 1e9, z.value);
+        if (!finished || twoFingers.value) return;
+        const bare = bareNow();
+        const low = keepOnPaper(-1e9, -1e9, z.value, bare);
+        const high = keepOnPaper(1e9, 1e9, z.value, bare);
         vx.value = withDecay({ velocity: -event.velocityX / z.value, clamp: [low.x, high.x] });
         vy.value = withDecay({ velocity: -event.velocityY / z.value, clamp: [low.y, high.y] });
       });
 
-    const zoom = Gesture.Pinch()
-      .onStart((event) => {
+    // The pinch follows the two fingers themselves. The system's own pinch goes on after one
+    // finger lifts, from wherever the other one is, and threw the page about on release.
+    const zoom = Gesture.Manual()
+      .onTouchesDown((event) => {
+        if (event.numberOfTouches < 2) {
+          twoFingers.value = false;
+          return;
+        }
+        twoFingers.value = true;
+        if (fingers.value) return;
+        const [a, b] = event.allTouches;
+        if (!a || !b) return;
+        // Holding a card, the other finger is on the Zoom out key.
+        const other = a.id === holdTouch.value ? b : a;
+        if (holding.value && other.x > w.value - 120 && other.y > h.value - 190) return;
         cancelAnimation(vx);
         cancelAnimation(vy);
         cancelAnimation(z);
-        pinch.value = { z: z.value, wx: vx.value + event.focalX / z.value, wy: vy.value + event.focalY / z.value };
+        fingers.value = { a: a.id, b: b.id };
+        apartAtFirst.value = Math.hypot(a.x - b.x, a.y - b.y);
+        pinch.value = null;
       })
-      .onUpdate((event) => {
-        if (event.numberOfPointers < 2) return;
-        const to = Math.min(MAX_ZOOM, Math.max(fitZoom.value * 0.8, pinch.value.z * event.scale));
-        const next = keepOnPaper(pinch.value.wx - event.focalX / to, pinch.value.wy - event.focalY / to, to);
+      .onTouchesMove((event, manager) => {
+        const two = fingers.value;
+        if (!two) return;
+        const a = event.allTouches.find((touch) => touch.id === two.a);
+        const b = event.allTouches.find((touch) => touch.id === two.b);
+        if (!a || !b) return;
+        const x = (a.x + b.x) / 2;
+        const y = (a.y + b.y) / 2;
+        const apart = Math.max(24, Math.hypot(a.x - b.x, a.y - b.y));
+        const from = pinch.value;
+        if (!from) {
+          if (Math.abs(apart - apartAtFirst.value) < PINCH_SLOP) return;
+          pinch.value = { z: z.value, wx: vx.value + x / z.value, wy: vy.value + y / z.value, apart, bare: bareNow() };
+          manager.activate();
+          return;
+        }
+        const least = Math.min(from.z, fitZoom.value * 0.8);
+        const to = Math.min(MAX_ZOOM, Math.max(least, (from.z * apart) / from.apart));
+        const next = keepOnPaper(from.wx - x / to, from.wy - y / to, to, holding.value ? ROOM_TO_PUT : from.bare);
         z.value = to;
         vx.value = next.x;
         vy.value = next.y;
+      })
+      .onTouchesUp((event, manager) => {
+        const two = fingers.value;
+        // The first finger up ends it, there and then.
+        if (two && event.changedTouches.some((touch) => touch.id === two.a || touch.id === two.b)) {
+          fingers.value = null;
+          pinch.value = null;
+        }
+        if (event.numberOfTouches === 0) manager.end();
+      })
+      .onTouchesCancelled((_event, manager) => {
+        fingers.value = null;
+        pinch.value = null;
+        manager.end();
+      })
+      .onFinalize(() => {
+        fingers.value = null;
+        pinch.value = null;
       });
 
     const hold = Gesture.Pan()
       .activateAfterLongPress(HOLD_MS)
       .enabled(!circling)
-      .onTouchesDown((event) => {
+      .onTouchesDown((event, manager) => {
         if (!holding.value) {
+          // Two fingers before anything is held: a pinch, never a hold.
+          if (event.numberOfTouches > 1) {
+            manager.fail();
+            return;
+          }
           // The first finger down is the one that holds.
           const first = event.allTouches[0];
           if (first && holdTouch.value === -1) {
@@ -408,11 +545,12 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
         if (!holding.value) return;
         for (const touch of event.allTouches) {
           if (touch.id !== holdTouch.value) continue;
-          if (onPaper.value) {
+          if (onPaper.value && !twoFingers.value) {
             const next = keepOnPaper(
               vx.value - (touch.x - fx.value) / z.value,
               vy.value - (touch.y - fy.value) / z.value,
-              z.value
+              z.value,
+              bareNow()
             );
             vx.value = next.x;
             vy.value = next.y;
@@ -454,8 +592,11 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
 
     const tap = Gesture.Tap()
       .maxDuration(HOLD_MS - 20)
+      .maxDistance(12)
       .enabled(!circling)
       .onEnd((event) => {
+        // A quick pinch is also a short touch.
+        if (twoFingers.value) return;
         runOnJS(tapAt)(vx.value + event.x / z.value, vy.value + event.y / z.value);
       });
 
@@ -524,8 +665,11 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
 
   // ── Drawing ────────────────────────────────────────────────────────────────
   const heldIds = useMemo(() => new Set(held?.ideaIds ?? []), [held]);
-  const near = (rect: TableRect) =>
-    !drawn || (rect.x < drawn.x + drawn.w && rect.x + rect.w > drawn.x && rect.y < drawn.y + drawn.h && rect.y + rect.h > drawn.y);
+  const activate = useCallback((id: string) => {
+    const card = now.current.layout.cards.get(id);
+    if (card) now.current.onTap({ kind: "card", id }, "body", { x: card.x, y: card.y });
+  }, []);
+  const near = (rect: TableRect) => !drawn || touching(rect, drawn);
   const targetArea = drop?.kind === "file" ? drop.areaId : null;
   const targetPile = drop?.kind === "join" ? drop.pileId : null;
   const targetCard = drop?.kind === "pile" ? drop.withId : null;
@@ -535,17 +679,17 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
     for (const [id, at] of layout.cards) {
       if (away.has(id)) continue;
       const isHeld = heldIds.has(id);
-      if (!isHeld && !near({ x: at.x, y: at.y, w: CARD_W, h: CARD_H })) continue;
       const entry = contents.ideas.get(id)!;
       cards.push(
-        <TableCard
+        <TableSlot
           key={id}
+          fills={fills}
           id={id}
           idea={entry.idea}
           x={at.x}
           y={at.y}
           hand={isHeld ? hand : null}
-          detail={detail}
+          heldDetail={isHeld ? detail : null}
           picked={picked.has(id)}
           target={targetCard === id}
           areaCard={!!at.areaId}
@@ -553,7 +697,7 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
           playing={playingId === id ? (isPlaying ? "on" : "paused") : null}
           clock={playingId === id ? clock : null}
           workspaceColor={colorOf(entry.workspaceId)}
-          onActivate={(cardId) => now.current.onTap({ kind: "card", id: cardId }, "body", { x: at.x, y: at.y })}
+          onActivate={activate}
         />
       );
     }
