@@ -488,9 +488,10 @@ export function useCollectionScreenModel() {
   // no record, new sketch, import or paste here (the store refuses them too).
   const readOnlyReason = useReadOnlyWorkspaceReason(activeWorkspace?.id);
   const isReadOnly = readOnlyReason !== null;
-  const upLink =
+  const upLink: { label: string; collectionId?: string; onPress: () => void } | null =
     parentCollection
       ? {
+          collectionId: parentCollection.id,
           label: parentCollection.title,
           onPress: () => {
             openParentCollection(navigation, {

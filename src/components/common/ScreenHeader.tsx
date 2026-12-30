@@ -6,6 +6,7 @@ import { styles } from "../../styles";
 import { colors, text as textTokens } from "../../design/tokens";
 import { useTranslation } from "react-i18next";
 import { dirIcon } from "../../design/directionalIcons";
+import { OriginCover } from "./CollectionCover";
 import { useOriginLabel } from "../../hooks/useOriginLabel";
 
 type Props = {
@@ -98,6 +99,7 @@ export function ScreenHeader({
                             {/* Same grammar as the sketch and visited-collection nav rows:
                                 chevron + the origin's name, no pill. */}
                             <Ionicons name={dirIcon("chevron-back")} size={22} color={colors.textStrong} />
+                            {originLabel && !backLabel ? <OriginCover /> : null}
                             {originLabel ? (
                                 <Text style={headerStyles.backLabel} numberOfLines={1}>
                                     {originLabel}

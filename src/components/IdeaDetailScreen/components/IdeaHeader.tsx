@@ -10,6 +10,7 @@ import { dirIcon } from "../../../design/directionalIcons";
 import { styles } from "../styles";
 import { TitleInput } from "../../common/TitleInput";
 import { IconButton } from "../../common/IconButton";
+import { OriginCover } from "../../common/CollectionCover";
 import { SideMenuButton } from "../../common/SideMenuButton";
 import { useSongScreen } from "../provider/SongScreenProvider";
 import { COMPACT_TITLE_FADE_IN_END, COMPACT_TITLE_FADE_IN_START } from "../headerCollapse";
@@ -84,6 +85,7 @@ export function IdeaHeader() {
               on screen, the compact title once it has scrolled away. */}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Animated.View style={[styles.songDetailNavEyebrowWrap, eyebrowAnimStyle]} pointerEvents="none">
+              <OriginCover />
               <Text style={styles.songDetailNavEyebrow} numberOfLines={1}>
                 {eyebrowText}
               </Text>

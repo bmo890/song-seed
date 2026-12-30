@@ -3,13 +3,16 @@ import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Press } from "../../common/Press";
 import { IdeaPhotoThumb, useShownPhoto } from "../../common/IdeaPhotoThumb";
-import { openIdeaPhoto } from "../../../services/ideaPhotoActions";
+import { WorkspaceArt } from "../../common/WorkspaceArt";
+import { shownPhotoOf } from "../../../domain/ideaPhoto";
+import { findWorkspaceOfIdea } from "../../../state/librarySelectors";
+import { openIdeaPhotoNow } from "../../../services/ideaPhotoActions";
 import { useStore } from "../../../state/useStore";
 import { styles } from "../styles";
 import { useSongScreen } from "../provider/SongScreenProvider";
 import { ReadOnlyLine } from "../../common/ReadOnlyLine";
 import { STAGE_INK, StageMark } from "../../common/StageMark";
-import { colors, spacing, text as textTokens } from "../../../design/tokens";
+import { colors, radii, spacing, text as textTokens } from "../../../design/tokens";
 import { useTranslation } from "react-i18next";
 import { UserText } from "../../../i18n";
 import { formatLastEdited } from "../../../utils";
@@ -48,11 +51,17 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
   const { screen } = useSongScreen();
   const selectedIdea = screen.selectedIdea;
   const contents = sketchContents(selectedIdea);
-  const photo = useShownPhoto(selectedIdea?.photo?.thumbUri);
+  const photo = useShownPhoto(shownPhotoOf(selectedIdea)?.thumbUri);
+  const ideaId = selectedIdea?.id;
+  const workspaceColor = useStore((s) => (ideaId ? findWorkspaceOfIdea(s.workspaces, ideaId)?.color : undefined));
   const firstSketchLineSeen = useStore((s) => s.seenHints.includes(FIRST_SKETCH_HINT));
   if (!selectedIdea) return null;
 
   const isProject = selectedIdea.kind === "project";
+  // Every sketch wears a picture here, as on its card: its photo, else the workspace's quiet
+  // artwork with the way to add one (founder, 2026-12-30). A draft or a parcel can't take one.
+  const canAddPhoto = !selectedIdea.isDraft && !screen.isReadOnly;
+  const canOpenPhoto = !!selectedIdea.photo || canAddPhoto;
   // Takes = lineages (a take and its re-recordings count once), matching the
   // TAKES label on the list below — not raw clip versions.
   const takeCount = isProject ? buildClipLineages(selectedIdea.clips).length : 0;
@@ -74,8 +83,8 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
     // the scroll view beneath, while the tabs and the primary line capture taps.
     <View pointerEvents="box-none">
       {showTitle ? (
-        <View style={photo.shown ? photoStyles.row : null} pointerEvents="box-none">
-        <View style={[styles.songDetailTitleBlock, photo.shown ? photoStyles.words : null]} pointerEvents="none">
+        <View style={isProject ? photoStyles.row : null} pointerEvents="box-none">
+        <View style={[styles.songDetailTitleBlock, isProject ? photoStyles.words : null]} pointerEvents="none">
           {/* The type now rides in the nav row's back label ("‹ IDEAS · SKETCH"), so
               the title stands alone here (2026-09-07). */}
           <UserText style={styles.songDetailPageTitleLarge}>{selectedIdea.title}</UserText>
@@ -107,14 +116,26 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
           {/* A parcel (until Keep) or an archive: says why nothing here edits. */}
           <ReadOnlyLine reason={screen.readOnlyReason} />
         </View>
-        {photo.shown ? (
+        {isProject ? (
           <Press
-            onPress={() => openIdeaPhoto(selectedIdea.id)}
+            onPress={() => openIdeaPhotoNow(selectedIdea.id)}
+            disabled={!canOpenPhoto}
             accessibilityRole="imagebutton"
-            accessibilityLabel={t("ideaPhoto.photo")}
+            accessibilityLabel={t(selectedIdea.photo || !canAddPhoto ? "ideaPhoto.photo" : "ideaPhoto.add")}
             testID="sketch-photo"
           >
-            <IdeaPhotoThumb uri={photo.shown} size={SKETCH_PHOTO_SIZE} onMissing={photo.onMissing} />
+            {photo.shown ? (
+              <IdeaPhotoThumb uri={photo.shown} size={SKETCH_PHOTO_SIZE} onMissing={photo.onMissing} />
+            ) : (
+              <View style={photoStyles.art}>
+                <WorkspaceArt quiet color={workspaceColor} size={SKETCH_PHOTO_SIZE} />
+                {canOpenPhoto ? (
+                  <View style={photoStyles.disc}>
+                    <Ionicons name="image-outline" size={16} color={colors.textStrong} />
+                  </View>
+                ) : null}
+              </View>
+            )}
           </Press>
         ) : null}
         </View>
@@ -177,6 +198,24 @@ const photoStyles = StyleSheet.create({
   words: {
     flex: 1,
     minWidth: 0,
+  },
+  art: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.lg,
+    overflow: "hidden",
+  },
+  // The see-through disc a card's play key sits on.
+  disc: {
+    position: "absolute",
+    width: 30,
+    height: 30,
+    borderRadius: radii.round,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.photoDisc,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.photoDiscRing,
   },
 });
 

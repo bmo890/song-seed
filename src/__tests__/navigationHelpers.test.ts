@@ -9,7 +9,7 @@ import {
   openAllIdeas,
   visitCollection,
 } from "../navigation";
-import { decodeOriginRoute, encodeOriginRoute, resolveOriginLabel } from "../domain/originLabel";
+import { decodeOriginRoute, encodeOriginRoute, originCollectionId, resolveOriginLabel } from "../domain/originLabel";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock")
@@ -178,6 +178,14 @@ describe("origin labels: the back button names where back lands", () => {
     expect(
       resolveOriginLabel({ name: "Home", deepestName: "CollectionDetail", params: { collectionId: "c1" } }, context)
     ).toBe("Ideas");
+  });
+
+  it("gives the cover's collection only when back lands on a collection", () => {
+    const params = { collectionId: "c1" };
+    expect(originCollectionId({ name: "Home", deepestName: "CollectionDetail", params })).toBe("c1");
+    expect(originCollectionId({ name: "CollectionVisit", deepestName: "CollectionVisit", params })).toBe("c1");
+    expect(originCollectionId({ name: "Home", deepestName: "ActivityHome", params })).toBeNull();
+    expect(originCollectionId(null)).toBeNull();
   });
 
   it("names the drawer page when the sketch was opened from Activity, Search or the Shelf", () => {

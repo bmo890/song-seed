@@ -54,6 +54,13 @@ export function decodeOriginRoute(key: string | null): OriginRoute | null {
   };
 }
 
+/** The collection back lands on, or null for any other place: its cover goes beside its name. */
+export function originCollectionId(origin: OriginRoute | null): string | null {
+  if (origin?.deepestName !== "CollectionDetail" && origin?.deepestName !== "CollectionVisit") return null;
+  const id = origin.params?.collectionId;
+  return typeof id === "string" ? id : null;
+}
+
 export function resolveOriginLabel(
   origin: OriginRoute | null,
   context: { workspaces: WorkspaceLike[]; activeWorkspaceId: string | null; t: Translate }

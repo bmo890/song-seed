@@ -29,7 +29,7 @@ import { getCollectionLastWorkedAt } from "../../../domain/libraryNavigation";
 import { UserText } from "../../../i18n";
 import { useTranslation } from "react-i18next";
 import { Press } from "../../common/Press";
-import { CollectionCover } from "../../common/CollectionCover";
+import { CollectionCover, CollectionCoverById, NAV_COVER_SIZE, OriginCover } from "../../common/CollectionCover";
 import { openCollectionCover } from "../../../services/ideaPhotoActions";
 
 /**
@@ -135,6 +135,7 @@ export function CollectionHeaderSection() {
           <Ionicons name={dirIcon("chevron-back")} size={22} color={colors.textStrong} />
           <View style={collStyles.navSlot}>
             <ReAnimated.View style={[collStyles.navEyebrowRow, collStyles.navVisitSlot, eyebrowStyle]} pointerEvents="none">
+              <OriginCover />
               <Text style={collStyles.navEyebrow} numberOfLines={1}>{originLabel}</Text>
             </ReAnimated.View>
             {compactTitle}
@@ -192,7 +193,9 @@ export function CollectionHeaderSection() {
             hitSlop={8}
             style={({ pressed }) => [collStyles.navEyebrowPress, pressed ? styles.pressDown : null]}
           >
-            {workspace ? (
+            {upLink?.collectionId ? (
+              <CollectionCoverById id={upLink.collectionId} size={NAV_COVER_SIZE} />
+            ) : workspace ? (
               <WorkspaceAvatar
                 color={workspace.color}
                 name={workspace.title}
@@ -394,6 +397,7 @@ const collStyles = StyleSheet.create({
   navEyebrowRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 6,
     minWidth: 0,
   },
   navEyebrowPress: {

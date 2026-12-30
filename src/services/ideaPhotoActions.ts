@@ -75,8 +75,9 @@ export async function choosePhoto(target: PhotoTarget): Promise<boolean> {
 }
 
 /** The one door every menu row opens: a collection's cover sheet, a sketch's photo, or
- *  the gallery when a sketch has none. */
-export function openPhoto(target: PhotoTarget): void {
+ *  the gallery when a sketch has none. `after` lets a menu leave first; a picture tapped on
+ *  the page has nothing to wait for. */
+export function openPhoto(target: PhotoTarget, after: number = MENU_GONE_MS): void {
   if (!exists(target)) return;
   if (target.kind === "collection" || photoOf(target)) {
     useIdeaPhotoStore.getState().open(target);
@@ -88,7 +89,7 @@ export function openPhoto(target: PhotoTarget): void {
     void choosePhoto(target).then((added) => {
       if (added) toast(i18n.t("ideaPhoto.added"), "image-outline");
     });
-  }, MENU_GONE_MS);
+  }, after);
 }
 
 /** Change, from the photo's own sheet. False when the Pro page opens instead: the sheet
@@ -129,6 +130,8 @@ export function chooseCover(collectionId: string, cover: CollectionCoverName): v
 
 export const choosePhotoForIdea = (ideaId: string) => choosePhoto({ kind: "idea", id: ideaId });
 export const openIdeaPhoto = (ideaId: string) => openPhoto({ kind: "idea", id: ideaId });
+/** From the picture on the sketch's own page. */
+export const openIdeaPhotoNow = (ideaId: string) => openPhoto({ kind: "idea", id: ideaId }, 0);
 export const removePhotoFromIdea = (ideaId: string) => removePhoto({ kind: "idea", id: ideaId });
 
 // ── A collection's cover (founder, 2026-12-29: a collection can be an album) ──

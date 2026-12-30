@@ -32,6 +32,7 @@ export const songDetailStyles = {
   songDetailNavEyebrowWrap: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 6,
     minWidth: 0,
   },
   songDetailNavEyebrow: {

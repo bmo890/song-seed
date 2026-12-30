@@ -140,6 +140,7 @@ The hard rules below are non-negotiable.
   sits in the play column under a see-through disc and never changes the card's height.
 - Sketch default (founder, 2026-12-29): a sketch without a photo wears the workspace's quiet
   artwork (pale ground, small mark) in the photo's place. Picture = sketch, bare play key = clip.
+  Its own page always shows the picture beside the title; a tap adds or changes it (2026-12-30).
 - Collection cover (founder, 2026-12-29, free): every collection has one, always. A new one
   gets a built-in cover not yet in use (`domain/collectionCovers.ts`), existing ones too; a
   person's own photo sits over it and is never replaced. It shows beside the title and in
