@@ -130,7 +130,7 @@ const GUIDE_CALL_BOUND_MS = 1500;
 /** One diagnostic-log line per take played against the guide: which delay the head
  *  trim used (music, after the 2026-10-18 fix) beside the click's, so a phone log
  *  shows whether a Bluetooth layer was lined up on the right pipeline. */
-function logGuidedTiming(path: string, profile: RouteLatencyProfile | null) {
+function logGuidedTiming(path: string, profile: (RouteLatencyProfile & { routeType?: string }) | null, headMs?: number) {
   if (!profile) {
     persistLog("record.timing", `guided ${path}: no latency profile, trim keeps pre-roll`);
     return;
@@ -140,7 +140,9 @@ function logGuidedTiming(path: string, profile: RouteLatencyProfile | null) {
     `guided ${path}: music ${Math.round(profile.guidePlayerOutputMs)} click ${Math.round(profile.outputMs)} ` +
       `input ${Math.round(profile.inputMs)} drift ${Math.round(profile.btDriftMs)} ` +
       `advance ${Math.round(profile.guideStartAdvanceMs)} ` +
-      `→ trim +${Math.round(profile.guideRecordingCorrectionMs)}ms (music)`
+      `→ trim +${Math.round(profile.guideRecordingCorrectionMs)}ms (music)` +
+      ` · route ${profile.routeType ?? "?"} out ${profile.sources.output} in ${profile.sources.input}` +
+      (headMs != null ? ` · head ${Math.round(headMs)}ms` : "")
   );
 }
 
@@ -571,6 +573,11 @@ export function useRecordingScreenModel() {
         const punchInFileMs =
           requestedTrimMs > 0 ? requestedTrimMs + HEAD_TRIM_SAFETY_EARLY_MS - (payload.headTrimmedMs ?? 0) : 0;
         const punchOffsetMs = punchMs - punchInFileMs;
+        persistLog(
+          "record.timing",
+          `layer saved: start ${Math.round(punchMs)}ms, cut ${Math.round(payload.headTrimmedMs ?? 0)} of ` +
+            `${Math.round(requestedTrimMs)}ms, placed at ${Math.round(punchOffsetMs)}ms`
+        );
         const guideUriAtSave = useStore.getState().recordingGuideMixUri;
         const stemId = await appActions.attachRecordedOverdubStem(
           pendingOverdubSave.ideaId,
@@ -1179,6 +1186,22 @@ export function useRecordingScreenModel() {
     return null;
   }
 
+  /** The start is read off the player's first moving position, the least settled one it
+   *  gives. Read it again once playback is steady and log the difference: a layer placed
+   *  on a wrong first reading is off by exactly that much. Logged only; moves nothing. */
+  function checkGuideAnchorLater(anchorEpochMs: number, basePositionMs: number) {
+    const token = guideScheduleRef.current.token;
+    setTimeout(() => {
+      try {
+        if (guideScheduleRef.current.token !== token || !guideMixPlayer.playing || guideMixPlayer.isBuffering) return;
+        const laterEpochMs = Date.now() - ((guideMixPlayer.currentTime ?? 0) * 1000 - basePositionMs);
+        persistLog("record.timing", `guide start read again after 2 s: ${Math.round(laterEpochMs - anchorEpochMs)}ms later`);
+      } catch {
+        // The player was released with the screen; nothing to compare.
+      }
+    }, 2000);
+  }
+
   /**
    * Phase-lock the guide to the live metronome grid without any mid-flight seek (device
    * logs showed a corrective seek stalls playback 50–200 ms — worse than the error it
@@ -1272,6 +1295,12 @@ export function useRecordingScreenModel() {
         // the real one, so fold it into the session cache — the next take this session
         // schedules with the corrected number instead of repeating the same miss.
         const correctedLatencyMs = Math.max(0, Math.min(600, startLatencyMs + phaseErrorMs));
+        persistLog(
+          "record.timing",
+          `guide start: ${Math.round(phaseErrorMs)}ms off the grid, ` +
+            `rehearsed ${resumeSamplesMs.map((v) => Math.round(v)).join("/") || "none"}, used ${Math.round(startLatencyMs)}ms`
+        );
+        checkGuideAnchorLater(seekAnchorEpochMs, seekPositionMs);
         sessionGuideResumeLatencyMs = correctedLatencyMs;
         console.log(
           `[timing] guide phase vs metronome grid: ${Math.round(phaseErrorMs)}ms ` +
@@ -1332,6 +1361,7 @@ export function useRecordingScreenModel() {
       // to report motion; the run-up gives the time to wait for it.
       const seekAnchorEpochMs = await measureGuideAnchorEpochMs(Math.max(1500, anchorLeadMs), seekPositionMs);
       if (seekAnchorEpochMs != null) {
+        checkGuideAnchorLater(seekAnchorEpochMs, seekPositionMs);
         return seekAnchorEpochMs + anchorLeadMs;
       }
       if (guideMixPlayer.playing) {
@@ -2452,7 +2482,7 @@ export function useRecordingScreenModel() {
               captureStartEpochMs +
               latencyProfile.guideRecordingCorrectionMs -
               HEAD_TRIM_SAFETY_EARLY_MS;
-            logGuidedTiming("count-in", latencyProfile);
+            logGuidedTiming("count-in", latencyProfile, headMs);
           }
         } else if (captureStartEpochMs != null && downbeatEpochMs != null) {
           headMs =
@@ -2816,7 +2846,7 @@ export function useRecordingScreenModel() {
               captureStartEpochMs +
               (profile?.guideRecordingCorrectionMs ?? 0) -
               HEAD_TRIM_SAFETY_EARLY_MS;
-            logGuidedTiming("guide-only", profile);
+            logGuidedTiming("guide-only", profile, headMs);
           }
           console.log(
             `[timing] no-count-in overdub head trim: ${Math.round(headMs)}ms ` +

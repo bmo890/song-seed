@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Line up a layer</title>
-<meta name="claude:search" content="A working touch prototype of a page for lining up a recorded layer with its song. The song's wave sits above a shared line and the layer's below it. Pinch to zoom, slide the layer, mark a spot in each to bring them together, and hear both loop. Shown in a phone frame on a computer and full screen on a phone.">
+<meta name="claude:search" content="A working touch prototype of a page for lining up a recorded layer with its song. The song's wave sits above a shared line and the layer's below it. A playhead stays in the middle while the waves run beneath it. Pinch to zoom, slide the layer, mark a spot in each to bring them together, and hear both, repeating a part if wanted. Shown in a phone frame on a computer and full screen on a phone.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
 <style>
@@ -25,6 +25,7 @@ canvas{display:block;width:100%;touch-action:none}
 #map{height:56px;margin-top:6px;cursor:grab}
 .row{display:flex;align-items:center;justify-content:space-between;padding:0 20px}
 #where{height:30px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+#where{display:grid;grid-template-columns:1fr auto 1fr}#where b{font-weight:600;font-size:15px;color:var(--ink)}#fit{justify-self:end}#where #rep[aria-pressed=true]{color:var(--deep)}#where #rep[aria-pressed=true]::before{content:'● ';font-size:9px;vertical-align:2px}
 #where button{font-weight:600;color:var(--strong);height:30px}
 #stage{flex:1;min-height:200px;position:relative}#cv{position:absolute;inset:0;height:100%}
 .lab{position:absolute;left:20px;font-size:13px;font-weight:600;pointer-events:none;background:rgba(253,251,247,.85);padding:0 5px;border-radius:4px;margin-left:-5px}
@@ -45,14 +46,14 @@ canvas{display:block;width:100%;touch-action:none}
 @media(max-height:640px){#stage{min-height:140px}.ends{display:none}}
 </style></head><body><div id="app">
 <div id="side"><h1>Line up a layer</h1><p>Turn your sound on. The song and the layer are made up, and the layer is well out of time on purpose.</p>
-<ol><li><b>Slide the lower half</b> to move the layer. The song stays put.</li><li><b>Slide the upper half</b> to look along the song. The layer goes with it.</li><li><b>Pinch</b>, or scroll with a mouse, to zoom from the whole song down to a third of a second.</li><li><b>Play</b> repeats what is on screen, and you hear the layer move as you slide it.</li><li><b>Match</b>: tap any spot in the song and any spot in the layer. Drag either marker to adjust it, then press Bring together.</li></ol>
+<ol><li><b>Slide the lower half</b> to move the layer. The song stays put.</li><li><b>Slide or flick the upper half</b> to run both past the playhead, which stays in the middle. Drag the small map to jump anywhere.</li><li><b>Pinch</b>, or scroll with a mouse, to zoom in and out around the playhead, from the whole song down to a third of a second.</li><li><b>Play</b> starts at the playhead, and you hear the layer move as you slide it. <b>Repeat</b> goes round the part on screen.</li><li><b>Match</b>: tap any spot in the song and any spot in the layer. Drag either marker to adjust it, then press Bring together.</li></ol>
 <button class="cbtn" data-c="phone" hidden>Comment on 1A</button></div>
 <div id="phone">
 <header><div class="l"><button id="back" aria-label="Start this sample again"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div><h2>Line up</h2><div class="r">
 <button data-c="phone" aria-label="Comment on this screen" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button>
 <button id="undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 015 5v2"/></svg></button></div></header>
 <canvas id="map" aria-label="The whole song. Drag to go somewhere else."></canvas>
-<div class="row" id="where"><span id="time"></span><button id="fit">Whole song</button></div>
+<div class="row" id="where"><b id="time"></b><button id="rep" aria-pressed="false">Repeat</button><button id="fit">Whole song</button></div>
 <div id="stage"><canvas id="cv" aria-label="The song above the line, the layer below it"></canvas><span class="lab" id="ls">Song</span><span class="lab" id="ll">Layer 1 &nbsp;↔</span><div id="msg" hidden><span></span></div></div>
 <div class="row" id="moved"><b id="off"></b><button id="reset">As recorded</button></div>
 <div id="pair" hidden><button id="cancel">Cancel</button><button id="join" disabled>Bring together</button></div>
@@ -75,20 +76,20 @@ function levels(a){const step=SR*.002,n=Math.ceil(a.length/step),l=[new Float32A
 const PS=levels(song),PL=levels(layer);
 function peak(L,a,b){if(b<=0)return 0;let k=0;while(k<L.length-1&&(b-a)/2>=2**(k+1))k++;const s=2*2**k,p=L[k];let m=0;for(let i=Math.max(0,Math.floor(a/s));i<=Math.floor((b-.001)/s)&&i<p.length;i++)m=Math.max(m,p[i]);return m}
 // ── State
-const REC=AT+WRONG;let off=REC,from=REC-1500,span=3600,past=[],hear='both',match=false,ps=null,pl=null,anim=0;
-const low=300,clampView=()=>{span=Math.min(LEN,Math.max(low,span));from=Math.min(LEN-span,Math.max(0,from))};
+const REC=AT+WRONG;let off=REC,from=REC-1800,span=3600,past=[],hear='both',match=false,ps=null,pl=null,anim=0,loop=null,held=false,fling=0;
+const low=300,clampView=()=>{span=Math.min(LEN*2,Math.max(low,span));from=Math.min(LEN-span/2,Math.max(-span/2,from))},at=()=>from+span/2,look=(t,s=span)=>{span=s;from=t-s/2;clampView()};
 function keep(o=off){past.push(o);$('undo').disabled=false}
 function setOff(v){off=Math.round(Math.max(-LLEN+500,Math.min(LEN-500,v)));liveLayer();draw()}
 function glide(f,s){cancelAnimationFrame(anim);if(matchMedia('(prefers-reduced-motion:reduce)').matches){from=f;span=s;clampView();return draw()}const a=from,b=span,t=performance.now();(function go(n){const k=Math.min(1,(n-t)/260),e=1-(1-k)**3;from=a+(f-a)*e;span=b+(s-b)*e;clampView();draw();if(k<1)anim=requestAnimationFrame(go)})(t)}
 // ── Drawing
 const C={ink:'#524440',soft:'#a89994',terra:'#B87D6B',deep:'#824F3F',line:'#E8E4DF',bar:'#D7C2BD',play:'#D95B56'};
 function fit(c){const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!=Math.round(w*d)||c.height!=Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w,h]}
-const clock=ms=>{const s=Math.max(0,ms)/1000;return(s/60|0)+':'+(span<20000?(s%60).toFixed(1).padStart(4,'0'):String(s%60|0).padStart(2,'0'))};
+const clock=ms=>{const s=Math.max(0,ms)/1000;return(s/60|0)+':'+(Math.floor(s%60*100)/100).toFixed(2).padStart(5,'0')};
 function draw(){
  let[g,w,h]=fit($('cv'));const mid=h/2,half=mid-34,X=t=>(t-from)/span*w,ms=span/w;
  g.fillStyle='#F9F3EF';g.fillRect(0,mid,w,h-mid);
  const every=BEAT/ms>14?BEAT:BEAT*4*Math.max(1,Math.ceil(10/(BEAT*4/ms)));
- for(let t=Math.ceil(from/every)*every;t<=from+span;t+=every){const down=t%(BEAT*4)==0;g.fillStyle=down?C.bar:C.line;g.fillRect(X(t),0,1,h)}
+ for(let t=Math.ceil(from/every)*every;t<=from+span;t+=every){if(t<0||t>LEN)continue;const down=t%(BEAT*4)==0;g.fillStyle=down?C.bar:C.line;g.fillRect(X(t),0,1,h)}
  const B=3,G=1;const t0=Math.floor(from/(ms*(B+G)))*(ms*(B+G));
  g.fillStyle=C.ink;g.globalAlpha=hear=='layer'?.25:.75;for(let t=t0;t<from+span;t+=ms*(B+G)){const p=peak(PS,t,t+ms*(B+G));if(p>.004)g.fillRect(X(t),mid-1-p*half,B,p*half)}
  g.fillStyle=C.terra;g.globalAlpha=hear=='song'?.3:1;const u0=Math.floor((from-off)/(ms*(B+G)))*(ms*(B+G));
@@ -98,17 +99,18 @@ function draw(){
  if(match){g.fillStyle=g.strokeStyle=C.deep;g.lineWidth=2;const a=ps==null?null:X(ps),b=pl==null?null:X(pl+off),dot=(x,y)=>{g.beginPath();g.arc(x,y,11,0,7);g.fill()};
   if(a!=null){g.fillRect(a-1,46,2,mid-46);dot(a,46)}if(b!=null){g.fillRect(b-1,mid,2,h-mid-46);dot(b,h-46)}
   if(a!=null&&b!=null&&Math.abs(a-b)>3){const d=Math.sign(a-b);g.setLineDash([4,4]);g.beginPath();g.moveTo(b,mid+14);g.lineTo(a,mid+14);g.stroke();g.setLineDash([]);g.beginPath();g.moveTo(a-d*8,mid+8);g.lineTo(a,mid+14);g.lineTo(a-d*8,mid+20);g.stroke()}}
- const now=playing?pos():null;if(now!=null){g.fillStyle=C.play;g.fillRect(X(now)-.75,0,1.5,h)}
+ if(loop){g.fillStyle='rgba(253,251,247,.72)';const a=X(loop[0]),b=X(loop[1]);if(a>0)g.fillRect(0,0,a,h);if(b<w)g.fillRect(b,0,w-b,h);g.fillStyle=C.deep;g.fillRect(a-1,0,2,h);g.fillRect(b-1,0,2,h)}
+ const now=at();g.fillStyle=C.play;g.fillRect(w/2-1,0,2,h);
  [g,w,h]=fit($('map'));const pad=20,W=w-40,M=t=>pad+t/LEN*W;
  g.fillStyle=C.soft;for(let x=0;x<W;x+=3){const p=peak(PS,x/W*LEN,(x+3)/W*LEN);g.fillRect(pad+x,30-p*24,2,p*24)}
  g.fillStyle=C.terra;for(let x=0;x<W;x+=3){const a=x/W*LEN-off;if(a<0||a>LLEN)continue;const p=peak(PL,a,a+3/W*LEN);g.fillRect(pad+x,32,2,p*16)}
- const bw=Math.max(10,span/LEN*W),bx=Math.min(pad+W-bw,Math.max(pad,M(from+span/2)-bw/2));g.strokeStyle=C.deep;g.lineWidth=1.5;g.fillStyle='rgba(184,125,107,.12)';g.beginPath();g.roundRect(bx,2,bw,50,5);g.fill();g.stroke();
+ const b0=Math.max(pad,M(from)),b1=Math.min(pad+W,M(from+span)),bw=Math.max(8,b1-b0),bx=Math.min(pad+W-bw,b0);g.strokeStyle=C.deep;g.lineWidth=1.5;g.fillStyle='rgba(184,125,107,.12)';g.beginPath();g.roundRect(bx,2,bw,50,5);g.fill();g.stroke();
  if(match){g.fillStyle=C.deep;if(ps!=null)g.fillRect(M(ps)-1,2,2.5,28);if(pl!=null)g.fillRect(M(pl+off)-1,32,2.5,20)}
- if(now!=null){g.fillStyle=C.play;g.fillRect(M(now),4,1.5,46)}
- $('time').textContent=clock(from)+' – '+clock(from+span);$('fit').textContent=span>=LEN*.98?'To the layer':'Whole song';
+ g.fillStyle=C.play;g.fillRect(M(now)-.75,4,1.5,46);
+ $('time').textContent=clock(now);$('fit').textContent=from<=0&&from+span>=LEN?'Closer':'Whole song';
  const d=off-REC;$('off').textContent=d?Math.abs(d)+' ms '+(d<0?'earlier':'later'):'As recorded';$('reset').hidden=!d;
 }
-// ── Sound: the piece on screen, over and over; the layer follows the finger
+// ── Sound: runs on from the playhead (or round the repeated part); the layer follows the finger
 let ac,bs,bl,gs,gl,playing=false,T0=0,P0=0,ss,sl,raf;
 const pos=()=>P0+(ac.currentTime-T0)*1000,stopSrc=s=>{try{s&&s.stop()}catch(e){}};
 function audio(){if(ac)return;ac=new(window.AudioContext||webkitAudioContext)();const mk=a=>{const b=ac.createBuffer(1,a.length,SR);b.copyToChannel(a,0);return b};bs=mk(song);bl=mk(layer);gs=ac.createGain();gl=ac.createGain();gs.connect(ac.destination);gl.connect(ac.destination);level()}
@@ -116,40 +118,46 @@ function level(){if(!ac)return;gs.gain.value=hear=='layer'?0:.75;gl.gain.value=h
 function src(b,g,when,at){const s=ac.createBufferSource();s.buffer=b;s.connect(g);if(at<b.duration)s.start(when,Math.max(0,at));return s}
 function playLayer(t,p){stopSrc(sl);const d=(p-off)/1000;sl=src(bl,gl,t+Math.max(0,-d),d)}
 function pass(p){T0=ac.currentTime+.03;P0=p;stopSrc(ss);ss=src(bs,gs,T0,p/1000);playLayer(T0,p)}
-let lt=0;function liveLayer(){if(!playing)return;clearTimeout(lt);lt=setTimeout(()=>{if(playing){const t=ac.currentTime+.02;playLayer(t,P0+(t-T0)*1000)}},50)}
-function tick(){if(!playing)return;const p=pos();if(p>=from+span||p<from-200)pass(from);draw();raf=requestAnimationFrame(tick)}
+let lt=0;function liveLayer(){if(!playing||held)return;clearTimeout(lt);lt=setTimeout(()=>{if(playing&&!held){const t=ac.currentTime+.02;playLayer(t,P0+(t-T0)*1000)}},50)}
+function tick(){if(!playing)return;if(!held){let p=pos();if(loop&&p>=loop[1]){pass(loop[0]);p=loop[0]}if(p>=LEN){look(LEN);$('play').onclick();return}look(Math.max(P0,p));draw()}raf=requestAnimationFrame(tick)}
+// While a finger runs the waves the sound waits, then carries on from where it was let go
+function hold(){cancelAnimationFrame(anim);cancelAnimationFrame(fling);if(!held){held=true;if(playing){stopSrc(ss);stopSrc(sl)}}}
+function letGo(){held=false;if(playing)pass(at());draw()}
+function coast(v){let last=performance.now();if(Math.abs(v)<.15||matchMedia('(prefers-reduced-motion:reduce)').matches)return letGo();(function go(n){const dt=Math.min(40,Math.max(0,n-last));last=n;const was=from;from-=v*dt/cv.clientWidth*span;clampView();v*=.996**dt;draw();if(Math.abs(v)<.03||(dt>0&&from==was))letGo();else fling=requestAnimationFrame(go)})(last)}
 const ico=on=>$('play').innerHTML=on?'<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';ico(false);
-$('play').onclick=()=>{audio();ac.resume();playing=!playing;ico(playing);$('play').setAttribute('aria-label',playing?'Pause':'Play');if(playing){pass(from);tick()}else{stopSrc(ss);stopSrc(sl);cancelAnimationFrame(raf);draw()}};
+$('play').onclick=()=>{audio();ac.resume();playing=!playing;ico(playing);$('play').setAttribute('aria-label',playing?'Pause':'Play');if(playing){if(at()>=LEN-20)look(0);pass(loop&&(at()<loop[0]||at()>=loop[1])?loop[0]:at());tick()}else{stopSrc(ss);stopSrc(sl);cancelAnimationFrame(raf);draw()}};
 // ── Match: a spot in the song, a spot in the layer, in any order; nothing moves until asked
 function say(t){$('msg').hidden=!t;$('msg').firstChild.textContent=t||''}
 function told(){const both=ps!=null&&pl!=null;$('join').disabled=!both;say(!match||both?'':ps!=null?'Now tap a spot in the layer':pl!=null?'Now tap a spot in the song':'Tap a spot in the song');draw()}
 function setMatch(v){match=v;ps=pl=null;$('match').setAttribute('aria-pressed',v);$('pair').hidden=!v;$('steps').hidden=v;document.querySelector('.ends').style.visibility=v?'hidden':'';told()}
 $('match').onclick=()=>setMatch(!match);$('cancel').onclick=()=>setMatch(false);
-$('join').onclick=()=>{const to=ps,d=ps-pl;keep();setMatch(false);setOff(d);if(to<from||to>from+span)glide(to-span/2,span)};
+$('join').onclick=()=>{const to=ps,d=ps-pl;keep();setMatch(false);setOff(d);if(playing){look(to);pass(to)}else glide(to-span/2,span)};
 // A tap is taken where it is; only a clear start of a note right beside it pulls it over
 function near(L,t){const r=10/cv.clientWidth*span,p=L[0],rise=i=>Math.max(p[i],p[i+1]||0)-Math.max(p[i-2]||0,p[i-3]||0,p[i-4]||0);let best=t,gap=r;for(let i=Math.max(0,(t-r)/2|0);i<=(t+r)/2&&i<p.length;i++){const v=rise(i);if(v>.12&&v>=rise(i-1)&&v>=rise(i+1)&&Math.abs(i*2-t)<gap){gap=Math.abs(i*2-t);best=i*2}}return best}
 const inSong=t=>Math.min(LEN,Math.max(0,t)),inLayer=t=>Math.min(LLEN,Math.max(0,t));
 function tap(t,below){if(below){if(t<off-span*.03||t>off+LLEN)return;pl=inLayer(near(PL,t-off))}else ps=inSong(near(PS,t));told()}
 // ── Fingers: the half you touch decides what moves; two fingers zoom about themselves
-const cv=$('cv'),F=new Map();let g0=null;
+const cv=$('cv'),F=new Map();let g0=null,wt=0;
 const px=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-function begin(){const f=[...F.values()],w=cv.clientWidth;if(f.length>=2){const a=f[0][0],b=f[1][0],m=(a+b)/2;g0={k:'zoom',d:Math.max(24,Math.hypot(a-b,f[0][1]-f[1][1])),t:from+m/w*span,span}}else g0=null}
-cv.onpointerdown=e=>{cancelAnimationFrame(anim);cv.setPointerCapture(e.pointerId);const p=px(e);if(g0&&g0.k=='layer'&&g0.on){if(off!=g0.off)keep(g0.off)}F.set(e.pointerId,p);if(F.size==1){const below=p[1]>cv.clientHeight/2;const at=below?pl:ps,x=at==null?null:((below?at+off:at)-from)/span*cv.clientWidth,pin=match&&x!=null&&Math.abs(x-p[0])<24;g0={k:pin?'pin':below&&!match?'layer':'look',below,x:p[0],from,off,at,on:false}}else begin()};
+function begin(){const f=[...F.values()],w=cv.clientWidth;if(f.length>=2){const a=f[0][0],b=f[1][0],m=(a+b)/2;g0={k:'zoom',d:Math.max(24,Math.hypot(a-b,f[0][1]-f[1][1])),span}}else g0=null}
+cv.onpointerdown=e=>{cancelAnimationFrame(anim);cancelAnimationFrame(fling);cv.setPointerCapture(e.pointerId);const p=px(e);if(g0&&g0.k=='layer'&&g0.on){if(off!=g0.off)keep(g0.off)}F.set(e.pointerId,p);if(F.size==1){const below=p[1]>cv.clientHeight/2;const at=below?pl:ps,x=at==null?null:((below?at+off:at)-from)/span*cv.clientWidth,pin=match&&x!=null&&Math.abs(x-p[0])<24;g0={k:pin?'pin':below&&!match?'layer':'look',below,x:p[0],from,off,at,on:false}}else begin()};
 cv.onpointermove=e=>{if(!F.has(e.pointerId))return;const p=px(e),w=cv.clientWidth;F.set(e.pointerId,p);if(!g0)return;
- if(g0.k=='zoom'){const f=[...F.values()];if(f.length<2)return;const m=(f[0][0]+f[1][0])/2,d=Math.max(24,Math.hypot(f[0][0]-f[1][0],f[0][1]-f[1][1]));span=Math.min(LEN,Math.max(low,g0.span*g0.d/d));from=g0.t-m/w*span;clampView();return draw()}
- const dx=p[0]-g0.x;if(!g0.on){if(Math.abs(dx)<5)return;g0.on=true;g0.x=p[0];return}
- const ms=(p[0]-g0.x)/w*span;if(g0.k=='layer')setOff(g0.off+ms);else if(g0.k=='pin'){if(g0.below)pl=inLayer(g0.at+ms);else ps=inSong(g0.at+ms);draw()}else{from=g0.from-(p[0]-g0.x)/w*span;clampView();draw()}};
-const up=e=>{if(!F.has(e.pointerId))return;const p=px(e);F.delete(e.pointerId);if(g0&&g0.k!='zoom'){if(!g0.on&&e.type=='pointerup'&&match)tap(from+p[0]/cv.clientWidth*span,g0.below);else if(g0.k=='layer'&&g0.on&&off!=g0.off)keep(g0.off)}g0=null};
+ if(g0.k=='zoom'){const f=[...F.values()];if(f.length<2)return;const d=Math.max(24,Math.hypot(f[0][0]-f[1][0],f[0][1]-f[1][1]));look(at(),Math.min(LEN*2,Math.max(low,g0.span*g0.d/d)));return draw()}
+ const dx=p[0]-g0.x;if(!g0.on){if(Math.abs(dx)<5)return;g0.on=true;g0.x=p[0];if(g0.k=='look'){hold();g0.from=from;g0.v=0;g0.lx=p[0];g0.lt=performance.now()}return}
+ const ms=(p[0]-g0.x)/w*span;if(g0.k=='layer')setOff(g0.off+ms);else if(g0.k=='pin'){if(g0.below)pl=inLayer(g0.at+ms);else ps=inSong(g0.at+ms);draw()}else{const n=performance.now(),dt=Math.max(1,n-g0.lt);g0.v=.6*g0.v+.4*(p[0]-g0.lx)/dt;g0.lx=p[0];g0.lt=n;from=g0.from-(p[0]-g0.x)/w*span;clampView();draw()}};
+const up=e=>{if(!F.has(e.pointerId))return;const p=px(e);F.delete(e.pointerId);if(g0&&g0.k!='zoom'){if(!g0.on&&e.type=='pointerup'&&match)tap(from+p[0]/cv.clientWidth*span,g0.below);else if(g0.k=='layer'&&g0.on&&off!=g0.off)keep(g0.off)}const g=g0;g0=null;if(!F.size&&held){if(g&&g.k=='look'&&g.on)coast(performance.now()-g.lt<80?g.v:0);else letGo()}};
 cv.onpointerup=up;cv.onpointercancel=up;
-cv.addEventListener('wheel',e=>{e.preventDefault();const w=cv.clientWidth,x=px(e)[0];if(Math.abs(e.deltaX)>Math.abs(e.deltaY))from+=e.deltaX/w*span;else{const t=from+x/w*span;span=Math.min(LEN,Math.max(low,span*1.0025**e.deltaY));from=t-x/w*span}clampView();draw()},{passive:false});
-const map=$('map');const go=e=>{const r=map.getBoundingClientRect();if(span>LEN*.5)span=3600;from=(e.clientX-r.left-20)/(r.width-40)*LEN-span/2;clampView();draw()};
-map.onpointerdown=e=>{cancelAnimationFrame(anim);map.setPointerCapture(e.pointerId);go(e)};map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))go(e)};
+cv.addEventListener('wheel',e=>{e.preventDefault();const w=cv.clientWidth;if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){hold();from+=e.deltaX/w*span;clampView();clearTimeout(wt);wt=setTimeout(letGo,140)}else look(at(),Math.min(LEN*2,Math.max(low,span*1.0025**e.deltaY)));draw()},{passive:false});
+const map=$('map');const go=e=>{const r=map.getBoundingClientRect();look((e.clientX-r.left-20)/(r.width-40)*LEN);draw()};map.onpointerup=map.onpointercancel=()=>{if(held)letGo()};
+map.onpointerdown=e=>{hold();map.setPointerCapture(e.pointerId);go(e)};map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))go(e)};
 // ── Keys
-$('fit').onclick=()=>span>=LEN*.98?glide(off-1500,3600):glide(0,LEN);
+const zoomTo=s=>{const a=span,t=performance.now();cancelAnimationFrame(anim);if(matchMedia('(prefers-reduced-motion:reduce)').matches){look(at(),s);return draw()}(function go(n){const k=Math.min(1,Math.max(0,(n-t)/260)),e=1-(1-k)**3;look(at(),a*(s/a)**e);draw();if(k<1)anim=requestAnimationFrame(go)})(t)};
+$('fit').onclick=()=>from<=0&&from+span>=LEN?zoomTo(3600):zoomTo(2*Math.max(at(),LEN-at())+1);
+$('rep').onclick=()=>{loop=loop?null:[Math.max(0,from),Math.min(LEN,from+span)];$('rep').setAttribute('aria-pressed',!!loop);draw()};
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{keep();setOff(off+ +b.dataset.s)});
 $('reset').onclick=()=>{keep();setOff(REC)};
 $('undo').onclick=()=>{if(past.length)setOff(past.pop());$('undo').disabled=!past.length};
-$('back').onclick=()=>{past=[];$('undo').disabled=true;setMatch(false);setOff(REC);glide(REC-1500,3600)};
+$('back').onclick=()=>{past=[];$('undo').disabled=true;setMatch(false);setOff(REC);loop=null;$('rep').setAttribute('aria-pressed',false);if(playing)$('play').onclick();glide(REC-1800,3600)};
 document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{hear=b.dataset.h;document.querySelectorAll('[data-h]').forEach(x=>x.setAttribute('aria-pressed',x==b));level();draw()});
 new ResizeObserver(draw).observe($('stage'));draw();
 (async()=>{try{const c=await window.claude?.use('comments');if(c)document.querySelectorAll('[data-c]').forEach(b=>{b.hidden=false;b.onclick=()=>c.openComposer({element:$(b.dataset.c)}).catch(()=>{})})}catch(e){}})();

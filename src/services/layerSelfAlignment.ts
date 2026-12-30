@@ -1,6 +1,7 @@
 import { InteractionManager } from "react-native";
 import { extractAudioData } from "@siteed/audio-studio";
 import { appActions } from "../state/actions";
+import { persistLog } from "./persistLog";
 import {
   appendOnsetSamples,
   createOnsetEnvelopeState,
@@ -110,11 +111,16 @@ export async function selfAlignRecordedLayer(args: {
   });
   if (!result) {
     console.log("[timing] layer self-align: no song heard in the layer (headphones?) — kept the modelled place");
+    persistLog("record.timing", "layer self-align: no song heard, kept its place");
     return null;
   }
   console.log(
     `[timing] layer self-align: ${result.residualMs >= 0 ? "+" : ""}${result.residualMs.toFixed(1)}ms ` +
       `(halves ${result.halvesMs.map((h) => h.toFixed(1)).join("/")}, confidence ${result.confidence.toFixed(1)})`
+  );
+  persistLog(
+    "record.timing",
+    `layer self-align: ${result.residualMs >= 0 ? "late" : "early"} by ${Math.abs(Math.round(result.residualMs))}ms, corrected (confidence ${result.confidence.toFixed(1)})`
   );
   if (Math.abs(result.residualMs) >= MIN_LAYER_CORRECTION_MS) {
     await appActions.placeRecordedOverdubStem(

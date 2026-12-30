@@ -238,7 +238,7 @@ export async function resolveCurrentRouteLatencyProfile(args: {
   calibrations: BluetoothMonitoringCalibration[];
   activeOutputs: Pick<MetronomeOutputs, "beep" | "visual" | "haptic">;
   clickLoopBarMs?: number | null;
-}): Promise<RouteLatencyProfile & { onBluetooth: boolean }> {
+}): Promise<RouteLatencyProfile & { onBluetooth: boolean; routeType: string }> {
   const [route, osLatency] = await Promise.all([
     SongNookMetronomeModule?.getCurrentAudioOutputRoute?.().catch(() => null) ??
       Promise.resolve(null),
@@ -254,7 +254,9 @@ export async function resolveCurrentRouteLatencyProfile(args: {
     clickLoopBarMs: args.clickLoopBarMs ?? null,
   });
   const onBluetooth = !!route && isBluetoothLikeAudioDevice(route);
-  return { ...placeGuideOnHeardClock({ ...profile, onBluetooth }), onBluetooth };
+  // The kind of route only: a headset's name can carry its owner's.
+  const routeType = route ? [route.type, route.profile].filter(Boolean).join("/") : "unknown";
+  return { ...placeGuideOnHeardClock({ ...profile, onBluetooth }), onBluetooth, routeType };
 }
 
 /**
