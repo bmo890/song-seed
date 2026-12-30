@@ -57,6 +57,8 @@ export async function selfAlignRecordedLayer(args: {
   guideDurationMs: number;
   layerEnvelope: OnsetEnvelope | null | undefined;
   offsetMs: number;
+  /** No song in the layer: how far its notes fall behind the song's. */
+  onRhythm?: (lagMs: number, strength: number) => void;
 }): Promise<LayerAlignment | null> {
   const { layerEnvelope } = args;
   if (!layerEnvelope || layerEnvelope.bins.length === 0) return null;
@@ -118,6 +120,7 @@ export async function selfAlignRecordedLayer(args: {
       guideStartMs: startMs,
       offsetMs: args.offsetMs,
     });
+    if (near) args.onRhythm?.(near.lagMs, near.confidence);
     persistLog(
       "record.timing",
       "layer self-align: no song heard, kept its place" +

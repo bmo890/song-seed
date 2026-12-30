@@ -1,6 +1,6 @@
-import { lateCaptureStartMs, steadyStartEpochMs, trustedGuideStartShiftMs, type PositionReading } from "../../../domain/guideStart";
+import { lateCaptureStartMs, steadyStartEpochMs, type PositionReading } from "../../../domain/guideStart";
 import { watchForStalls } from "../../../services/stallWatch";
-import { getMicDelayMs, rememberMicDelay } from "../../../services/micDelay";
+import { getMicDelayMs, notePlacedLayer, rememberMicDelay } from "../../../services/micDelay";
 import { returnHome } from "../../../navigation";
 import { keepPlaceWithClip, notePlaceForTake } from "../../../services/recordedPlaces";
 import { useNavigation } from "@react-navigation/native";
@@ -582,18 +582,16 @@ export function useRecordingScreenModel() {
         const requestedTrimMs = payload.headTrimRequestedMs ?? 0;
         const punchInFileMs =
           requestedTrimMs > 0 ? requestedTrimMs + HEAD_TRIM_SAFETY_EARLY_MS - (payload.headTrimmedMs ?? 0) : 0;
-        // Only a take cut to the song's start was placed by that reading.
-        const startShiftMs = requestedTrimMs > 0 ? trustedGuideStartShiftMs(guideStartShiftRef.current) : 0;
         const guidedRoute = lastGuidedRoute;
         const micDelayMs = requestedTrimMs > 0 ? await getMicDelayMs(guidedRoute) : 0;
         const captureStart = takeSession.facts.captureStartNative;
         const lateCaptureMs =
           requestedTrimMs > 0 ? lateCaptureStartMs(captureStartUsedRef.current, captureStart?.epochMs ?? null) : 0;
-        const punchOffsetMs = punchMs - punchInFileMs - startShiftMs - lateCaptureMs - micDelayMs;
+        const punchOffsetMs = punchMs - punchInFileMs - lateCaptureMs - micDelayMs;
         persistLog(
           "record.timing",
           `layer saved: start ${Math.round(punchMs)}ms, cut ${Math.round(payload.headTrimmedMs ?? 0)} of ` +
-            `${Math.round(requestedTrimMs)}ms, steady start ${Math.round(startShiftMs)}ms, mic began ${lateCaptureMs}ms sooner than guessed (${captureStart?.source ?? "never said"}), mic delay ${micDelayMs}ms, placed at ${Math.round(punchOffsetMs)}ms`
+            `${Math.round(requestedTrimMs)}ms, steady start ${Math.round(guideStartShiftRef.current ?? 0)}ms (not used), mic began ${lateCaptureMs}ms sooner than guessed (${captureStart?.source ?? "never said"}), mic delay ${micDelayMs}ms, placed at ${Math.round(punchOffsetMs)}ms`
         );
         const guideUriAtSave = useStore.getState().recordingGuideMixUri;
         const stemId = await appActions.attachRecordedOverdubStem(
@@ -616,6 +614,9 @@ export function useRecordingScreenModel() {
             guideDurationMs,
             layerEnvelope: payload.onsetEnvelope,
             offsetMs: punchOffsetMs,
+            onRhythm: (lagMs, strength) => {
+              if (requestedTrimMs > 0) notePlacedLayer(stemId, { route: guidedRoute, delayMs: micDelayMs, lagMs, strength });
+            },
           })
             .then((measured) =>
               measured && requestedTrimMs > 0
@@ -1214,10 +1215,8 @@ export function useRecordingScreenModel() {
     return null;
   }
 
-  /** The start is read off the player's first moving position, the least settled one it
-   *  gives. Read it again once playback is steady and log the difference: a layer placed
-   *  on a wrong first reading is off by exactly that much, so the save places it by this one
-   *  (domain/guideStart.ts; every Android layer in the log of 2026-12-30 was 14-34 ms off). */
+  /** The start is read off the player's first moving position. It is read again once playback
+   *  is steady and the difference logged, never used (domain/guideStart.ts). */
   function checkGuideAnchorLater(anchorEpochMs: number, basePositionMs: number) {
     guideStartShiftRef.current = null;
     const token = guideScheduleRef.current.token;

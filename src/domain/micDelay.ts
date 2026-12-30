@@ -27,6 +27,23 @@ export function rememberedDelayMs(delays: MicDelays, route: string | null): numb
   return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : 0;
 }
 
+/** The ear and the measurement have to agree this closely before a phone learns from them. */
+const AGREE_MS = 25;
+const MIN_STRENGTH = 4;
+
+/**
+ * What a layer lined up by hand says about the phone. Moving a layer may be taste; but when
+ * the ear moved it as far as its notes were measured to fall behind the song's, that much was
+ * the phone (founder, 2026-12-30: moved 160 ms, measured 165). Null when they don't agree.
+ */
+export function delayFromLineUp(
+  placed: { delayMs: number; lagMs: number; strength: number },
+  movedEarlierMs: number
+): number | null {
+  if (placed.strength < MIN_STRENGTH || Math.abs(movedEarlierMs - placed.lagMs) > AGREE_MS) return null;
+  return Math.round(placed.delayMs + movedEarlierMs);
+}
+
 export function parseMicDelays(raw: string | null): MicDelays {
   if (!raw) return {};
   try {

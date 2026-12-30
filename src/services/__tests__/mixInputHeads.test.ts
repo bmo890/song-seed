@@ -1,6 +1,5 @@
 import { monoWavHeader } from "../../domain/lineUpMix";
 import { parseWavLayout } from "../../domain/wavHeader";
-import { trustedGuideStartShiftMs } from "../../domain/guideStart";
 import type { ClipVersion } from "../../types";
 
 const mockFiles = new Map<string, Uint8Array>();
@@ -69,9 +68,3 @@ it("makes an old mix again only when nobody placed its layers by ear", () => {
   expect(mixHasLateLayer(clip(-15, -15), "ios")).toBe(false);
 });
 
-it("trusts a small second reading of the song's start, on Android", () => {
-  expect(trustedGuideStartShiftMs(-28.4, "android")).toBe(-28);
-  expect(trustedGuideStartShiftMs(-400, "android")).toBe(0);
-  expect(trustedGuideStartShiftMs(null, "android")).toBe(0);
-  expect(trustedGuideStartShiftMs(-28, "ios")).toBe(0);
-});

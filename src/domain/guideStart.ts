@@ -1,23 +1,13 @@
-import { Platform } from "react-native";
-
 /** More than this is a stall, not a settling player. */
 const MAX_SHIFT_MS = 250;
 /** A reading that took longer than this to come back says nothing about when it was true. */
 const MAX_READ_MS = 12;
 
-/**
- * How far to trust the steady reading of when the song started under a layer: ms later
- * than the first (negative: earlier). Android's player gives its first positions before its
- * clock has settled; the steady one is what the layer was really played against.
- */
-export function trustedGuideStartShiftMs(shiftMs: number | null, platform: string = Platform.OS): number {
-  if (platform !== "android" || shiftMs == null || !Number.isFinite(shiftMs)) return 0;
-  return Math.abs(shiftMs) <= MAX_SHIFT_MS ? Math.round(shiftMs) : 0;
-}
-
 export type PositionReading = { askedAt: number; answeredAt: number; positionMs: number };
 
-/** When the song started, from several readings of where it is: the middle one of those that
+/** For the diagnostic log only. It used to place Android layers, and made them later: two
+ *  layers lined up by ear came out 160 and 52 ms late with it, 48 and 36 without (2026-12-30).
+ *  When the song started, from several readings of where it is: the middle one of those that
  *  came back at once. Null when the phone was too busy to say. */
 export function steadyStartEpochMs(readings: readonly PositionReading[]): number | null {
   const starts = readings

@@ -22,6 +22,7 @@ import type { NativeMixedRenderInput } from "../../../../modules/songnook-pitch-
 import { measureLineUpAudio, readLineUpAudio } from "../../../services/lineUpWaves";
 import { renderSoloMixFile } from "../../../services/soloMix";
 import { persistLog } from "../../../services/persistLog";
+import { learnFromLineUp } from "../../../services/micDelay";
 import type { RecordingGrid } from "../../../types";
 import { signedNumberText } from "../../../i18n/direction";
 import { colors, radii, spacing, text as textTokens } from "../../../design/tokens";
@@ -408,6 +409,7 @@ function LineUp({
       "record.timing",
       `line up left at ${Math.round(placedRef.current)}ms, recorded at ${Math.round(stem.recordedOffsetMs ?? stem.offsetMs)}ms`
     );
+    void learnFromLineUp(stem.id, stem.recordedOffsetMs ?? stem.offsetMs, placedRef.current).catch(() => {});
     onSettle();
     onClose();
   };
