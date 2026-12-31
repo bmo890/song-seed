@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#d3c1ba",
   },
   playIconNudge: {
-    marginStart: 2,
+    marginLeft: 2,
   },
   trailingButton: {
     width: 36,

@@ -74,7 +74,16 @@ async function applyNativeDirection(language: AppLanguage): Promise<boolean> {
   }
   I18nManager.allowRTL(true);
   I18nManager.forceRTL(shouldBeRtl);
-  return I18nManager.isRTL !== shouldBeRtl;
+  // Android turns `left` into `right` in Hebrew (margins, padding, insets, borders);
+  // iPhone leaves them alone. The app's layout is written and checked for the iPhone
+  // rule: `left` is the physical left, `start` follows the language. A phone still on
+  // the old rule restarts once, because a surface reads this only as it starts.
+  let staleSwap = false;
+  if (Platform.OS === "android") {
+    I18nManager.swapLeftAndRightInRTL(false);
+    staleSwap = shouldBeRtl && I18nManager.getConstants().doLeftAndRightSwapInRTL;
+  }
+  return I18nManager.isRTL !== shouldBeRtl || staleSwap;
 }
 
 export function useLocaleBootstrap() {

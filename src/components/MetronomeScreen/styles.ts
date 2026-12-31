@@ -94,7 +94,7 @@ export const styles = StyleSheet.create({
   },
   // Optical centre: a play triangle sits right of the box centre.
   playGlyph: {
-    marginStart: 4,
+    marginLeft: 4,
   },
   statusLabel: {
     fontSize: 12,

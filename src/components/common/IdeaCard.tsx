@@ -526,7 +526,7 @@ export function IdeaCard({
 
             <View style={styles.ideasListCardRow}>
                 {/* Lead column: bare play/pause glyph + optional accessory */}
-                <View style={[styles.ideaCardLeadCol, hasPicture ? styles.ideaCardLeadColPhoto : null]}>
+                <View style={styles.ideaCardLeadCol}>
                     <Pressable
                         style={({ pressed }) => [
                             styles.ideasInlinePlayBtn,
@@ -570,7 +570,7 @@ export function IdeaCard({
                         ) : (
                             <Ionicons
                                 name={leadShowsPause ? "pause" : "play"}
-                                size={18}
+                                size={15}
                                 color={!canPlay ? colors.textMuted : colors.textStrong}
                                 style={leadShowsPause ? undefined : PLAY_NUDGE}
                             />

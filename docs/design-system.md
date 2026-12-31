@@ -209,6 +209,11 @@ what you see can never disagree with what you hear.
 
 ### Direction policy — RTL (revised 2026-10-26, industry standard)
 
+**`left` is the physical left on both platforms** (2026-12-31). Android would turn it into
+`right` in Hebrew; `applyNativeDirection` switches that off, so what is checked on iPhone
+holds on Android. Use `start`/`end` for what should mirror; a play triangle's nudge is
+`marginLeft`.
+
 Hebrew flips the app with `I18nManager.forceRTL`, so every `flexDirection: row`
 mirrors for free. The rule follows Apple (UIKit `.playback`, "timeline
 indicators" don't flip) and Material ("in Hebrew, timelines and media controls
@@ -336,6 +341,8 @@ goes back to rest.
 
 ### The card's play glyph and the hand-over (founder, 2026-11-13)
 
+Clips and sketches share one lead column, 52 pt, and one key size, 15 pt: play keys,
+titles and waveforms line up down a mixed list (founder, 2026-12-31).
 The play glyph's target is the whole lead column, not a box around the glyph:
 nothing else lives there, and a thumb that landed above or below it used to
 press nothing. A second press within half a second of pressing play is the

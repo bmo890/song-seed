@@ -402,7 +402,7 @@ const detailStyles = StyleSheet.create({
     opacity: 0.4,
   },
   playIconNudge: {
-    marginStart: 3,
+    marginLeft: 3,
   },
   // Secondary keys are bare ink glyphs (2026-10-18): no fill, no circle.
   // Active (editing, shuffle on) is terracotta ink.

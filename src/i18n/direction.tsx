@@ -36,7 +36,10 @@ export function resolveContentDirection(
  * How Hebrew lays out in this app (measured on the simulator, 2026-10-26, new
  * architecture): `textAlign: "left" | "right"` IS swapped in RTL, but absolute
  * insets (`left`/`right`) and padding are NOT (margins follow the same rule).
- * They stay physical.
+ * They stay physical. Android would swap those too: `applyNativeDirection` turns that
+ * off (2026-12-31, a play triangle sat left of centre on Android), so both platforms
+ * follow this rule. Text alignment is swapped by direction alone on both, whatever
+ * that switch says.
  * Logical `start`/`end` (and `paddingStart`, `marginEnd`…) follow the
  * language. A `direction: "ltr"` subtree lays its rows out left to right.
  *
@@ -45,10 +48,8 @@ export function resolveContentDirection(
  * The helpers below exist for text alignment, which does get swapped, and for
  * the few places that pick a physical layout edge by name.
  */
-const SWAPS_LEFT_AND_RIGHT = I18nManager.getConstants().doLeftAndRightSwapInRTL;
-
 function physical<T extends "left" | "right">(edge: T): "left" | "right" {
-  if (!I18nManager.isRTL || !SWAPS_LEFT_AND_RIGHT) return edge;
+  if (!I18nManager.isRTL) return edge;
   return edge === "left" ? "right" : "left";
 }
 
