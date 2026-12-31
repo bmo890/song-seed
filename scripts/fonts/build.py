@@ -2,14 +2,16 @@
 """Builds the app's fonts: one file per weight that holds both alphabets.
 
 Latin letters, digits and punctuation come from Lora / Plus Jakarta Sans, untouched,
-with their own line height. Hebrew letters come from Frank Ruhl Libre / Heebo. So a
+with their own line height. Hebrew letters are Heebo everywhere, titles too, and a
+step lighter there: the founder found the Hebrew serif too dramatic and hard to read
+(2026-12-31, "I prefer something calm and quiet"). So a
 title looks the same whatever language the app is in, and a Hebrew title in the
 English app never falls back to the phone's own font.
 
     python3 -m venv /tmp/ft && /tmp/ft/bin/pip install fonttools
     /tmp/ft/bin/python scripts/fonts/build.py
 
-All four families are under the SIL Open Font License. It reserves the name "Lora",
+All three families are under the SIL Open Font License. It reserves the name "Lora",
 so the built files carry our own names inside.
 """
 import os, tempfile
@@ -23,11 +25,11 @@ SRC = os.path.join(ROOT, "node_modules/@expo-google-fonts")
 OUT = os.path.join(ROOT, "assets/fonts")
 HEBREW = list(range(0x0591, 0x05F5)) + list(range(0xFB1D, 0xFB50)) + [0x20AA]
 FACES = [
-    ("SongNookSerif", "Medium", "lora/500Medium/Lora_500Medium", "frank-ruhl-libre/400Regular/FrankRuhlLibre_400Regular"),
-    # Frank Ruhl Libre has no italic: Hebrew notes stay roman.
-    ("SongNookSerif", "MediumItalic", "lora/500Medium_Italic/Lora_500Medium_Italic", "frank-ruhl-libre/400Regular/FrankRuhlLibre_400Regular"),
-    ("SongNookSerif", "SemiBold", "lora/600SemiBold/Lora_600SemiBold", "frank-ruhl-libre/600SemiBold/FrankRuhlLibre_600SemiBold"),
-    ("SongNookSerif", "Bold", "lora/700Bold/Lora_700Bold", "frank-ruhl-libre/700Bold/FrankRuhlLibre_700Bold"),
+    ("SongNookSerif", "Medium", "lora/500Medium/Lora_500Medium", "heebo/400Regular/Heebo_400Regular"),
+    # Heebo has no italic: Hebrew notes stay upright.
+    ("SongNookSerif", "MediumItalic", "lora/500Medium_Italic/Lora_500Medium_Italic", "heebo/400Regular/Heebo_400Regular"),
+    ("SongNookSerif", "SemiBold", "lora/600SemiBold/Lora_600SemiBold", "heebo/400Regular/Heebo_400Regular"),
+    ("SongNookSerif", "Bold", "lora/700Bold/Lora_700Bold", "heebo/500Medium/Heebo_500Medium"),
     ("SongNookSans", "Regular", "plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular", "heebo/400Regular/Heebo_400Regular"),
     ("SongNookSans", "Medium", "plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium", "heebo/500Medium/Heebo_500Medium"),
     ("SongNookSans", "SemiBold", "plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold", "heebo/600SemiBold/Heebo_600SemiBold"),

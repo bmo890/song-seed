@@ -61,7 +61,8 @@ Rules:
 Fonts: **Lora** (serif — decided 2026-07-23, replacing Playfair Display app-wide)
 + **Plus Jakarta Sans** (UI). Each weight is one
 file holding both alphabets (2026-12-31, founder: "the fonts shouldn't be different just
-because I'm in RTL"): Lora with Frank Ruhl Libre's Hebrew, Jakarta with Heebo's, built by
+because I'm in RTL"): Lora and Jakarta, both with Heebo's plain Hebrew (founder: the Hebrew serif was
+"too dramatic and hard to read", "something calm and quiet"; never bring one back), built by
 `scripts/fonts/build.py` into `assets/fonts`. Same letters in every language; nothing
 swaps with the direction. Always use the usual family keys or `text.*` tokens.
 
