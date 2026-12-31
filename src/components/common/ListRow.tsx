@@ -1,6 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { IdeaPhotoThumb } from "./IdeaPhotoThumb";
+import { coverUris } from "../../design/covers";
+import type { CollectionCoverName } from "../../domain/collectionCovers";
 import { CollectionCoverById } from "./CollectionCover";
 import { Press, type PressHaptic } from "./Press";
 import { colors, spacing, text as textTokens } from "../../design/tokens";
@@ -26,6 +29,7 @@ export function ListRow({
   onLongPress,
   serifTitle = true,
   userTitle = true,
+  cover,
   testID,
   accessibilityLabel,
   selected,
@@ -35,6 +39,8 @@ export function ListRow({
   icon: ComponentProps<typeof Ionicons>["name"];
   /** The row is a collection: its cover stands in the glyph's place. */
   collectionId?: string;
+  /** A built-in cover by name, for a collection that is only shown (the welcome). */
+  cover?: CollectionCoverName;
   title: string;
   /** A short line under the title: counts, dates, provenance. */
   meta?: ReactNode;
@@ -78,6 +84,8 @@ export function ListRow({
       <View style={rowStyles.icon}>
         {collectionId ? (
           <CollectionCoverById id={collectionId} size={22} fallback={glyph} />
+        ) : cover ? (
+          <IdeaPhotoThumb uri={coverUris(cover).thumbUri} size={22} />
         ) : (
           glyph
         )}

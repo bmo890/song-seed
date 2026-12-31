@@ -120,6 +120,7 @@ export const es = {
     search: "Buscar",
     untitled: "Sin título",
     all: "Todo",
+    selected_one: "{{count}} seleccionado",
     selected: "{{count}} seleccionados",
     selectAll: "Seleccionar todo",
     cancelSelection: "Cancelar selección",
@@ -282,6 +283,7 @@ export const es = {
     title: "Título",
     length: "Duración",
     progress: "Progreso",
+    selected_one: "{{count}} seleccionado",
     selected: "{{count}} seleccionados",
   },
   workspaceBrowse: {
@@ -2364,6 +2366,7 @@ export const es = {
     chartCopied: "Cifrado copiado",
     lyricsCopied: "Letra copiada",
     versions: "Versiones {{count}}",
+    selected_one: "{{count}} seleccionada",
     selected: "{{count}} seleccionadas",
     deleteTitle: "¿Eliminar versiones de la letra?",
     deleteCurrent: "¿Eliminar la versión actual de la letra? La siguiente más reciente pasará a ser la actual.",

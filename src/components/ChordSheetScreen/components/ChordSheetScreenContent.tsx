@@ -69,6 +69,7 @@ export function ChordSheetScreenContent() {
         title={t("chordChart.title")}
         leftIcon="back"
         onLeftPress={model.goBack}
+        bareBack={isEditing}
         rightElement={
           <View style={styles.headerActions}>
             {isEditing ? (

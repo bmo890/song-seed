@@ -23,6 +23,9 @@ type Props = {
      *  screen (Settings' subpages) rather than popping a route. Routes never
      *  pass it: their label comes from the route beneath (useOriginLabel). */
     backLabel?: string;
+    /** Only the chevron, for a page whose keys need the row (the chord sheet while it is
+     *  edited): the title is never cut short for the name of the page behind it. */
+    bareBack?: boolean;
 };
 
 export function ScreenHeader({
@@ -32,6 +35,7 @@ export function ScreenHeader({
     onLeftPress,
     rightElement,
     backLabel,
+    bareBack = false,
 }: Props) {
     const { t } = useTranslation();
     const navigation = useNavigation();
@@ -99,8 +103,8 @@ export function ScreenHeader({
                             {/* Same grammar as the sketch and visited-collection nav rows:
                                 chevron + the origin's name, no pill. */}
                             <Ionicons name={dirIcon("chevron-back")} size={22} color={colors.textStrong} />
-                            {originLabel && !backLabel ? <OriginCover /> : null}
-                            {originLabel ? (
+                            {originLabel && !backLabel && !bareBack ? <OriginCover /> : null}
+                            {originLabel && !bareBack ? (
                                 <Text style={headerStyles.backLabel} numberOfLines={1}>
                                     {originLabel}
                                 </Text>

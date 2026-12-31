@@ -236,9 +236,9 @@ export function GemScene() {
 export function OrganizeScene() {
   const { t } = useTranslation();
   const collections = [
-    { title: t("welcome.demo.collection1"), count: 24 },
-    { title: t("welcome.demo.collection2"), count: 8 },
-    { title: t("welcome.demo.collection3"), count: 12 },
+    { title: t("welcome.demo.collection1"), cover: "waves" as const, count: 24 },
+    { title: t("welcome.demo.collection2"), cover: "quilt" as const, count: 8 },
+    { title: t("welcome.demo.collection3"), cover: "rays" as const, count: 12 },
   ];
   return (
     <View style={s.column}>
@@ -254,6 +254,7 @@ export function OrganizeScene() {
           <ListRow
             key={collection.title}
             icon="folder-outline"
+            cover={collection.cover}
             title={collection.title}
             meta={<ListRowMeta>{t("common.ideaCount", { count: collection.count })}</ListRowMeta>}
             onPress={noop}

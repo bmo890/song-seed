@@ -119,6 +119,7 @@ export const pt = {
     search: "Buscar",
     untitled: "Sem título",
     all: "Todos",
+    selected_one: "{{count}} selecionado",
     selected: "{{count}} selecionados",
     selectAll: "Selecionar tudo",
     cancelSelection: "Cancelar seleção",
@@ -281,6 +282,7 @@ export const pt = {
     title: "Título",
     length: "Duração",
     progress: "Progresso",
+    selected_one: "{{count}} selecionado",
     selected: "{{count}} selecionados",
   },
   workspaceBrowse: {
