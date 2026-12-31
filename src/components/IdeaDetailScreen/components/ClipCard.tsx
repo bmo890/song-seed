@@ -1,4 +1,4 @@
-import { metaLine } from "../../../i18n/direction";
+import { META_DOT, metaLine } from "../../../i18n/direction";
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { Press } from "../../common/Press";
@@ -238,7 +238,7 @@ export const ClipCard = React.memo(function ClipCard({
     : formatClipCardTime(clip.createdAt);
   const createdAtWithLayers =
     overdubStemCount > 0
-      ? `${createdAtTime} • ${t("navigation.layerCount", { count: overdubStemCount })}`
+      ? `${createdAtTime}${META_DOT}${t("navigation.layerCount", { count: overdubStemCount })}`
       : createdAtTime;
   // Thread heads carry their version quietly in the footer: "v2 · Just now".
   const createdAtLabel =

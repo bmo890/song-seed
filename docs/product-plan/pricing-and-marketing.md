@@ -93,7 +93,7 @@ The split lives in code: `src/domain/proCatalog.ts` (numbers and switches) and
   loop and pins are free, and a step back toward the original speed, key or capo always
   is); the editor's Speed & pitch tab (trimming and cutting into any number of parts are
   free); transpose, capo, making chart books and setlists (writing charts is free; a book
-  that exists always opens in the stage reader); chart PDF; Export for DAW; Sort by ear
+  that exists always opens in the stage reader); chart PDF; Export for DAW; Cleanup (was Sort by ear)
   (2026-12-26; moving, naming and tagging by hand stay free); the How you write
   page (2026-12-28); Places (2026-12-28; turning it off and forgetting a place stay free); the whole
   Word Finder; a word game beyond 1 try of each game (a spark left with nothing written
@@ -456,3 +456,4 @@ code (accounts wait for cloud); post-encryption Send copy is in §6.
   without Pro, for one sitting of half an hour (founder, same day: "they should be able to
   use it like one time ... that way they can see if it's a relevant feature that's worth
   paying for"; `services/pageTries.ts`). Reinstalling gives no try back. Called "Table sort" in the app (founder, same day). Named in the Pro page's closing line, five languages.
+- 2026-12-31 — **"Sort by ear" is now called "Cleanup"** (founder); the Table's own "Clean up" is "Arrange". Both stay Pro, with one free try.

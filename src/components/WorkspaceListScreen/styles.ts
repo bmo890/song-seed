@@ -138,7 +138,7 @@ export const styles = StyleSheet.create({
   fab: {
     position: "absolute",
     bottom: 32,
-    right: 24,
+    end: 24,
     width: 52,
     height: 52,
     borderRadius: radii.round,

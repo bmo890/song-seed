@@ -1,4 +1,4 @@
-import { metaLine } from "../../../i18n/direction";
+import { META_DOT_WIDE, metaLine } from "../../../i18n/direction";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStableArray } from "../../../hooks/useStableArray";
 import { Animated } from "react-native";
@@ -585,7 +585,7 @@ export function useCollectionScreenModel() {
     t("common.ideaCount", { count: filtersActive ? unfilteredIdeasCount : visibleIdeasCount }),
     isAllIdeas ? t("common.collectionCount", { count: activeWorkspace?.collections.length ?? 0 }) : null,
     hasActivityRangeFilter ? t("common.activitySlice") : null,
-  ].filter(Boolean).join("  •  ");
+  ].filter(Boolean).join(META_DOT_WIDE);
 
   // Ideas when the clipboard came from a list, clips when it came from a sketch.
   const duplicateWarningText =

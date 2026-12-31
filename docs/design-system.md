@@ -233,7 +233,7 @@ back/forward chevrons, toggles, and value controls: a slider that sets how much
 
 **Never mirrors:**
 1. **Time.** Play/previous/next and every transport bar (the player's, the
-   mini player's, Sort by ear's, the recorder's Discard · Record · Save). The
+   mini player's, Cleanup's, the recorder's Discard · Record · Save). The
    reel, waveforms, the minimap, scrub bars, layer lanes, marks and loops on the
    reel, and the controls that move a position on it (the inspector's edge chips,
    nudge carets and position slider: `Slider mirrors={false}`, `Stepper`
@@ -523,8 +523,12 @@ wears exactly ONE chrome, never a banner + count bar + dock together:
   collections ("View all 357 ideas"), the same screen as a collection, grouped by the sort
   menu's Group by. Never a second sticky row, never an "Unsorted" folder.
 - **Still where it landed** (`idea.placedAt` empty) is the only "unsorted" there is. Any
-  move, or "Here now" in Sort by ear, settles it. It is counted, never nagged about.
-- **Sort by ear** (Pro; `SortByEarScreen`) is one card and the places to put it:
+  move, or "Here now" in Cleanup, settles it. It is counted, never nagged about.
+- **The doors** (`common/SortDoors`, founder 2026-12-31: "hard to find"): Cleanup and Table
+  sort are one pair of ink keys, in the side menu's workspace card, above a workspace's
+  collections, and under a collection's title while something in it still lies where it
+  landed. The "…" rows stay.
+- **Cleanup** (Pro; `SortByEarScreen`; "Sort by ear" until 2026-12-31) is one card and the places to put it:
   - The card is the sounding idea at reading size; each new card plays itself, and nothing
     the person does to it (open, tag, name, drag) stops the sound.
   - Piles are structure: rows on paper. The one under a held card takes the terracotta wash

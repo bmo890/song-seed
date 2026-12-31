@@ -419,7 +419,7 @@ export function TakePinKey({
 const metaStyles = StyleSheet.create({
     pinKey: {
         position: "absolute",
-        right: 16,
+        end: 16,
         bottom: 12,
         width: 58,
         height: 58,

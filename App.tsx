@@ -80,7 +80,7 @@ import type {
 } from "./src/navigation";
 import { homeEdgeSwipe, openIdeaInCollection, registerRootNavigation } from "./src/navigation";
 import { beginUiActivity, endUiActivity } from "./src/services/interactionGate";
-import { countReceivedPackages, unopenedReceivedCount } from "./src/domain/workspaceVisibility";
+import { countReceivedPackages, isReadOnlyWorkspace, unopenedReceivedCount } from "./src/domain/workspaceVisibility";
 import { cleanupStaleShareTempFiles, purgeExpiredTrash, restoreReferencedFilesFromTrash } from "./src/services/managedMedia";
 import { purgeExpiredRecentlyDeleted } from "./src/state/recentlyDeletedActions";
 import {
@@ -690,6 +690,10 @@ function SideNavHost({
           pop: true,
         })
       }
+      sortWorkspaceId={
+        activeWorkspace && activeWorkspace.ideas.length > 0 && !isReadOnlyWorkspace(activeWorkspace) ? activeWorkspace.id : null
+      }
+      onBeforeSort={close}
       onGoRevisit={() => leave("RevisitHome")}
       onGoShelf={() => leave("ShelfHome")}
       receivedCount={receivedCount}

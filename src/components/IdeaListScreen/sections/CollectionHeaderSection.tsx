@@ -16,6 +16,9 @@ import { SideMenuButton } from "../../common/SideMenuButton";
 import { PickerEyebrow } from "../../common/PickerEyebrow";
 import { getLibraryCollectorIcon } from "../../../domain/libraryCollectorPresentation";
 import { InkLink } from "../../common/InkLink";
+import { SortDoors } from "../../common/SortDoors";
+import { ideasToSort } from "../../../domain/sortByEar";
+import { useShelfStore } from "../../../state/useShelfStore";
 import { ReadOnlyLine } from "../../common/ReadOnlyLine";
 import { ReceivedPackageMoveModal } from "../../common/ReceivedPackageMoveModal";
 import { SentLinkChip } from "../../common/SentLinkChip";
@@ -242,6 +245,15 @@ export function CollectionCollapsibleIdentity() {
     );
   }, [workspace, collection]);
   const [keepOpen, setKeepOpen] = useState(false);
+  const shelved = useShelfStore((s) => s.entries);
+  // Something here still lies where it landed: the doors to sorting stand in the open.
+  const hasToSort = useMemo(
+    () =>
+      collection != null &&
+      !screen.isReadOnly &&
+      ideasToSort(workspace, collection.id, new Set(shelved.map((entry) => entry.id))).length > 0,
+    [collection, screen.isReadOnly, shelved, workspace]
+  );
   if (screen.isAllIdeas) {
     return (
       <View style={collStyles.identityBlock} pointerEvents="none">
@@ -302,6 +314,14 @@ export function CollectionCollapsibleIdentity() {
       <View style={collStyles.linkRow} pointerEvents="box-none">
         <SentLinkChip entityId={collection.id} />
       </View>
+      {hasToSort && workspace && !libraryCollector && !pickingSongTarget ? (
+        <SortDoors
+          navigation={screen.navigation}
+          workspaceId={workspace.id}
+          collectionId={collection.id}
+          testID="collection-sort"
+        />
+      ) : null}
       {/* A received package's one real decision, in the open: where it lives
           (founder, 2026-10-11 — not behind the ⋯). */}
       {screen.isReceivedWorkspace && workspace ? (

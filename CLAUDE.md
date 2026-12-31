@@ -66,7 +66,7 @@ The hard rules below are non-negotiable.
   In the free month (founder, 2026-11-25: "people need to know what will be pro") every
   Pro door wears the mark in grey (`textMuted`) and still opens; after the month it is
   terracotta and gates. Never shown to Pro members or founding installs.
-  Table sort and Sort by ear open once without Pro after the month (founder, 2026-12-29,
+  Table sort and Cleanup open once without Pro after the month (founder, 2026-12-29,
   `ensureProOrTry`): no mark while the try is left.
   One exception (2026-11-16): a count door may pass `markInFreeMonth` so it wears the
   mark during the free month once past the free allowance (new workspace beyond 2);
@@ -87,7 +87,9 @@ The hard rules below are non-negotiable.
   a filled circle or a terracotta one.
 - Side menu (2026-10-15): workspace card (name in Lora, Collections · n, Recent
   indented beneath under a quiet label), then Compilations and Received, then
-  Loose Lyrics, Shelf, Revisit, Activity, no group labels; the three instruments
+  Loose Lyrics, Shelf, Revisit, Activity, no group labels; Cleanup and Table sort stand as a pair
+  at the foot of the workspace card (`common/SortDoors`, 2026-12-31; also on the workspace page and
+  on a collection while something in it still lies where it landed); the three instruments
   sit in the tool tray above Settings. A drawer press navigates: silent
   (`haptic="navigate"`).
 - Layers (2026-10-22): the lanes under the reel ARE the layer list (name, span,
@@ -122,7 +124,7 @@ The hard rules below are non-negotiable.
   One order everywhere: act on it → organise → go somewhere → share →
   destroy. No ellipsis on menu rows.
 
-- Sort by ear (2026-12-26, Pro): the idea that is up plays, and tapping a pile does
+- Cleanup (2026-12-26, Pro; was "Sort by ear" until 2026-12-31): the idea that is up plays, and tapping a pile does
   everything dragging does; Shelf and Let go are never drag targets. Undo instead of a
   question; a toast there sits above the piles. "Unsorted" is not a place: an idea is
   "still where it landed" until someone places it (`placedAt`).
@@ -134,7 +136,7 @@ The hard rules below are non-negotiable.
   foot, by the thumb.
   Zooming never re-renders the page (2026-12-30): every card is a plain shape, filled in a few
   a frame while near (`tableFills`); the pinch reads the two fingers itself and ends with the
-  first one up. Clean up is a menu: line up, by month, by name, by length (loose ideas only).
+  first one up. Arrange (was "Clean up") is a menu: line up, by month, by name, by length (loose ideas only).
   It is the one page that turns with the phone (founder, 2026-12-30): every other page is
   `portrait_up` in the root stack, the player over it stands upright, and sideways its tools
   stand at the end. A modal reachable from it takes `useModalOrientations`. Android gets this

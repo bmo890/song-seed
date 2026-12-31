@@ -338,6 +338,7 @@ export const pt = {
     lastWorkedDays: "Último trabalho: há {{count}} dias",
     lastWorkedLastWeek: "Último trabalho: semana passada",
     lastWorkedWeeks: "Último trabalho: há {{count}} semanas",
+    lastWorkedMonths_one: "Último trabalho: há 1 mês",
     lastWorkedMonths: "Último trabalho: há {{count}} meses",
   },
   workspaceList: {
@@ -556,12 +557,12 @@ export const pt = {
     helpPick: "Segure e solte para escolher. Depois toque em mais.",
   },
   sortByEar: {
-    title: "Organizar de ouvido",
+    title: "Pôr em ordem",
     waiting_one: "{{count}} ainda está onde caiu",
     waiting_many: "{{count}} ainda estão onde caíram",
     waiting_other: "{{count}} ainda estão onde caíram",
     nothingWaiting: "Tudo tem seu lugar",
-    sorting: "Organizando",
+    sorting: "Pôr em ordem",
     position: "{{index}} de {{count}}",
     undoLast: "Desfazer a última",
     fileInto: "Guardar em",
@@ -3861,7 +3862,7 @@ export const pt = {
     renewNoteAndroid: "Anual e mensal renovam até você cancelar. Cancele na sua conta do Google Play.",
     usedTitle: "Usado no seu mês grátis",
     used: { workspaces: "Espaços de trabalho", wordFinder: "Buscador de palavras", lyricSpark: "Faísca de letras", practice: "Ferramentas de prática", stage: "Ferramentas de palco", send: "Links do Send", layers: "Camadas" },
-    also: "Também com o Pro: Organizar de ouvido, Organizar na mesa, Como você escreve, Lugares e Exportar para DAW.",
+    also: "Também com o Pro: Pôr em ordem, Organizar na mesa, Como você escreve, Lugares e Exportar para DAW.",
     freeForGood: "Grátis para sempre: gravar, sua biblioteca, letras, cifras, backup.",
     features: {
       "0": { title: "Escreva até sair do bloqueio", body: "A Faísca de letras traz exercícios de escrita para trabalhar quando você trava. O Buscador de palavras encontra rimas, sinônimos e mais." },

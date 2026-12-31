@@ -72,7 +72,7 @@ export function SetlistDetailView({
 
   const header = (
     <View style={setStyles.header}>
-      <Text style={setStyles.eyebrow}>{t("library.setlists")}</Text>
+      <Text style={setStyles.eyebrow}>{t("setlistSong.setlist")}</Text>
       <UserText value={setlist.title} style={setStyles.title} numberOfLines={2}>
         {setlist.title}
       </UserText>

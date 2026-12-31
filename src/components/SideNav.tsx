@@ -9,6 +9,7 @@ import { dirIcon } from "../design/directionalIcons";
 import { styles } from "../styles";
 import { radii, shadows, colors, text as textTokens } from "../design/tokens";
 import { NavRow } from "./common/NavRow";
+import { SortDoors } from "./common/SortDoors";
 import { WorkspaceAvatar } from "./common/WorkspaceAvatar";
 import { getWorkspaceTheme } from "../domain/workspaceTheme";
 import { useShelfStore } from "../state/useShelfStore";
@@ -70,6 +71,9 @@ type Props = {
   recentCollections: RecentCollectionLite[];
   onGoHome: () => void;       // Switch workspace (home = workspace picker)
   onGoWorkspace: () => void;  // Collections for current workspace
+  /** The workspace Cleanup and Table sort work on; null when there is nothing to sort in it. */
+  sortWorkspaceId: string | null;
+  onBeforeSort: () => void;
   onGoSearch: () => void;
   onGoRevisit: () => void;
   onGoShelf: () => void;
@@ -96,6 +100,8 @@ export function SideNav({
   recentCollections,
   onGoHome,
   onGoWorkspace,
+  sortWorkspaceId,
+  onBeforeSort,
   onGoSearch,
   onGoRevisit,
   onGoShelf,
@@ -285,6 +291,18 @@ export function SideNav({
                 </Press>
               ))}
             </View>
+          ) : null}
+
+          {/* Sorting this workspace, by ear or by sight (founder, 2026-12-31): one tap
+              from anywhere, where the ideas it works on are named. */}
+          {sortWorkspaceId ? (
+            <SortDoors
+              navigation={null}
+              workspaceId={sortWorkspaceId}
+              beforeOpen={onBeforeSort}
+              style={sideNavStyles.sortDoors}
+              testID="nav-sort"
+            />
           ) : null}
         </View>
       </View>
@@ -537,6 +555,9 @@ const sideNavStyles = StyleSheet.create({
     borderStartColor: colors.borderMuted,
     paddingTop: 2,
     paddingBottom: 2,
+  },
+  sortDoors: {
+    paddingHorizontal: 4,
   },
   recentLabel: {
     ...textTokens.annotation,

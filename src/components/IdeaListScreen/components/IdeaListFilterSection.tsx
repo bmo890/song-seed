@@ -106,7 +106,7 @@ export function IdeaListFilterSection({
         <SearchField
           testID="collection-search"
           value={draft}
-          placeholder={t("collection.searchPlaceholder")}
+          placeholder={selectionControls ? t("common.search") : t("collection.searchPlaceholder")}
           onChangeText={handleSearchChange}
         />
       }
