@@ -295,7 +295,7 @@ Format for each entry:
 - Does: full Hebrew UI, right-to-left done per string, Hebrew rhymes and meanings, Hebrew book pages for Borrowed Words.
 - So you can: write in Hebrew in an app that was built for it, not translated afterwards.
 - Connects: a market with almost no competition.
-- Copy: **בעברית, כמו שצריך.** A songwriting app that reads right-to-left where it should and keeps the tape left-to-right where it must.
+- Copy: **חרוזים בעברית, בזמן שכותבים.** (Hebrew rhymes while you write. Name something a songwriter can use; never boast about the language itself.)
 
 ---
 
@@ -308,7 +308,7 @@ Use these to pick which features lead on a given surface.
 - **The stage musician** ("different key every gig"): Setlists → Stage reader → Transpose/capo → Reference audio. Headline: *Tonight's key, tonight's capo.*
 - **The lyricist** ("the music is fine, the words aren't"): Lyric Pad → Word Finder → Lyric Spark → Lyric versions. Headline: *When the page is blank.*
 - **The private writer** ("I don't want this anywhere"): No account → Backups you own → 14-day trash. Headline: *Yours, and only yours.*
-- **The Hebrew songwriter**: Hebrew UI → Hebrew word tools → Ben-Yehuda pages. Headline: *בעברית, כמו שצריך.*
+- **The Hebrew songwriter**: Hebrew UI → Hebrew word tools → Ben-Yehuda pages. Headline: *חרוזים בעברית, בזמן שכותבים.*
 
 ---
 
