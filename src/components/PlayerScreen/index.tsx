@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import { findWorkspaceOfIdea } from "../../state/librarySelectors";
 import { artForIdea } from "../../domain/ideaPhoto";
 import { artUris } from "../../design/covers";
@@ -295,7 +296,8 @@ function PlayerScreenInner({
     if (segments && segments.length > 1) {
       const first = segments[0];
       const last = segments[segments.length - 1];
-      return `${Math.round(first.bpm)} · ${first.meterId} → ${Math.round(last.bpm)} · ${last.meterId}`;
+      // The arrow points along time, so the line reads left to right in Hebrew too.
+      return `\u200E${Math.round(first.bpm)} · ${first.meterId} → ${Math.round(last.bpm)} · ${last.meterId}`;
     }
     return `${Math.round(grid.bpm)} bpm · ${grid.meterId}`;
   }, [playerClip?.recordingGrid]);
@@ -377,7 +379,7 @@ function PlayerScreenInner({
     const total = data.clipLyrics.total || 1;
     const index = readingStampedLyrics ? data.clipLyrics.index : total;
     const identity = total > 1 ? t("player.versionOf", { index, total }) : "v1";
-    return `${identity} · ${formatClipDate(updatedAt)}`;
+    return metaLine([identity, formatClipDate(updatedAt)]);
   }, [displayedLyricsVersion?.updatedAt, data.clipLyrics.total, data.clipLyrics.index, readingStampedLyrics, t]);
   // What sits above the transport on the listening page, so the reel can take
   // exactly the room that is left (domain/reelLanes).

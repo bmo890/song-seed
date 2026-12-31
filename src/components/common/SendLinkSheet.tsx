@@ -1,3 +1,4 @@
+import { META_DOT, metaLine } from "../../i18n/direction";
 import { useEffect, useState } from "react";
 import { canSealParcels } from "../../services/sendSeal";
 import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
@@ -338,9 +339,8 @@ function SendJobSheet({ job }: { job: SendJob }) {
           total: formatBytes(job.progress.totalBytes),
         })
       : null;
-  const supporting = [bytes, eta != null ? t("sendSheet.timeLeft", { eta: formatEta(eta) }) : null]
-    .filter(Boolean)
-    .join(" · ");
+  const supporting = metaLine([bytes, eta != null ? t("sendSheet.timeLeft", { eta: formatEta(eta) }) : null]
+    .filter(Boolean));
 
   return (
     <BottomSheet visible={visible} onClose={hide} dismissDistance={420}>
@@ -353,7 +353,7 @@ function SendJobSheet({ job }: { job: SendJob }) {
         {job.status === "ready" && job.link ? (
           <View style={local.done}>
             <Text style={local.doneMeta}>
-              {t("sendSheet.ready")} · {t("sharing.daysLeft", { count: daysUntil(job.link.expiresAt) })}
+              {t("sendSheet.ready")}{META_DOT}{t("sharing.daysLeft", { count: daysUntil(job.link.expiresAt) })}
             </Text>
             {job.link.leftOut ? (
               <Text style={local.doneMeta}>{t("sendSheet.leftOut", { count: job.link.leftOut })}</Text>
@@ -466,7 +466,7 @@ export function SendJobHost({ drawerOpen = false }: { drawerOpen?: boolean }) {
         ? t("sendSheet.failedPill")
         : job.progress.phase === "sealing"
           ? t("sendSheet.sealingDots")
-          : `${phaseLabel(job, t)} · ${Math.round(fraction * 100)}%`;
+          : metaLine([phaseLabel(job, t), `${Math.round(fraction * 100)}%`]);
 
   return (
     <BackgroundPill

@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSharedValue } from "react-native-reanimated";
 import { colors, spacing, text } from "../../design/tokens";
@@ -950,7 +951,7 @@ export function EditorScreen() {
                 }
                 summaryLine={
                     exportFlow.transformExportModalVisible
-                        ? [
+                        ? metaLine([
                               transformState.hasSpeedOrPitch
                                   ? `${transformState.playbackRate.toFixed(2)}x · ${signedNumberText(
                                         `${transformState.pitchShiftSemitones > 0 ? "+" : ""}${transformState.pitchShiftSemitones}`
@@ -958,8 +959,7 @@ export function EditorScreen() {
                                   : null,
                               transformState.hasSound ? t("player.eqTab") : null,
                           ]
-                              .filter(Boolean)
-                              .join(" · ")
+                              .filter(Boolean))
                         : undefined
                 }
                 sourceTitle={sourceClip?.title ?? ""}

@@ -225,21 +225,13 @@ back/forward chevrons, toggles, and value controls: a slider that sets how much
 
 **Never mirrors:**
 1. **Time.** Play/previous/next and every transport bar (the player's, the
-   mini player's, the recorder's Discard · Record · Save), and **every row
-   that leads with a play button: play is always on the LEFT** (founder,
-   2026-10-26). Clip cards, compact rows, takes, editor parts, practice marks,
-   setlist parts, songbook rows, received previews, the layer keys and the
-   Listen cue all read `[▶ …]`; after the play key the row follows the
-   language (title at the right, as all text is). Pin with `playRowFrame` and
-   wrap the rest in `playRowRest` (`src/i18n/direction.tsx`). A header's
-   Play ACTION button (a setlist's, a playlist's) is an action, not a row,
-   and mirrors with its header. The reel, waveforms,
-   the minimap, scrub bars, layer lanes, marks and loops on the reel, and the
-   controls that move a position on it (the inspector's edge chips, nudge
-   carets and position slider: `Slider mirrors={false}`, `Stepper` chevrons).
-   Time on tape runs left → right in every language.
+   mini player's, Sort by ear's, the recorder's Discard · Record · Save). The
+   reel, waveforms, the minimap, scrub bars, layer lanes, marks and loops on the
+   reel, and the controls that move a position on it (the inspector's edge chips,
+   nudge carets and position slider: `Slider mirrors={false}`, `Stepper`
+   chevrons). Time on tape runs left → right in every language.
 2. **Notation and instruments.** A chord staff, the metronome's beats, the
-   tuner's ♭–♯ gauge, the chord picker's letters and chord types. A chord
+   EQ's Low → Mid → High (2026-12-31), the tuner's ♭–♯ gauge, the chord picker's letters and chord types. A chord
    symbol ("C/G", "/E") reads left to right inside any line; a SEQUENCE of
    chords (a lyric line, the song's palette) follows the language.
 3. **Content.** Writing direction comes from the STRING (`UserText`,
@@ -247,9 +239,30 @@ back/forward chevrons, toggles, and value controls: a slider that sets how much
    chart takes this per line and anchors each line's chords to the edge that
    line starts at.
 
-**The record key** stays bottom-right in every language: playback rows keep
-their play button on the left, so the key never covers one (founder,
-2026-10-26). Material would move it left; the play button is why we don't.
+**A row's play key leads at the start edge** (2026-12-31): left in English, right
+in Hebrew, with the title beside it and the duration and "…" at the far end. This
+is what Apple does: in Hebrew Podcasts each episode's play key sits at the right
+edge, triangle still pointing right, "…" on the left; Apple Music in Arabic puts
+artwork and track number on the right. It replaces "play is always on the left"
+(2026-10-26). Clip cards, compact rows, takes and their older versions, editor
+parts, practice marks, setlist parts, songbook rows, received previews, the
+layer keys and the Listen cue all follow it: `playRowFrame` / `playRowRest`
+(`src/i18n/direction.tsx`). The waveform or scrub line inside the row still runs
+left → right.
+
+**A meta line is `metaLine([...])`** (2026-12-31), never a hand-made `join(" · ")`:
+"Ben · 1 בנוב׳" ran together and read "1 · Ben בנוב׳". It keeps the parts in order and
+seals each one, so "10:51 AM Sep 30th" stays whole. Lines from `t()` get it by
+themselves. A day with its month comes from `getDayMonth` ("Sep 15", "15 בספט׳",
+"15. Sept."), never month + number by hand.
+
+**The Table** fills from the start edge: in Hebrew the first collection and the first
+card of a row lie on the right, and it opens there. Where a hand put something down is
+never turned around. Undo and redo mirror.
+
+**The record key** sits at the end edge: bottom-right in English, bottom-left in
+Hebrew, always opposite the play keys so it never covers one (founder,
+2026-10-26). Same for the round + key.
 
 **A play triangle never flips**, and its optical nudge is physical
 (`marginLeft`), never `marginStart`.

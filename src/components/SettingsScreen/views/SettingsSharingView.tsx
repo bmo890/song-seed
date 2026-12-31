@@ -1,3 +1,4 @@
+import { META_DOT } from "../../../i18n/direction";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "../../common/Press";
@@ -148,7 +149,7 @@ export function SettingsSharingView() {
                   {link.title}
                 </UserText>
                 <Text style={sharingStyles.meta} numberOfLines={1}>
-                  {statusLabel(link, now, t)} · {t("sharing.itemCount", { count: link.itemCount })}
+                  {statusLabel(link, now, t)}{META_DOT}{t("sharing.itemCount", { count: link.itemCount })}
                 </Text>
               </View>
               {!expired ? (

@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { haptic } from "../../design/haptics";
@@ -37,8 +38,8 @@ function formatCardDate(ts: number, language: string, t: TFunction): string {
   const days = Math.round((startOf(new Date()) - startOf(date)) / 86400000);
   const locale = formatLocaleFor(language);
   const time = date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
-  if (days <= 0) return `${t("time.today")} · ${time}`;
-  if (days === 1) return `${t("time.yesterday")} · ${time}`;
+  if (days <= 0) return metaLine([t("time.today"), time]);
+  if (days === 1) return metaLine([t("time.yesterday"), time]);
   if (days < 7) return t("lyrics.daysAgoShort", { count: days });
   return date.toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
@@ -158,7 +159,7 @@ export function LyricsVersionsPanel({ projectIdea, toolbarLeading }: LyricsVersi
     ].filter(Boolean);
     const message =
       refParts.length > 0
-        ? `${baseMessage} ${t("lyrics.refFallback", { used: refParts.join(" · ") })}`
+        ? `${baseMessage} ${t("lyrics.refFallback", { used: metaLine(refParts) })}`
         : baseMessage;
 
     AppAlert.destructive(t("lyrics.deleteTitle"), message, () => {
@@ -230,12 +231,12 @@ export function LyricsVersionsPanel({ projectIdea, toolbarLeading }: LyricsVersi
   const numberOf = (version: LyricsVersion) => versions.findIndex((item) => item.id === version.id) + 1;
   const metaOf = (version: LyricsVersion) => {
     const lineCount = version.document.lines.filter((line) => line.text.trim().length > 0).length;
-    return [
+    return metaLine([
       t("clipLineage.versionTag", { number: numberOf(version) }),
       formatCardDate(version.updatedAt, language, t),
       t("lyrics.lineCount", { count: lineCount }),
       ...(versionHasChords(version) ? [t("lyrics.chords")] : []),
-    ].join(" · ");
+    ]);
   };
   const pressVersion = (version: LyricsVersion) => {
     if (selectionMode) {

@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Spinner } from "../../common/Spinner";
@@ -30,7 +31,7 @@ function formatDeviceLabel(device: { name: string; type: string }, t: TFunction)
     if (!prefix) return device.name.trim() || t("recording.unnamedInput");
     if (device.type !== "builtin_mic") {
         const trimmed = device.name.trim();
-        if (trimmed) return `${prefix} · ${trimmed}`;
+        if (trimmed) return metaLine([prefix, trimmed]);
     }
     return prefix;
 }

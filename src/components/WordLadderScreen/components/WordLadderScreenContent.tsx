@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import { useEffect, useState } from "react";
 import {
   Keyboard,
@@ -282,14 +283,14 @@ export function WordLadderScreenContent() {
                       hitSlop={{ top: 5, bottom: 5 }}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: used }}
-                      accessibilityLabel={`${spark.seedA} · ${spark.seedB}`}
+                      accessibilityLabel={metaLine([spark.seedA, spark.seedB])}
                     >
                       <View style={[contentStyles.sparkDot, used ? contentStyles.sparkDotUsed : null]} />
                       <UserText
                         value={spark.seedA}
                         style={[contentStyles.sparkText, scaledToken, used ? contentStyles.sparkTextUsed : null]}
                       >
-                        {spark.seedA} · {spark.seedB}
+                        {metaLine([spark.seedA, spark.seedB])}
                       </UserText>
                     </Press>
                   );

@@ -66,13 +66,12 @@ export const ltrRow: { flexDirection: "row" | "row-reverse" } = {
 };
 
 /**
- * A playback row (founder, 2026-10-26): its play key sits on the LEFT in every
- * language, because play points into time and time runs left to right. Pin the
- * row with `playRowFrame` and wrap everything after the play key in
- * `playRowRest`, which hands the words back to the language: in Hebrew the title
- * reads from the right and trailing times sit beside the play key.
+ * A playback row leads with its play key at the edge reading starts from: left in
+ * English, right in Hebrew, as Apple's own Hebrew lists do (checked on Podcasts and
+ * Music, 2026-12-31; it was pinned left from 2026-10-26). The triangle never flips,
+ * and time inside the row (a waveform, a scrub line) still runs left to right.
  */
-export const playRowFrame = { direction: "ltr" as const };
+export const playRowFrame = { direction: (I18nManager.isRTL ? "rtl" : "ltr") as "rtl" | "ltr" };
 export const playRowRest = {
   flex: 1,
   minWidth: 0,
@@ -153,7 +152,8 @@ type UserTextProps = TextProps & {
 
 export function UserText({ value, direction = "auto", fallbackDirection, align = "ui", style, children, ...props }: UserTextProps) {
   const source = value ?? (typeof children === "string" ? children : "");
-  const resolved = resolveContentDirection(source, direction, fallbackDirection);
+  // A line that carries its own mark (`metaLine`) has already said which way it reads.
+  const resolved = source.startsWith("\u200F") ? "rtl" : resolveContentDirection(source, direction, fallbackDirection);
   return <Text {...props} style={[contentDirectionStyle(resolved, align), style]}>{children}</Text>;
 }
 
@@ -196,3 +196,29 @@ export const UserTextInput = React.forwardRef<TextInput, UserTextInputProps>(fun
     />
   );
 });
+
+/**
+ * The dot between the parts of a meta line. In Hebrew each part has to be kept apart
+ * from the next: "Ben · 1 בנוב׳" ran together as one left-to-right stretch and read
+ * "1 · Ben בנוב׳" (2026-12-31). The marks on both sides of the dot hold the order.
+ */
+const keepApart = (dot: string) => (I18nManager.isRTL ? `\u200F${dot}\u200F` : dot);
+export const META_DOT = keepApart(" · ");
+/** The same, with a page header's wider breath. */
+export const META_DOT_WIDE = keepApart("  ·  ");
+/** Opens a meta line whose first part may be Latin ("v3 · 12 באוג׳"): a line takes its
+ *  direction from its first letter, and this makes that letter Hebrew's. */
+export const META_LEAD = I18nManager.isRTL ? "\u200F" : "";
+
+/** One part, sealed off so its neighbours cannot reach into it: a clip called
+ *  "10:51 AM Sep 30th" keeps its time in front. */
+const sealed = (part: string | number | false | null | undefined) => `\u2068${part}\u2069`;
+
+/** The parts of a meta line, in reading order in every language. */
+export function metaLine(
+  parts: readonly (string | number | false | null | undefined)[],
+  dot: string = META_DOT
+): string {
+  if (!parts.length) return "";
+  return META_LEAD ? META_LEAD + parts.map(sealed).join(dot) : parts.join(dot);
+}

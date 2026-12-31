@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import type { ComponentProps } from "react";
 import type { Ionicons } from "@expo/vector-icons";
 import type { TFunction } from "i18next";
@@ -77,5 +78,5 @@ export function describeDeletedItem(
     const parts = [kind, t("recentlyDeleted.daysLeft", { count: deletedItemDaysLeft(item, opts.now) })];
     if (opts.bytes && opts.bytes > 0) parts.push(formatBytes(opts.bytes));
     const title = item.title.trim() || t("common.untitled");
-    return { icon, kind, meta: parts.join(" · "), title, serifTitle };
+    return { icon, kind, meta: metaLine(parts), title, serifTitle };
 }

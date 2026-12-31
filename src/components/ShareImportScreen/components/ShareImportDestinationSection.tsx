@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Press } from "../../common/Press";
@@ -44,7 +45,7 @@ export function ShareImportDestinationSection({
   // The path only adds something when the collection sits inside another one.
   const currentMeta =
     currentCollectionPathLabel && currentCollection && currentCollectionPathLabel !== currentCollection.title
-      ? `${t("shareImport.currentCollection")} · ${currentCollectionPathLabel}`
+      ? metaLine([t("shareImport.currentCollection"), currentCollectionPathLabel])
       : t("shareImport.currentCollection");
   return (
     <View style={styles.section}>

@@ -1,3 +1,4 @@
+import { META_DOT_WIDE } from "../../i18n/direction";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -193,7 +194,7 @@ export function SortByEarScreen() {
         <Text style={s.barTitle} numberOfLines={1} accessibilityRole="header">
           {t("sortByEar.sorting")}
           {finished ? null : (
-            <Text style={s.barCount}>{`  ·  ${t("sortByEar.position", { index: position + 1, count: total })}`}</Text>
+            <Text style={s.barCount}>{`${META_DOT_WIDE}${t("sortByEar.position", { index: position + 1, count: total })}`}</Text>
           )}
         </Text>
         <View style={position === 0 ? s.asleep : null}>
@@ -266,7 +267,7 @@ export function SortByEarScreen() {
           <View style={s.pilesHead} onLayout={(event) => keepToastsOffPiles({ pilesTop: event.nativeEvent.layout.y })}>
             <Text style={s.label} numberOfLines={1}>
               {t("sortByEar.fileInto")}
-              {workspace ? `  ·  ${workspace.title}` : ""}
+              {workspace ? `${META_DOT_WIDE}${workspace.title}` : ""}
             </Text>
             <Text style={s.hint}>{t(open ? "sortByEar.tapToFile" : "sortByEar.dragOrTap")}</Text>
           </View>

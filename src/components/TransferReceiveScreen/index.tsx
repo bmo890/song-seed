@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../i18n/direction";
 import { returnHome } from "../../navigation";
 import { reportUnsupportedImports } from "../common/importFeedback";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -479,10 +480,10 @@ export function TransferReceiveScreen() {
     const meta = active
       ? t("transferReceive.downloading", { percent: Math.round(phase.itemFraction * 100) })
       : archive
-        ? `${archiveLabel} · ${formatBytes(item.size)}`
+        ? metaLine([archiveLabel, formatBytes(item.size)])
         : formatBytes(item.size);
     return (
-      // A clip's row plays: ▶ on the left in every language; the words follow it.
+      // A clip's row plays: ▶ leads at the start edge; the words follow it.
       <SurfaceCard key={item.itemId} style={[local.row, archive ? null : playRowFrame]}>
         {archive ? (
           <View style={local.lead}>
@@ -593,12 +594,12 @@ export function TransferReceiveScreen() {
         const totalBytes = transfer.items.reduce((sum, item) => sum + item.size, 0);
         const hasArchive = transfer.items.some(isArchiveItem);
         const title = transfer.title || t("transferReceive.sentMusic");
-        const metaLine = [
+        const meta = metaLine([
           t("transferReceive.from", { name: transfer.sender.name || t("transferReceive.someone") }),
           t("transferReceive.fileCount", { count: transfer.items.length }),
           formatBytes(totalBytes),
           t("transferReceive.daysLeft", { count: daysUntil(transfer.expiresAt) }),
-        ].join("  ·  ");
+        ], META_DOT_WIDE);
         const keyLabel = done
           ? t("transferReceive.saved")
           : saving
@@ -615,7 +616,7 @@ export function TransferReceiveScreen() {
               <UserText value={title} style={local.title} numberOfLines={2}>
                 {title}
               </UserText>
-              <Text style={local.meta}>{metaLine}</Text>
+              <Text style={local.meta}>{meta}</Text>
             </View>
 
             {transfer.message ? (

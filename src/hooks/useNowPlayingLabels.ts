@@ -1,3 +1,4 @@
+import { metaLine } from "../i18n/direction";
 import { useShallow } from "zustand/react/shallow";
 import { artUris } from "../design/covers";
 import { artForIdea } from "../domain/ideaPhoto";
@@ -25,7 +26,7 @@ export function useNowPlayingLabels() {
       const collectionTitle = getCollectionById(workspace, idea.collectionId)?.title;
       const subtitle =
         idea.kind === "project"
-          ? [idea.title, collectionTitle].filter(Boolean).join(" · ")
+          ? metaLine([idea.title, collectionTitle].filter(Boolean))
           : collectionTitle ?? idea.title;
       // The art that stands for it while it plays: its photo, else its collection's cover.
       const photo = artUris(artForIdea(idea, workspace.collections));

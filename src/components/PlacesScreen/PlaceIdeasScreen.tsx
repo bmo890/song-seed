@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import { shownPhotoOf } from "../../domain/ideaPhoto";
 import { useCallback, useEffect, useRef } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
@@ -142,7 +143,7 @@ function PlacedIdeaCard({ item }: { item: PlacedIdea }) {
       footerContent={
         <View style={base.ideasListMetaRow}>
           <Text style={base.ideasListCreatedAtText} numberOfLines={1}>
-            {[formatClipCardTime(item.at), item.collectionTitle].filter(Boolean).join(" · ")}
+            {metaLine([formatClipCardTime(item.at), item.collectionTitle].filter(Boolean))}
           </Text>
           <ViewInCollectionButton
             onPress={() => void viewInCollection()}

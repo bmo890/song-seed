@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../../i18n/direction";
 import { ViewInCollectionButton } from "../../common/ViewInCollectionButton";
 import { SentLinkChip } from "../../common/SentLinkChip";
 import { useState } from "react";
@@ -110,7 +111,7 @@ export function PlaylistDetailView({
       <Text style={detailStyles.title} numberOfLines={2}>
         {playlist.title}
       </Text>
-      <Text style={detailStyles.meta}>{metaParts.join("  ·  ")}</Text>
+      <Text style={detailStyles.meta}>{metaLine(metaParts, META_DOT_WIDE)}</Text>
       <View style={detailStyles.linkChipRow}>
         <SentLinkChip entityId={playlist.id} />
       </View>

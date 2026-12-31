@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import { useNavigation } from "@react-navigation/native";
 import { useAudioPlayer } from "expo-audio";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -759,12 +760,12 @@ export function BluetoothCalibrationScreen() {
 
   const activeCalibration = calibrations.find((calibration) => calibration.routeKey === activeRouteKey);
   const routeMeta = isBluetoothRoute
-    ? [
+    ? metaLine([
         activeCalibration
           ? t("bluetoothCalibration.calibratedMs", { value: activeCalibration.offsetMs })
           : t("bluetoothCalibration.notCalibrated"),
         ...(reportedLatencyMs != null ? [t("bluetoothCalibration.reports", { value: reportedLatencyMs })] : []),
-      ].join(" · ")
+      ])
     : t("bluetoothCalibration.switchOutput");
   // Read from the numbers on screen, so it holds on every way to a result (a failed
   // click pass, a seeded start) and follows the ± fine-tune instead of going stale.

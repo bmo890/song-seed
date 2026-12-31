@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import React, { useState } from "react";
 import { Alert, View } from "react-native";
 import { Press } from "../../common/Press";
@@ -240,11 +241,13 @@ export const ClipCard = React.memo(function ClipCard({
       ? `${createdAtTime} • ${t("navigation.layerCount", { count: overdubStemCount })}`
       : createdAtTime;
   // Thread heads carry their version quietly in the footer: "v2 · Just now".
-  const versionPrefix =
+  const createdAtLabel =
     entry.kind === "evolution" && !entry.indented && (entry.versionCount ?? 0) > 1
-      ? `${t("clipLineage.versionTag", { number: entry.versionNumber ?? entry.versionCount })} · `
-      : "";
-  const createdAtLabel = `${versionPrefix}${createdAtWithLayers}`;
+      ? metaLine([
+          t("clipLineage.versionTag", { number: entry.versionNumber ?? entry.versionCount }),
+          createdAtWithLayers,
+        ])
+      : createdAtWithLayers;
   // Playback survives selection mode: the lead glyph is its own hit target, so
   // you can audition each candidate before committing to a multi-select.
   const canToggleInlinePlayback = !isDraftProject && !isParentPicking;

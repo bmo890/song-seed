@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../i18n/direction";
 import { shownPhotoOf } from "../../domain/ideaPhoto";
 import { ideaPlace } from "../../domain/places";
 import { useCallback, useMemo, useState } from "react";
@@ -116,14 +117,13 @@ export function SortCard({
     details.chart.length > 0 ? t("sortByEar.chords") : null,
   ].filter((page): page is string => page != null);
   const tags = (clip.tags ?? []).map((tag) => getTagLabel(tag, idea.customTags, customTags)).join(", ");
-  const meta = [
+  const meta = metaLine([
     collectionTitle,
     isSketch ? `${t("brand.sketch")}, ${t("brand.takeCount", { count: buildClipLineages(idea.clips).length })}` : formatClipCardTime(getIdeaCreatedAt(idea)),
     tags,
     ideaPlace(idea)?.area ?? ideaPlace(idea)?.city,
   ]
-    .filter(Boolean)
-    .join("  ·  ");
+    .filter(Boolean), META_DOT_WIDE);
 
   // ── The playhead's reading, following a held scrub ─────────────────────────
   const [scrubbing, setScrubbing] = useState<number | null>(null);
@@ -367,7 +367,7 @@ export function SortCard({
             importantForAccessibility="no-hide-descendants"
           >
             <Text style={s.footText} numberOfLines={1}>
-              {open ? t("common.close") : pages.join("  ·  ")}
+              {open ? t("common.close") : metaLine(pages, META_DOT_WIDE)}
             </Text>
             <Ionicons name={open ? "chevron-up" : "chevron-down"} size={13} color={colors.textSecondary} />
           </Press>

@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../../design/tokens";
@@ -107,7 +108,7 @@ export function SettingsLibraryView({
           <View style={settingsScreenStyles.backupFileNameRow}>
             <Text style={settingsScreenStyles.backupFileName} numberOfLines={2}>
               {backupFlow.automaticBackupHint
-                ? `${backupFlow.automaticBackupStatus} · ${backupFlow.automaticBackupHint}`
+                ? metaLine([backupFlow.automaticBackupStatus, backupFlow.automaticBackupHint])
                 : backupFlow.automaticBackupStatus}
             </Text>
           </View>

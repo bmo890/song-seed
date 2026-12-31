@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import React, { useCallback, useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -130,7 +131,7 @@ export function SetlistSongScreen() {
           >
             {entry.title}
           </UserText>
-          <Text style={styles.meta}>{metaParts.join(" · ")}</Text>
+          <Text style={styles.meta}>{metaLine(metaParts)}</Text>
 
           <View style={styles.actionRow}>
             <Press
@@ -178,12 +179,11 @@ export function SetlistSongScreen() {
           <View style={styles.list}>
             {entry.parts.map((part) => {
               const isNowPlaying = playerTarget?.clipId === part.clipId && playerTarget?.ideaId === idea?.id;
-              const partMeta = [
+              const partMeta = metaLine([
                 part.sectionCount > 0 ? t("setlistSong.sectionCount", { count: part.sectionCount }) : null,
                 part.pinCount > 0 ? t("setlistSong.pinCount", { count: part.pinCount }) : null,
               ]
-                .filter((chip): chip is string => !!chip)
-                .join(" · ");
+                .filter((chip): chip is string => !!chip));
               const partIsMachine = looksMachineNamed(part.title);
 
               return (
@@ -205,7 +205,7 @@ export function SetlistSongScreen() {
                       <Ionicons name="play" size={13} color={colors.textStrong} />
                     )}
                   </View>
-                  {/* Play leads on the left in every language; the rest follows it. */}
+                  {/* Play leads at the start edge; the rest follows it. */}
                   <View style={[playRowRest, { gap: 14 }]}>
                   <View style={styles.partMain}>
                     <UserText

@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutChangeEvent,
@@ -315,7 +316,7 @@ function PlayerLyricsPanelInner({
             ) : null}
             {!isExpanded && (versionLabel || updatedAtLabel) ? (
               <Text style={[appStyles.playerLyricsMeta, appStyles.recordingLyricsMeta]}>
-                {[versionLabel, updatedAtLabel].filter(Boolean).join(" · ")}
+                {metaLine([versionLabel, updatedAtLabel].filter(Boolean))}
               </Text>
             ) : null}
           </Pressable>
@@ -561,7 +562,7 @@ function PlayerLyricsPanelInner({
         <View style={styles.headerText}>
           <Text style={styles.kicker}>{t("common.lyrics")}</Text>
           <Text style={styles.meta}>
-            {versionLabel} · {updatedAtLabel}
+            {metaLine([versionLabel, updatedAtLabel])}
           </Text>
           {!isExpanded && previewText ? (
             <Text style={styles.summary} numberOfLines={2}>

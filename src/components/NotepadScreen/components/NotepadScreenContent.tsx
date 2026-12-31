@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../../i18n/direction";
 import { NewSketchSheet } from "./NewSketchSheet";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -234,7 +235,7 @@ function SparkListItem<T extends { id: string; title: string }>({
           </UserText>
         )}
         <Text style={noteStyles.cardMeta} numberOfLines={1}>
-          {untitled ? meta : `${methodName} · ${meta}`}
+          {untitled ? meta : metaLine([methodName, meta])}
         </Text>
       </View>
       {selectionMode ? (
@@ -429,7 +430,7 @@ export function NotepadScreenContent() {
   // where a song's lyrics live): one quiet line, with the count.
   const countLabel = isSparkPage
     ? t("notepad.sparkCountLabel", { count: sparkCount })
-    : `${t("notepad.subtitle")}  ·  ${t("notepad.pageCount", { count: totalNoteCount })}`;
+    : metaLine([t("notepad.subtitle"), t("notepad.pageCount", { count: totalNoteCount })], META_DOT_WIDE);
   const pageEmpty = isSparkPage ? sparkCount === 0 : totalNoteCount === 0;
   const selectedCount =
     selectedNoteIds.length + selectedLadderIds.length + selectedCutUpIds.length + selectedMagpieIds.length;

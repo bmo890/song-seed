@@ -1,3 +1,4 @@
+import { META_DOT, metaLine } from "../../i18n/direction";
 import { returnHome } from "../../navigation";
 import React from "react";
 import { View } from "react-native";
@@ -111,9 +112,7 @@ export function RecordingScreen() {
   ]);
   const meterLabel =
     METRONOME_METER_PRESETS.find((p) => p.id === screen.metronome.meterId)?.label ?? "";
-  const metronomeSummary = `${screen.metronome.bpm} · ${meterLabel}${
-    screen.metronome.countInBars > 0 ? ` · ${t("recording.countSummary", { count: screen.metronome.countInBars })}` : ""
-  }`;
+  const metronomeSummary = metaLine([screen.metronome.bpm, `${meterLabel}${screen.metronome.countInBars > 0 ? `${META_DOT}${t("recording.countSummary", { count: screen.metronome.countInBars })}` : ""}`]);
 
   return (
     // The room changes colour, not shape: a live take washes the page to

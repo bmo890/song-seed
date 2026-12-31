@@ -1,3 +1,4 @@
+import { META_DOT, metaLine } from "../../i18n/direction";
 import { deleteWithUndo } from "../common/deleteFeedback";
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -53,7 +54,7 @@ function formatReceivedLine(pkg: Workspace, t: TFunction, locale: string): strin
   }
   const count = pkg.ideas.length;
   parts.push(t("received.items", { count }));
-  return parts.join(" · ");
+  return metaLine(parts);
 }
 
 /**
@@ -170,7 +171,7 @@ export function ReceivedScreen() {
         {packages.length > 0 && !selecting ? (
           <Text style={receivedStyles.countLine}>
             {t("received.packages", { count: packages.length })}
-            {unopenedCount > 0 ? ` · ${t("received.newCount", { count: unopenedCount })}` : ""}
+            {unopenedCount > 0 ? `${META_DOT}${t("received.newCount", { count: unopenedCount })}` : ""}
           </Text>
         ) : null}
         <View style={receivedStyles.list}>
@@ -224,7 +225,7 @@ export function ReceivedScreen() {
                     {pkg.received?.shareTitle ?? pkg.title}
                   </Text>
                   <Text style={receivedStyles.packageMeta} numberOfLines={1}>
-                    {t(`received.${kind}`)} · {formatReceivedLine(pkg, t, formatLocale)}
+                    {t(`received.${kind}`)}{META_DOT}{formatReceivedLine(pkg, t, formatLocale)}
                   </Text>
                 </View>
                 {unopened && !selecting ? (

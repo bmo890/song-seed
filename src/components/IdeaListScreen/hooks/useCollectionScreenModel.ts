@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStableArray } from "../../../hooks/useStableArray";
 import { Animated } from "react-native";
@@ -285,7 +286,7 @@ export function useCollectionScreenModel() {
       return groupIdeasBy(shown, byCollection ? (idea) => idea.collectionId : ideaTimeOfDay).flatMap((group) => {
         const label = byCollection ? collectionTitleById?.get(group.key) ?? "" : t(`ideaGroups.${group.key}`);
         return group.ideas.map((idea, index) => ({
-          ...buildIdeaEntry(idea, index === 0 ? `${label} · ${group.ideas.length}` : null),
+          ...buildIdeaEntry(idea, index === 0 ? metaLine([label, group.ideas.length]) : null),
           dayLabel: label,
         }));
       });
@@ -557,7 +558,7 @@ export function useCollectionScreenModel() {
           .join(", ")
       );
     }
-    return { label: parts.join(" · "), shown: visibleIdeasCount, total: unfilteredIdeasCount };
+    return { label: metaLine(parts), shown: visibleIdeasCount, total: unfilteredIdeasCount };
   }, [
     filtersActive,
     ideasFilter,

@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import React, { type ReactNode } from "react";
 import { I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -70,7 +71,7 @@ export function meterSummary(
 ) {
   const meter = METRONOME_METER_PRESETS.find((preset) => preset.id === meterId)?.label ?? "";
   const feel = getMetronomeFeels(meterId, supportsRests).find((candidate) => candidate.id === feelId);
-  return feel ? `${meter} · ${feelLabel(feel, t)}` : meter;
+  return feel ? metaLine([meter, feelLabel(feel, t)]) : meter;
 }
 
 /** "Click · Beep, Visual", or "Silent" with every cue off. `clickVoice` is
@@ -82,10 +83,10 @@ export function soundSummary(
 ) {
   const onCues = (["beep", "visual", "haptic"] as const).filter((key) => outputs[key]);
   if (onCues.length === 0) return t("metronome.cuesOff");
-  return [
+  return metaLine([
     ...(clickVoice && outputs.beep ? [t(CLICK_VOICE_LABEL_KEYS[clickVoice])] : []),
     onCues.map((key) => t(`metronome.${key}`)).join(", "),
-  ].join(" · ");
+  ]);
 }
 
 /**

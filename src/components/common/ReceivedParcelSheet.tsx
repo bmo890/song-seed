@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import React, { useEffect, useMemo, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -101,14 +102,13 @@ function ReceivedParcelSheet({ pkg }: { pkg: Workspace }) {
   const shownRows = rows.slice(0, PARCEL_ROWS_MAX);
   const moreRows = rows.length - shownRows.length;
 
-  const meta = [
+  const meta = metaLine([
     pkg.received?.senderName ? t("received.from", { name: pkg.received.senderName }) : t("received.fromSomeone"),
     pkg.received?.receivedAt
       ? new Date(pkg.received.receivedAt).toLocaleDateString(formatLocale, { month: "short", day: "numeric" })
       : null,
   ]
-    .filter(Boolean)
-    .join(" · ");
+    .filter(Boolean));
 
   const destination =
     plan.mode === "own-workspace"

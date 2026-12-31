@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../i18n/direction";
 import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "../common/Press";
@@ -90,12 +91,11 @@ export function SaveDestinationPickerSheet({
               {group.items.map((destination, index) => {
                 const isSelected = destination.collectionId === selectedCollectionId;
                 const isOrigin = destination.collectionId === originCollectionId;
-                const meta = [
+                const meta = metaLine([
                   t("brand.ideaCount", { count: destination.itemCount }),
                   destination.lastWorkedAt > 0 ? formatLastEdited(destination.lastWorkedAt) : null,
                 ]
-                  .filter(Boolean)
-                  .join("  ·  ");
+                  .filter(Boolean), META_DOT_WIDE);
                 return (
                   <Press
                     // haptics.ts: light → a small state flip (a choice in a set).

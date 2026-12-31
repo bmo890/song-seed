@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../../i18n/direction";
 import { usePickingSongLabel } from "../../common/pickingSongLabel";
 import { useMemo, useState } from "react";
 import ReAnimated, {
@@ -252,7 +253,7 @@ export function CollectionCollapsibleIdentity() {
   if (!collection) return null;
 
   const ideaMeta = screen.ideasHeaderMeta;
-  const metaLine = [ideaMeta, lastEditedMeta].filter(Boolean).join("  ·  ");
+  const meta = metaLine([ideaMeta, lastEditedMeta].filter(Boolean), META_DOT_WIDE);
 
   return (
     // Non-interactive (box-none): drags on the title fall through to the list
@@ -278,7 +279,7 @@ export function CollectionCollapsibleIdentity() {
           <UserText value={collection.title} style={collStyles.collectionTitle} numberOfLines={2}>
             {collection.title}
           </UserText>
-          <Text style={collStyles.meta}>{metaLine}</Text>
+          <Text style={collStyles.meta}>{meta}</Text>
         </View>
         <Press
           onPress={() => openCollectionCover(collection.id)}

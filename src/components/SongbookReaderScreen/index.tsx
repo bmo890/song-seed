@@ -122,7 +122,7 @@ export function SongbookReaderScreen() {
             feel="glyph"
             // haptics.ts: tap → a control acted.
             haptic="tap"
-            // [▶ 3:12] reads left to right in every language: play leads its time.
+            // Play leads its time.
             style={[styles.stripKey, playRowFrame]}
             onPress={reader.toggleSongAudio}
             accessibilityRole="button"

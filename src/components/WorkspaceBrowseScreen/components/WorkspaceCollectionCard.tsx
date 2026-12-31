@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../../i18n/direction";
 import { StyleSheet, Text, View } from "react-native";
 import { Press } from "../../common/Press";
 import { Ionicons } from "@expo/vector-icons";
@@ -80,13 +81,13 @@ export function WorkspaceCollectionCard({
   const { t } = useTranslation();
   const { collection, itemCount, childCollectionCount, matches } = entry;
 
-  const metaParts = [
+  const metaParts = metaLine([
     t("brand.ideaCount", { count: itemCount }),
     childCollectionCount > 0
       ? t("workspaceBrowse.subcollection", { count: childCollectionCount })
       : null,
     formatLastEdited(collection.updatedAt),
-  ].filter(Boolean).join("  ·  ");
+  ].filter(Boolean), META_DOT_WIDE);
 
   return (
     <Press

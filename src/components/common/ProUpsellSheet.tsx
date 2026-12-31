@@ -1,3 +1,4 @@
+import { META_DOT_WIDE } from "../../i18n/direction";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Linking, Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import ReAnimated from "react-native-reanimated";
@@ -233,7 +234,7 @@ function ProUpsellPage({ onClose }: { onClose: () => void }) {
               <Text style={s.usedLine}>
                 {used.map((entry, index) => (
                   <Text key={entry.group}>
-                    {index > 0 ? "  ·  " : ""}
+                    {index > 0 ? META_DOT_WIDE : ""}
                     {t(`pro.used.${entry.group}`)} <Text style={s.usedCount}>{entry.count}</Text>
                   </Text>
                 ))}

@@ -1,4 +1,3 @@
-import { I18nManager } from "react-native";
 import type { ImageStyle, TextStyle, ViewStyle } from "react-native";
 import { colors, radii } from "../design/tokens";
 
@@ -106,9 +105,9 @@ export const songDetailHistoryStyles = {
     position: "relative",
     marginHorizontal: 6,
     paddingTop: 4,
-    // Physical: the stem and its nodes are drawn at physical left offsets, and a
-    // take row is a playback row ([▶ … ] left to right, like every clip card).
-    paddingLeft: 34,
+    // Logical, like the stem and its nodes below: the thread hangs on the side
+    // reading starts from, beside the play keys.
+    paddingStart: 34,
   },
   // The stem is drawn per row, never as one span: each row carries a segment
   // into its node, and only a row with history below it continues past. That
@@ -118,13 +117,13 @@ export const songDetailHistoryStyles = {
   // of the 18pt first line); x = -14.75 centres the 1.5px line on the 9px node.
   songDetailStemSegmentIn: {
     position: "absolute",
-    left: -14.75,
+    start: -14.75,
     width: 1.5,
     backgroundColor: "rgba(184,125,107,0.35)",
   },
   songDetailStemSegmentOn: {
     position: "absolute",
-    left: -14.75,
+    start: -14.75,
     top: 20,
     bottom: -1.5,
     width: 1.5,
@@ -135,9 +134,6 @@ export const songDetailHistoryStyles = {
   // not a checkbox no other surface uses.
   songDetailStemRow: {
     position: "relative",
-    // A take is a playback row: ▶ on the left in every language (founder,
-    // 2026-10-26). The words inside follow the language (songDetailStemRowBody).
-    direction: "ltr",
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 9,
@@ -170,13 +166,20 @@ export const songDetailHistoryStyles = {
     justifyContent: "center",
     flexShrink: 0,
   },
-  // elapsed · scrub line · total · ✕: a timeline, left to right in every language.
+  // The timeline, then the ✕ at the row's end edge.
   songDetailStemScrubRow: {
-    direction: "ltr",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     marginTop: 6,
+  },
+  // elapsed · scrub line · total: left to right in every language.
+  songDetailStemScrubTimeline: {
+    flex: 1,
+    direction: "ltr",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   songDetailStemScrubTrack: {
     flex: 1,
@@ -186,10 +189,10 @@ export const songDetailHistoryStyles = {
     backgroundColor: "#FDF5F2",
   },
   // Hollow node centred on the stem line (line x = 9 within .songDetailStem;
-  // row content starts at paddingLeft 22, so the node backs up into the gutter).
+  // row content starts at paddingStart 22, so the node backs up into the gutter).
   songDetailStemNode: {
     position: "absolute",
-    left: -18.5,
+    start: -18.5,
     top: 15.5,
     width: 9,
     height: 9,
@@ -203,7 +206,6 @@ export const songDetailHistoryStyles = {
     borderColor: "#B87D6B",
   },
   songDetailStemRowBody: {
-    direction: I18nManager.isRTL ? "rtl" : "ltr",
     flex: 1,
     minWidth: 0,
   },

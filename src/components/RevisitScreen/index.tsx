@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Press } from "../common/Press";
@@ -112,7 +113,7 @@ export function RevisitScreen() {
             {populatedSections.length > 0 ? (
               <View style={revisitStyles.pageHeader}>
                 <Text style={revisitStyles.todayLine}>
-                  {`${screen.dailyRefresh ? dateLabel : t("revisit.toRevisit")} · ${t("revisit.ideaCount", { count: shownCount })}`}
+                  {metaLine([screen.dailyRefresh ? dateLabel : t("revisit.toRevisit"), t("revisit.ideaCount", { count: shownCount })])}
                 </Text>
               </View>
             ) : null}

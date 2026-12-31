@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "../../common/Press";
 import { Ionicons } from "@expo/vector-icons";
@@ -140,7 +141,7 @@ export function SetlistEntryBuilderView({
                 <CheckRow
                   key={clip.id}
                   label={clip.isPrimary ? `${clip.title}  (${t("library.main")})` : clip.title}
-                  detail={extras.length > 0 ? extras.join(" · ") : null}
+                  detail={extras.length > 0 ? metaLine(extras) : null}
                   checked={clipIds.includes(clip.id)}
                   onPress={() => onToggleClip(clip.id)}
                 />

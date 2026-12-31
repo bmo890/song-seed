@@ -285,7 +285,7 @@ export const songDetailStyles = {
   // paper under the meta line. Transport rows never mirror (docs/design-system.md
   // "Direction policy"): the play glyph sits where time starts in every
   // language, so `row-reverse` under RTL rather than an explicit direction.
-  // A playback row: ▶ on the left in every language, the words after it
+  // A playback row: ▶ leads at the start edge, the words after it
   // following the language (playRowFrame / playRowRest at the call site).
   songDetailPrimaryLine: {
     flexDirection: "row",

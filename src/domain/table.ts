@@ -1,3 +1,4 @@
+import { I18nManager } from "react-native";
 import type { Collection, SongIdea, Workspace } from "../types";
 import { getClipPlaybackDurationMs, getPlayableClipForIdea } from "./clipPresentation";
 import { createHiddenDayMatcher, isIdeaInHiddenDays } from "./hiddenDayGroups";
@@ -31,6 +32,14 @@ const COLUMN_W = 2 * CARD_W + CARD_GAP_X + 2 * AREA_PAD;
 const COLUMN_GAP = 28;
 const ROW_GAP = 28;
 const COLUMNS = 3;
+const TABLE_W = COLUMNS * COLUMN_W + (COLUMNS - 1) * COLUMN_GAP;
+
+/** The page fills from the edge reading starts from: in Hebrew the first collection, and
+ *  the first card of every row, lies on the right. `x` is counted from that edge. Where a
+ *  hand put something down is never turned around. */
+const fromStart = (x: number, w: number, within: number) => (I18nManager.isRTL ? within - x - w : x);
+/** On the collections, or past them towards the start edge. `reach` is areasReach's. */
+const besideAreas = (x: number, w: number, reach: number) => (I18nManager.isRTL ? x + w <= TABLE_W - reach : x >= reach);
 /** A collection with more ideas than this lies two columns wide. */
 const WIDE_FROM = 40;
 /** Collections lie open until about this many ideas are out; the rest start folded. */
@@ -210,13 +219,13 @@ class Paper<T extends TableRect> {
 }
 
 /** The nearest free paper to where a body lies. */
-function nearestFree(paper: Paper<Body>, body: TableRect, slack: number, right: number): TablePoint {
+function nearestFree(paper: Paper<Body>, body: TableRect, slack: number, reach: number): TablePoint {
   for (let ring = 1; ring < 200; ring += 1) {
     for (let step = 0; step < 6 * ring; step += 1) {
       const angle = (step / (6 * ring)) * 2 * Math.PI;
       const x = body.x + Math.cos(angle) * ring * 24;
       const y = body.y + Math.sin(angle) * ring * 24;
-      if (!(y < 0 && x < right) && !paper.covered({ x, y, w: body.w, h: body.h }, slack)) return { x, y };
+      if (!(y < 0 && !besideAreas(x, body.w, reach)) && !paper.covered({ x, y, w: body.w, h: body.h }, slack)) return { x, y };
     }
   }
   return body;
@@ -226,10 +235,10 @@ function nearestFree(paper: Paper<Body>, body: TableRect, slack: number, right: 
  * Push overlapping things apart by the shortest way, `gap` between them. It spreads
  * outward from what was put down (`from`), so far away nothing stirs. Fixed ones stay.
  */
-function makeRoom(bodies: Body[], gap: number, right: number, from: readonly Body[] = bodies): void {
+function makeRoom(bodies: Body[], gap: number, reach: number, from: readonly Body[] = bodies): void {
   // Nothing loose lies on the collections: above the heap there is only the paper beside them.
   const keepOff = (body: Body) => {
-    if (body.y < 0 && body.x < right) body.y = 0;
+    if (body.y < 0 && !besideAreas(body.x, body.w, reach)) body.y = 0;
   };
   bodies.forEach(keepOff);
   let active = new Set(from);
@@ -264,7 +273,7 @@ function makeRoom(bodies: Body[], gap: number, right: number, from: readonly Bod
   // nearest free paper, so nothing is ever covered.
   const paper = new Paper<Body>();
   for (const body of [...bodies].sort((a, b) => Number(b.fixed) - Number(a.fixed))) {
-    if (!body.fixed && paper.covered(body, 2)) Object.assign(body, nearestFree(paper, body, 4, right));
+    if (!body.fixed && paper.covered(body, 2)) Object.assign(body, nearestFree(paper, body, 4, reach));
     paper.add(body);
   }
 }
@@ -294,10 +303,11 @@ function heapBodies(contents: TableContents, here: Map<string, string[]>, places
   return bodies;
 }
 
-const areasRight = (contents: TableContents, slots: TableMemory["slots"]) =>
-  contents.areas.reduce((right, area) => {
+/** How far the collections reach across, from the start edge. */
+const areasReach = (contents: TableContents, slots: TableMemory["slots"]) =>
+  contents.areas.reduce((reach, area) => {
     const slot = slots[area.id];
-    return slot ? Math.max(right, (slot.col + slot.span) * (COLUMN_W + COLUMN_GAP)) : right;
+    return slot ? Math.max(reach, (slot.col + slot.span) * (COLUMN_W + COLUMN_GAP)) : reach;
   }, 0);
 
 /** The memory with everything apart again; what was just put down stays where it was put. */
@@ -310,7 +320,7 @@ export function settle(
 ): TableMemory {
   const bodies = heapBodies(contents, pilesHere(contents, piles), memory.places, new Set(fixed));
   const put = bodies.filter((body) => body.fixed);
-  makeRoom(bodies, gap, areasRight(contents, memory.slots), put.length ? put : bodies);
+  makeRoom(bodies, gap, areasReach(contents, memory.slots), put.length ? put : bodies);
   const places = { ...memory.places };
   for (const body of bodies) places[body.id] = { x: Math.round(body.x), y: Math.round(body.y) };
   return { ...memory, places };
@@ -380,13 +390,14 @@ export function placeNew(
     for (const id of lost) {
       const members = here.get(id)!;
       const from = members.map((ideaId) => places[ideaId]).find(Boolean);
-      places[id] = from ?? { x: 0, y };
-      if (!from) y += pileSize(members.length).h + LAY_GAP;
+      const size = pileSize(members.length);
+      places[id] = from ?? { x: fromStart(0, size.w, TABLE_W), y };
+      if (!from) y += size.h + LAY_GAP;
     }
     const cols = Math.max(2, Math.min(12, Math.round(Math.sqrt(looseNew.length * 0.4))));
     looseNew.forEach((id, index) => {
       places[id] = {
-        x: (index % cols) * (CARD_W + 18),
+        x: fromStart((index % cols) * (CARD_W + 18), CARD_W, TABLE_W),
         y: y + Math.floor(index / cols) * (CARD_H + 16),
       };
     });
@@ -409,8 +420,10 @@ export type TableLayout = {
   cards: Map<string, TablePoint & { areaId?: string; pileId?: string }>;
   workspaceTitles: (TablePoint & { id: string; title: string })[];
   months: TableMonth[];
-  /** The heap's corner. */
+  /** Where loose places are counted from. */
   heap: TablePoint;
+  /** The edge the page fills from: left in English, right in Hebrew. */
+  startX: number;
   bounds: TableRect;
 };
 
@@ -423,7 +436,7 @@ export function layOutTable(contents: TableContents, piles: Record<string, Table
   let top = 0;
   for (const workspace of contents.workspaces) {
     if (named) {
-      workspaceTitles.push({ id: workspace.id, title: workspace.title, x: 0, y: top });
+      workspaceTitles.push({ id: workspace.id, title: workspace.title, x: fromStart(0, 0, TABLE_W), y: top });
       top += WORKSPACE_HEAD;
     }
     const bottoms = Array.from({ length: COLUMNS }, () => top);
@@ -431,7 +444,7 @@ export function layOutTable(contents: TableContents, piles: Record<string, Table
       if (area.workspaceId !== workspace.id) continue;
       const slot = memory.slots[area.id] ?? { col: 0, span: 1 as const };
       const folded = !!memory.folded[area.id];
-      const x = slot.col * (COLUMN_W + COLUMN_GAP);
+      const x = fromStart(slot.col * (COLUMN_W + COLUMN_GAP), areaWidth(slot.span), TABLE_W);
       const y = Math.max(...bottoms.slice(slot.col, slot.col + slot.span));
       const h = areaHeight(area.ideaIds.length, slot.span, folded);
       areas.push({ area, folded, x, y, w: areaWidth(slot.span), h });
@@ -441,7 +454,7 @@ export function layOutTable(contents: TableContents, piles: Record<string, Table
         area.ideaIds.forEach((id, index) => {
           cards.set(id, {
             areaId: area.id,
-            x: x + AREA_PAD + (index % cols) * step,
+            x: x + fromStart(AREA_PAD + (index % cols) * step, CARD_W, areaWidth(slot.span)),
             y: y + AREA_HEAD + Math.floor(index / cols) * (CARD_H + CARD_GAP_Y),
           });
         });
@@ -466,7 +479,7 @@ export function layOutTable(contents: TableContents, piles: Record<string, Table
       piled.add(ideaId);
       cards.set(ideaId, {
         pileId: id,
-        x: box.x + PILE_PAD + (index % cols) * (CARD_W + CARD_GAP_X),
+        x: box.x + fromStart(PILE_PAD + (index % cols) * (CARD_W + CARD_GAP_X), CARD_W, box.w),
         y: box.y + PILE_HEAD + Math.floor(index / cols) * (CARD_H + CARD_GAP_Y),
       });
     });
@@ -481,9 +494,9 @@ export function layOutTable(contents: TableContents, piles: Record<string, Table
     memory.months.length ? contents.looseIds.filter((id) => !piled.has(id)).map((id) => monthOf(contents.ideas.get(id)!.idea)) : []
   );
 
-  let right = 0;
+  let right = fromStart(0, 0, TABLE_W);
   let bottom = 0;
-  let left = 0;
+  let left = right;
   let up = 0;
   const reach = (rect: TableRect) => {
     left = Math.min(left, rect.x);
@@ -501,6 +514,7 @@ export function layOutTable(contents: TableContents, piles: Record<string, Table
     workspaceTitles,
     months: memory.months.filter(({ month }) => monthsLeft.has(month)).map((month) => ({ ...month, x: heap.x + month.x, y: heap.y + month.y })),
     heap,
+    startX: fromStart(0, 0, TABLE_W),
     bounds: { x: left, y: up, w: right - left, h: bottom - up },
   };
 }
@@ -516,6 +530,16 @@ export type TableTarget =
 const holds = (rect: TableRect, p: TablePoint, slack = 0) =>
   p.x >= rect.x - slack && p.x <= rect.x + rect.w + slack && p.y >= rect.y - slack && p.y <= rect.y + rect.h + slack;
 
+/** Whether anything at all lies in this part of the Table. */
+export function anythingIn(layout: TableLayout, part: TableRect): boolean {
+  const lies = (x: number, y: number, w: number, h: number) =>
+    x < part.x + part.w && x + w > part.x && y < part.y + part.h && y + h > part.y;
+  if (layout.areas.some((box) => lies(box.x, box.y, box.w, box.h))) return true;
+  if (layout.piles.some((box) => lies(box.x, box.y, box.w, box.h))) return true;
+  for (const card of layout.cards.values()) if (lies(card.x, card.y, CARD_W, CARD_H)) return true;
+  return false;
+}
+
 export function targetAt(layout: TableLayout, point: TablePoint, skip: ReadonlySet<string> = new Set()): TableTarget {
   let found: TableTarget | null = null;
   // The last one drawn lies on top.
@@ -528,7 +552,7 @@ export function targetAt(layout: TableLayout, point: TablePoint, skip: ReadonlyS
   const area = layout.areas.find((box) => holds(box, point));
   if (area) {
     const head = area.folded || point.y < area.y + AREA_HEAD;
-    return { kind: "area", id: area.area.id, head, fold: head && point.x > area.x + area.w - 52 };
+    return { kind: "area", id: area.area.id, head, fold: head && fromStart(point.x - area.x, 0, area.w) > area.w - 52 };
   }
   return { kind: "paper" };
 }
@@ -641,7 +665,7 @@ export function spreadOut(
   const here = pilesHere(contents, piles);
   const all = heapBodies(contents, here, memory.places, new Set());
   const mine = all.filter((body) => ids.has(body.id));
-  const right = areasRight(contents, memory.slots);
+  const reach = areasReach(contents, memory.slots);
   const closer = (gap: number) =>
     mine.some((a, i) =>
       mine.some(
@@ -653,7 +677,7 @@ export function spreadOut(
     );
   const gap = [16, 32, 52, 78].find(closer);
   if (!gap) return null;
-  makeRoom(mine, gap, right);
+  makeRoom(mine, gap, reach);
   const places = { ...memory.places };
   for (const body of mine) places[body.id] = { x: Math.round(body.x), y: Math.round(body.y) };
   return settle(contents, piles, { ...memory, places, months: [] }, mine.map((body) => body.id));
@@ -670,13 +694,13 @@ export function lineUp(
   const stepY = CARD_H + 16;
   const settled = settle(contents, piles, { ...memory, months: [] });
   const all = heapBodies(contents, pilesHere(contents, piles), settled.places, new Set());
-  const right = areasRight(contents, memory.slots);
+  const reach = areasReach(contents, memory.slots);
   const isPile = (body: Body) => body.h !== CARD_H || body.w !== CARD_W;
   const taken = new Paper<TableRect>();
   all.forEach((body) => (!ids.has(body.id) || isPile(body)) && taken.add(body));
   const places = { ...settled.places };
   const free = (x: number, y: number) =>
-    !(y < 0 && x < right) && !taken.covered({ x, y, w: CARD_W, h: CARD_H }, 8);
+    !(y < 0 && !besideAreas(x, CARD_W, reach)) && !taken.covered({ x, y, w: CARD_W, h: CARD_H }, 8);
   const mine = all.filter((body) => ids.has(body.id) && !isPile(body)).sort((a, b) => a.y - b.y || a.x - b.x);
   for (const body of mine) {
     const col = Math.round(body.x / stepX);
@@ -720,10 +744,10 @@ export function layByMonth(contents: TableContents, piles: Record<string, TableP
   let y = 0;
   for (const [id, ideaIds] of here) {
     const size = pileSize(ideaIds.length);
-    places[id] = { x: 0, y };
+    places[id] = { x: fromStart(0, size.w, TABLE_W), y };
     y += size.h + LAY_GAP;
   }
-  // Newest first, left to right like a page; a full month is wide rather than endless.
+  // Newest first, across like a page; a full month is wide rather than endless.
   const stepX = CARD_W + CARD_GAP_X;
   const stepY = CARD_H + CARD_GAP_Y;
   const wide = (count: number) => Math.max(2, Math.min(12, Math.round(Math.sqrt(count * 0.4))));
@@ -738,9 +762,9 @@ export function layByMonth(contents: TableContents, piles: Record<string, TableP
       y += rowHeight + 32;
       rowHeight = 0;
     }
-    months.push({ month, x, y });
+    months.push({ month, x: fromStart(x, 0, TABLE_W), y });
     ids.forEach((id, index) => {
-      places[id] = { x: x + (index % cols) * stepX, y: y + PILE_HEAD + Math.floor(index / cols) * stepY };
+      places[id] = { x: fromStart(x + (index % cols) * stepX, CARD_W, TABLE_W), y: y + PILE_HEAD + Math.floor(index / cols) * stepY };
     });
     rowHeight = Math.max(rowHeight, PILE_HEAD + Math.ceil(ids.length / cols) * stepY);
     x += cols * stepX + 32;
@@ -774,13 +798,14 @@ export function layInOrder(
   const places = { ...memory.places };
   let y = 0;
   for (const [id, ideaIds] of here) {
-    places[id] = { x: 0, y };
-    y += pileSize(ideaIds.length).h + LAY_GAP;
+    const size = pileSize(ideaIds.length);
+    places[id] = { x: fromStart(0, size.w, TABLE_W), y };
+    y += size.h + LAY_GAP;
   }
   const cols = Math.max(2, Math.min(6, Math.round(Math.sqrt(loose.length * 0.4))));
   loose.forEach((idea, index) => {
     places[idea.id] = {
-      x: (index % cols) * (CARD_W + CARD_GAP_X),
+      x: fromStart((index % cols) * (CARD_W + CARD_GAP_X), CARD_W, TABLE_W),
       y: y + Math.floor(index / cols) * (CARD_H + CARD_GAP_Y),
     };
   });

@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import React from "react";
 import { Text, View } from "react-native";
 import { InkLink } from "../../common/InkLink";
@@ -46,7 +47,7 @@ export function RevisitAroundSnapshotView({
           quiet line, Activity an ink link (2026-10-16). */}
       <View style={revisitStyles.snapshotMetaRow}>
         <Text style={revisitStyles.snapshotMetaText} numberOfLines={1}>
-          {`${snapshot.windowLabel} · ${t("revisit.itemCount", { count: snapshot.items.length })}`}
+          {metaLine([snapshot.windowLabel, t("revisit.itemCount", { count: snapshot.items.length })])}
         </Text>
         <InkLink label={t("revisit.openActivity")} onPress={onOpenInActivity} />
       </View>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Keyboard, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, I18nManager, Keyboard, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { CollectionCoverById } from "../common/CollectionCover";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
@@ -447,7 +447,7 @@ export function TableScreen() {
   /** Loose ideas laid out again, seen from their first one. */
   const arrange = (by: TableOrder | "month") =>
     void table.arrange(by).then((done) => {
-      if (done) canvas.current?.fly({ x: layout.heap.x - 18, y: layout.heap.y - 16, w: 380, h: 480 }, START_ZOOM);
+      if (done) canvas.current?.fly({ x: I18nManager.isRTL ? layout.startX + 18 - 380 : layout.startX - 18, y: layout.heap.y - 16, w: 380, h: 480 }, START_ZOOM);
     });
   const arrangeActions: SelectionAction[] = [
     { key: "lineUp", icon: "grid-outline", label: t("table.lineUp"), onPress: () => void table.tidy(inReach()) },
@@ -607,8 +607,8 @@ export function TableScreen() {
         ) : null}
         {!holding && !typing ? (
           <View style={[s.steps, { bottom: footRoom + 14 }]}>
-            <IconButton icon="arrow-undo-outline" tone="strong" noMirror accessibilityLabel={t("table.undo")} disabled={!table.canUndo} noHaptic onPress={() => void table.undo()} testID="table-undo" />
-            <IconButton icon="arrow-redo-outline" tone="strong" noMirror accessibilityLabel={t("table.redo")} disabled={!table.canRedo} noHaptic onPress={() => void table.redo()} testID="table-redo" />
+            <IconButton icon="arrow-undo-outline" tone="strong" accessibilityLabel={t("table.undo")} disabled={!table.canUndo} noHaptic onPress={() => void table.undo()} testID="table-undo" />
+            <IconButton icon="arrow-redo-outline" tone="strong" accessibilityLabel={t("table.redo")} disabled={!table.canRedo} noHaptic onPress={() => void table.redo()} testID="table-redo" />
           </View>
         ) : null}
         {!holding && !typing ? (

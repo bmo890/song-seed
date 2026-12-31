@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../../i18n/direction";
 import { SegmentedControl } from "../../common/SegmentedControl";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -106,10 +107,10 @@ export function SongCollapsibleHeader({ primaryClip, onLocatePrimary }: SongColl
               </View>
               <Text style={styles.songDetailMetaLine} numberOfLines={1}>
                 {"·  " +
-                  [
+                  metaLine([
                     t("brand.takeCount", { count: takeCount }),
                     formatLastEdited(selectedIdea.lastActivityAt),
-                  ].join("  ·  ")}
+                  ], META_DOT_WIDE)}
               </Text>
             </View>
           ) : null}

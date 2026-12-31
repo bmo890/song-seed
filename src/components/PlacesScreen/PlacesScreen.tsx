@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import { useCallback, useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -54,7 +55,7 @@ export function PlacesScreen() {
                 key={group.key}
                 icon="location-outline"
                 title={placeLabel(group.place)}
-                meta={`${t("places.ideaCount", { count: group.ideas.length })} · ${formatClipCardTime(group.lastAt)}`}
+                meta={metaLine([t("places.ideaCount", { count: group.ideas.length }), formatClipCardTime(group.lastAt)])}
                 onPress={() => navigation.push("PlaceIdeas", { placeKey: group.key })}
               />
             ))}

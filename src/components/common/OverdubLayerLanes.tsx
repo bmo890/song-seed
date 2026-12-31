@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -197,7 +198,7 @@ function LaneRow({
   // any layer a Solo elsewhere leaves out. A soloed layer plays even when muted.
   const silent = soloing ? false : lane.isMuted || !!otherSoloed;
   // With a Mute key on the line the dot says it; a read-only stack still spells it.
-  const label = lane.isMuted && !hasControls ? `${lane.title} · ${t("player.mutedShort")}` : lane.title;
+  const label = lane.isMuted && !hasControls ? metaLine([lane.title, t("player.mutedShort")]) : lane.title;
   const name = (
     <View style={laneStyles.nameLine}>
       <Text

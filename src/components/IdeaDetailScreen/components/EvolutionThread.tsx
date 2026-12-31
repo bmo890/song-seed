@@ -218,24 +218,26 @@ function StemVersionRow({
               track the compact collection rows use. */}
           {inlineActive ? (
             <View style={styles.songDetailStemScrubRow}>
-              <Text style={styles.songDetailStemDur}>{fmtCardDuration(scrubPreviewMs ?? inlinePositionMs)}</Text>
-              <View style={styles.songDetailStemScrubTrack}>
-                <ScrubBar
-                  progress={inlineTotalMs > 0 ? Math.min(1, inlinePositionMs / inlineTotalMs) : 0}
-                  durationMs={inlineTotalMs}
-                  onScrubStart={() => void inlinePlayer.beginInlineScrub()}
-                  onScrub={(fraction) => void inlinePlayer.endInlineScrub(fraction * inlineTotalMs)}
-                  onScrubCancel={() => void inlinePlayer.cancelInlineScrub()}
-                  onScrubPreview={(fraction) =>
-                    setScrubPreviewMs(
-                      fraction == null ? null : Math.floor((fraction * inlineTotalMs) / 1000) * 1000
-                    )
-                  }
-                />
+              <View style={styles.songDetailStemScrubTimeline}>
+                <Text style={styles.songDetailStemDur}>{fmtCardDuration(scrubPreviewMs ?? inlinePositionMs)}</Text>
+                <View style={styles.songDetailStemScrubTrack}>
+                  <ScrubBar
+                    progress={inlineTotalMs > 0 ? Math.min(1, inlinePositionMs / inlineTotalMs) : 0}
+                    durationMs={inlineTotalMs}
+                    onScrubStart={() => void inlinePlayer.beginInlineScrub()}
+                    onScrub={(fraction) => void inlinePlayer.endInlineScrub(fraction * inlineTotalMs)}
+                    onScrubCancel={() => void inlinePlayer.cancelInlineScrub()}
+                    onScrubPreview={(fraction) =>
+                      setScrubPreviewMs(
+                        fraction == null ? null : Math.floor((fraction * inlineTotalMs) / 1000) * 1000
+                      )
+                    }
+                  />
+                </View>
+                <Text style={styles.songDetailStemDur}>
+                  {durationMs ? fmtCardDuration(durationMs) : "0:00"}
+                </Text>
               </View>
-              <Text style={styles.songDetailStemDur}>
-                {durationMs ? fmtCardDuration(durationMs) : "0:00"}
-              </Text>
               <Pressable
                 onPress={(e) => {
                   e.stopPropagation();

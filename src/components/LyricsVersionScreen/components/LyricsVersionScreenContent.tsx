@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text } from "react-native";
 import { Press } from "../../common/Press";
@@ -99,7 +100,7 @@ export function LyricsVersionScreenContent() {
       <Text style={headerStyles.meta} numberOfLines={1}>
         {sameName(originLabel, model.projectIdea.title)
           ? model.versionMeta
-          : `${model.projectIdea.title} · ${model.versionMeta}`}
+          : metaLine([model.projectIdea.title, model.versionMeta])}
       </Text>
 
       <KeyboardAvoidingView

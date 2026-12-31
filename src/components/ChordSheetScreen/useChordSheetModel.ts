@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Share } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -423,7 +424,7 @@ export function useChordSheetModel(ideaIdOverride?: string, options?: { startEdi
     closePicker();
   };
 
-  const subtitle = projectIdea ? `${projectIdea.title} · ${formatDate(sheet.updatedAt)}` : "";
+  const subtitle = projectIdea ? metaLine([projectIdea.title, formatDate(sheet.updatedAt)]) : "";
 
   // Exports honor the active display transpose — a shifted chart prints shifted.
   const sheetForExport = () => {

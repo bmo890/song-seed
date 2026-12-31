@@ -27,7 +27,7 @@ import { Slider } from "./Slider";
 import { Spinner } from "./Spinner";
 import { Switch } from "./Switch";
 import { Press } from "./Press";
-import { signedNumberText } from "../../i18n/direction";
+import { ltrRow, metaLine, signedNumberText } from "../../i18n/direction";
 import { toast } from "./toastStore";
 import { haptic } from "../../design/haptics";
 import type { AutoFinding, AutoSound } from "../../domain/autoSound";
@@ -246,7 +246,7 @@ export function LevelToneStrip({
         {/* What it heard (founder, 2026-11-23: "a quick explanation of what was
             adjusted"), only while its choice stands. */}
         <Text style={s.autoLine} numberOfLines={2} testID={testID ? `${testID}-auto-line` : undefined}>
-          {auto.heard.map((finding) => t(AUTO_HEARD_LABEL_KEYS[finding])).join(" · ")}
+          {metaLine(auto.heard.map((finding) => t(AUTO_HEARD_LABEL_KEYS[finding])))}
         </Text>
         {/* On this line, not its own (founder: "make sure theres no scroll height added"):
             the line's height is fixed, so the key coming and going moves nothing. */}
@@ -556,7 +556,8 @@ const s = StyleSheet.create({
   },
   // The mixer: three channel strips side by side, Boost over the band's name over Cut.
   mixer: {
-    flexDirection: "row",
+    // Low to high runs left to right in every language, like any mixer.
+    ...ltrRow,
     paddingTop: MIXER_PAD_TOP,
   },
   mixerColumn: {

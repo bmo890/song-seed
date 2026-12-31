@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "../../common/Press";
@@ -127,7 +128,7 @@ export function RecordingLyricsPicker({
       meta={
         folder
           ? formatClipDate(item.updatedAt)
-          : `${item.from === "spark" ? t("navigation.sparks") : t("navigation.lyricsPad")} · ${formatClipDate(item.updatedAt)}`
+          : metaLine([item.from === "spark" ? t("navigation.sparks") : t("navigation.lyricsPad"), formatClipDate(item.updatedAt)])
       }
       chevron={false}
       // Haptics vocabulary: tap, a choice that changes the page.

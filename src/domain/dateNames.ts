@@ -19,6 +19,21 @@ export function getMonthName(locale: string, monthIndex: number, style: NameStyl
   return names[monthIndex] ?? "";
 }
 
+const dayMonths = new Map<string, string[]>();
+
+/** A day and its short month the way the language writes them: "Sep 15", "15 בספט׳",
+ *  "15. Sept.". Read once per month on the 15th, then only the day changes. */
+export function getDayMonth(locale: string, date: Date): string {
+  let shapes = dayMonths.get(locale);
+  if (!shapes) {
+    shapes = Array.from({ length: 12 }, (_, month) =>
+      new Date(2024, month, 15).toLocaleDateString(locale, { month: "short", day: "numeric" })
+    );
+    dayMonths.set(locale, shapes);
+  }
+  return (shapes[date.getMonth()] ?? "").replace("15", String(date.getDate()));
+}
+
 /** `dayIndex` is Date#getDay(): 0 = Sunday. */
 export function getWeekdayName(locale: string, dayIndex: number, style: NameStyle): string {
   const cacheKey = `${locale}|${style}`;

@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import React, { useRef } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { UserText, UserTextInput } from "../../i18n/direction";
@@ -91,7 +92,7 @@ export function ClipNotesSheet({
   };
 
   const meta =
-    createdAt !== undefined ? `${fmtCardDuration(durationMs ?? 0)} · ${formatClipDate(createdAt)}` : "";
+    createdAt !== undefined ? metaLine([fmtCardDuration(durationMs ?? 0), formatClipDate(createdAt)]) : "";
 
   if (readOnly) {
     const note = notesDraft.trim();

@@ -47,7 +47,7 @@ export function CreateFab({
 const local = StyleSheet.create({
   fab: {
     position: "absolute",
-    right: 24,
+    end: 24,
     width: 52,
     height: 52,
     borderRadius: radii.round,

@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import { shownPhotoOf } from "../../../domain/ideaPhoto";
 import React, { useState } from "react";
 import { Pressable, Text, View, Animated } from "react-native";
@@ -307,14 +308,13 @@ function IdeaListItemInner({
     // (founder, 2026-11-15): the date always leads, so "Mon" sits in one column
     // down a list of clips and sketches alike, and "Mon · 4 takes" still tells
     // a sketch from a clip's bare "Mon".
-    const footerLabel = [
+    const footerLabel = metaLine([
         dateLabel,
         item.kind === "project" && hasProjectClipCount ? t("brand.takeCount", { count: projectClipCount }) : null,
         // Isolated: a Hebrew name after an English date (or the reverse) keeps its place.
         collectionTitle ? `\u2068${collectionTitle}\u2069` : null,
     ]
-        .filter(Boolean)
-        .join(" · ");
+        .filter(Boolean));
 
     // (Compact intentionally shows no take/lyrics meta — only the bookmark + duration.)
     // Search matches now surface the matched LINE (see matchSnippet → IdeaCard),

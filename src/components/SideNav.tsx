@@ -1,3 +1,4 @@
+import { META_DOT, metaLine } from "../i18n/direction";
 import { useMemo, type ComponentProps } from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Press } from "./common/Press";
@@ -241,7 +242,7 @@ export function SideNav({
               <Text style={sideNavStyles.cardRowLabel} numberOfLines={1}>
                 {t("navigation.collections")}
                 {collectionsCount > 0 ? (
-                  <Text style={sideNavStyles.cardRowCount}>{` · ${collectionsCount}`}</Text>
+                  <Text style={sideNavStyles.cardRowCount}>{`${META_DOT}${collectionsCount}`}</Text>
                 ) : null}
               </Text>
               <Ionicons name={dirIcon("chevron-forward")} size={14} color={colors.textMuted} />
@@ -260,7 +261,7 @@ export function SideNav({
                   haptic="navigate"
                   testID={`nav-recent-${entry.id}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`${t("navigation.recent")} · ${entry.title}`}
+                  accessibilityLabel={metaLine([t("navigation.recent"), entry.title])}
                   style={sideNavStyles.recentRow}
                   onPress={() => onOpenCollection(entry.id)}
                 >

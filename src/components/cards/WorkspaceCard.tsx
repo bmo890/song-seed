@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Workspace } from "../../types";
@@ -53,13 +54,12 @@ export function WorkspaceCard({
   const workspaceLastOpenedAt = useStore((s) => s.workspaceLastOpenedAt);
   const lastWorkedLabel = workspace.isArchived ? null : formatLastWorked(workspaceLastOpenedAt[workspace.id], t);
   const topLevelCollectionCount = workspace.collections.filter((c) => !c.parentCollectionId).length;
-  const meta = [
+  const meta = metaLine([
     t("common.collectionCount", { count: topLevelCollectionCount }),
     t("common.ideaCount", { count: workspace.ideas.length }),
     lastWorkedLabel,
   ]
-    .filter(Boolean)
-    .join(" · ");
+    .filter(Boolean));
   const slug = workspace.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
   return (

@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import React from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -54,7 +55,7 @@ export function RecordingSettingsModal({
         <View style={styles.recordingOutputCopy}>
           <Text style={styles.recordingOutputLabel}>{t("recording.output")}</Text>
           <Text style={styles.recordingOutputValue} numberOfLines={1}>
-            {`${outputLabel || t("recording.phoneSpeaker")} · ${t("recording.followsPhone")}`}
+            {metaLine([outputLabel || t("recording.phoneSpeaker"), t("recording.followsPhone")])}
           </Text>
         </View>
       </View>

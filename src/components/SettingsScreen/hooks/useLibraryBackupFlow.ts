@@ -1,3 +1,4 @@
+import { META_DOT } from "../../../i18n/direction";
 import { useMemo } from "react";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
@@ -124,7 +125,7 @@ function describeMissingRecordings(
                 const idea = workspace.ideas.find((item) => item.id === clipMatch[1]);
                 if (!idea) continue;
                 const clip = idea.clips.find((item) => item.id === clipMatch[2]);
-                const clipLabel = clip?.title?.trim() ? ` · ${clip.title.trim()}` : "";
+                const clipLabel = clip?.title?.trim() ? `${META_DOT}${clip.title.trim()}` : "";
                 const stemLabel = entry.ref.includes("/stem:") ? t("settingsBackup.overdubLayer") : "";
                 resolved = `"${idea.title}"${clipLabel}${stemLabel}`;
                 break;

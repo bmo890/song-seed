@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Switch } from "../../common/Switch";
@@ -337,7 +338,7 @@ export function RecordingMetronomeSheet({
                       disabled={disabled}
                     >
                       <Text style={s.changeBar}>{t("recording.changeBar", { bar: segment.atBar })}</Text>
-                      <Text style={s.changeValue}>{`${segment.meterId} · ${segment.bpm}`}</Text>
+                      <Text style={s.changeValue}>{metaLine([segment.meterId, segment.bpm])}</Text>
                       <IconButton
                         icon="close"
                         tone="muted"

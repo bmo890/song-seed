@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../i18n/direction";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -126,7 +127,7 @@ export function FileIntoSheet({
         icon="folder-outline"
         collectionId={entry.collectionId}
         title={entry.label}
-        meta={[parent, t("brand.ideaCount", { count: entry.itemCount })].filter(Boolean).join("  ·  ")}
+        meta={metaLine([parent, t("brand.ideaCount", { count: entry.itemCount })].filter(Boolean), META_DOT_WIDE)}
         accessory={
           entry.collectionId === currentCollectionId ? <Text style={s.hereNow}>{t("sortByEar.hereNow")}</Text> : null
         }
@@ -264,12 +265,11 @@ export function PickSketchSheet({
             icon={getHierarchyIconName("song")}
             title={sketch.title}
             serifTitle={!isIdeaTitleAutoNamed(sketch)}
-            meta={[
+            meta={metaLine([
               t("brand.takeCount", { count: buildClipLineages(sketch.clips).length }),
               sketch.status !== "clip" ? t(`stages.${sketch.status}`) : null,
             ]
-              .filter(Boolean)
-              .join("  ·  ")}
+              .filter(Boolean), META_DOT_WIDE)}
             chevron={false}
             haptic="light"
             onPress={() => onPick(sketch.id)}

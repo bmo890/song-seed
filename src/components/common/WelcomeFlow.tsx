@@ -1,3 +1,4 @@
+import { metaLine } from "../../i18n/direction";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   I18nManager,
@@ -228,7 +229,7 @@ function ImportControls({
 
   const doneSummary =
     progress?.phase === "done"
-      ? [
+      ? metaLine([
           progress.imported > 0
             ? t("welcome.clipsAdded", { count: progress.imported })
             : null,
@@ -237,8 +238,7 @@ function ImportControls({
             : null,
           progress.failed > 0 ? t("welcome.filesUnreadable", { count: progress.failed }) : null,
         ]
-          .filter(Boolean)
-          .join(" · ")
+          .filter(Boolean))
       : null;
 
   return (

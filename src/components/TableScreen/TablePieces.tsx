@@ -23,6 +23,7 @@ export type TableDetail = "near" | "mid" | "far";
 export type TableHand = { dx: SharedValue<number>; dy: SharedValue<number> };
 
 const PICTURE = 34;
+const WRITING_W = 700;
 const inner = { direction: I18nManager.isRTL ? ("rtl" as const) : ("ltr" as const) };
 
 /** Goes to its place, and with the hand while it is held. Let go, it settles from where
@@ -323,7 +324,8 @@ export const TableWriting = memo(function TableWriting({
   kind: "workspace" | "month";
   detail: TableDetail;
 }) {
-  const place = usePlace(x, y, null);
+  // `x` is the edge the words start at.
+  const place = usePlace(I18nManager.isRTL ? x - WRITING_W : x, y, null);
   return (
     <Animated.View style={[s.place, place, s.writing]}>
       <UserText
@@ -402,7 +404,7 @@ const s = StyleSheet.create({
   pileLabel: { fontFamily: "PlusJakartaSans_500Medium", fontSize: 12, color: colors.textSecondary },
   pileNamed: { fontFamily: "PlusJakartaSans_600SemiBold", color: colors.textStrong },
   pileLabelMid: { fontSize: 20 },
-  writing: { width: 700 },
+  writing: { width: WRITING_W },
   workspace: { fontFamily: "Lora_600SemiBold", fontSize: 24, lineHeight: 34, color: colors.textPrimary },
   workspaceMid: { fontSize: 38, lineHeight: 50 },
   month: { fontFamily: "PlusJakartaSans_600SemiBold", fontSize: 13, lineHeight: 26, color: colors.textSecondary },

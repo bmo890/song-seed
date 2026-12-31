@@ -1,7 +1,9 @@
+import { I18nManager } from "react-native";
 import type { SongIdea, Workspace } from "../../types";
 import {
   CARD_H,
   CARD_W,
+  anythingIn,
   EMPTY_MEMORY,
   dropAt,
   insideLoop,
@@ -25,6 +27,7 @@ import {
   type TableRect,
 } from "../table";
 
+const rtl = () => I18nManager.isRTL;
 const DAY = 86400000;
 const T0 = new Date(2026, 5, 15).getTime();
 
@@ -184,7 +187,7 @@ describe.each(libraries)("a %s library", (_name, workspaces) => {
     expect(overlaps(layout)).toEqual([]);
     expect(layout.months).toEqual([]);
     const reading = [...contents.looseIds].sort(
-      (a, b) => memory.places[a]!.y - memory.places[b]!.y || memory.places[a]!.x - memory.places[b]!.x
+      (a, b) => memory.places[a]!.y - memory.places[b]!.y || (memory.places[a]!.x - memory.places[b]!.x) * (rtl() ? -1 : 1)
     );
     expect(reading).toEqual([...contents.looseIds].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
   });
@@ -245,18 +248,23 @@ describe("under the finger", () => {
 
   it("finds cards before what they lie on", () => {
     expect(targetAt(layout, middle(a))).toEqual({ kind: "card", id: a });
-    expect(targetAt(layout, { x: area.x + 20, y: area.y + 10 })).toEqual({ kind: "area", id: area.area.id, head: true, fold: false });
-    expect(targetAt(layout, { x: area.x + area.w - 10, y: area.y + 10 })).toMatchObject({ fold: true });
+    expect(targetAt(layout, { x: area.x + area.w / 2, y: area.y + 10 })).toEqual({ kind: "area", id: area.area.id, head: true, fold: false });
+    expect(targetAt(layout, { x: rtl() ? area.x + 10 : area.x + area.w - 10, y: area.y + 10 })).toMatchObject({ fold: true });
   });
 
   it("knows what letting go does", () => {
     const held = new Set([a]);
     expect(dropAt(layout, contents, held, null, middle(b))).toEqual({ kind: "pile", withId: b });
-    expect(dropAt(layout, contents, held, null, { x: area.x + 20, y: area.y + 10 })).toEqual({ kind: "file", areaId: area.area.id });
+    expect(dropAt(layout, contents, held, null, { x: area.x + area.w / 2, y: area.y + 10 })).toEqual({ kind: "file", areaId: area.area.id });
     expect(dropAt(layout, contents, held, null, { x: 5, y: layout.bounds.y + layout.bounds.h + 200 })).toEqual({ kind: "lay" });
     const placed = area.area.ideaIds[0]!;
     expect(dropAt(layout, contents, new Set([placed]), null, middle(area.area.ideaIds[1]!))).toEqual({ kind: "nothing" });
     expect(dropAt(layout, contents, new Set([placed]), null, { x: 5, y: layout.bounds.y + layout.bounds.h + 200 })).toEqual({ kind: "loosen" });
+  });
+
+  it("knows a blank stretch of paper from one with something on it", () => {
+    expect(anythingIn(layout, layout.bounds)).toBe(true);
+    expect(anythingIn(layout, { x: layout.bounds.x + layout.bounds.w + 50, y: layout.bounds.y, w: 400, h: 700 })).toBe(false);
   });
 
   it("picks what a loop goes around", () => {

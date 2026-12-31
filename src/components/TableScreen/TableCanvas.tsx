@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { I18nManager, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { Canvas, Path, Skia } from "@shopify/react-native-skia";
 import Animated, {
@@ -20,6 +20,7 @@ import { colors, radii, shadows, text } from "../../design/tokens";
 import {
   CARD_H,
   CARD_W,
+  anythingIn,
   dropAt,
   insideLoop,
   targetAt,
@@ -204,9 +205,16 @@ export const TableCanvas = forwardRef<TableCanvasHandle, Props>(function TableCa
   const ready = size.w > 0;
   useEffect(() => {
     if (!ready || shownKey === scopeKey) return;
-    flyTo(memory.view ?? { x: layout.bounds.x - 18, y: layout.bounds.y - 16, z: START_ZOOM }, false);
+    // At the corner reading starts from.
+    const x = I18nManager.isRTL ? layout.bounds.x + layout.bounds.w + 18 - size.w / START_ZOOM : layout.bounds.x - 18;
+    // Where it was left, unless nothing lies there any more: the page turns around with
+    // the language, and a remembered spot could open on blank paper (2026-12-31).
+    const left = memory.view;
+    const stillThere =
+      left && anythingIn(layout, { x: left.x, y: left.y, w: size.w / left.z, h: size.h / left.z });
+    flyTo(left && stillThere ? left : { x, y: layout.bounds.y - 16, z: START_ZOOM }, false);
     setShownKey(scopeKey);
-  }, [flyTo, layout.bounds, memory.view, ready, scopeKey, shownKey]);
+  }, [flyTo, layout, memory.view, ready, scopeKey, shownKey, size.h, size.w]);
 
   const saveView = useCallback(() => {
     if (shownKey) keepView(shownKey, { x: vx.value, y: vy.value, z: z.value });

@@ -9,7 +9,7 @@ import { currentFormatLocale } from "./i18n/formatLocale";
 // require cycle otherwise).
 import { buildDefaultIdeaTitle, isDefaultIdeaTitle, isTitleAutoNamed } from "./domain/titleNaming";
 export { buildDefaultIdeaTitle, isDefaultIdeaTitle };
-import { getMonthName, getWeekdayName } from "./domain/dateNames";
+import { getDayMonth, getWeekdayName } from "./domain/dateNames";
 
 const aestheticWords = [
   "echo", "chorus", "harmony", "static", "pulse", "midnight", "neon", "velvet",
@@ -151,9 +151,9 @@ export const formatClipDate = (ts: number, sectionLabel?: string): string => {
   } else if (dayDiff < 7) {
     label = getWeekdayName(currentFormatLocale(), date.getDay(), "short");
   } else {
-    const month = getMonthName(currentFormatLocale(), date.getMonth(), "short");
+    const day = getDayMonth(currentFormatLocale(), date);
     const sameYear = date.getFullYear() === new Date(now).getFullYear();
-    label = sameYear ? `${month} ${date.getDate()}` : `${month} ${date.getDate()} ${date.getFullYear()}`;
+    label = sameYear ? day : `${day} ${date.getFullYear()}`;
   }
 
   if (sectionLabel && label === sectionLabel) {

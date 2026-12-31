@@ -1,3 +1,4 @@
+import { metaLine } from "../i18n/direction";
 import { i18n } from "../i18n/instance";
 import {
   getClipPlaybackDurationMs,
@@ -29,7 +30,7 @@ export type PlaylistTrack = {
 
 function buildTrackContext(workspace: Workspace, collectionId: string) {
   const pathLabel = buildCollectionPathLabel(workspace, collectionId);
-  return pathLabel ? `${workspace.title} · ${pathLabel}` : workspace.title;
+  return pathLabel ? metaLine([workspace.title, pathLabel]) : workspace.title;
 }
 
 /** Resolves every playlist item to a playable track. A track is available when

@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../../i18n/direction";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import DraggableFlatList, { type RenderItemParams } from "react-native-draggable-flatlist";
@@ -78,7 +79,7 @@ export function SongbookDetailView({
       <UserText value={songbook.title} style={bookStyles.title} numberOfLines={2}>
         {songbook.title}
       </UserText>
-      <Text style={bookStyles.meta}>{metaParts.join("  ·  ")}</Text>
+      <Text style={bookStyles.meta}>{metaLine(metaParts, META_DOT_WIDE)}</Text>
 
       <View style={bookStyles.linkChipRow}>
         <SentLinkChip entityId={songbook.id} />
@@ -177,7 +178,7 @@ export function SongbookDetailView({
             : null;
 
           return (
-            // Listening, the row plays: ▶ on the left in every language. Editing, it is
+            // Listening, the row plays: ▶ leads at the start edge. Editing, it is
             // a list to arrange and mirrors like any other.
             <View style={[bookStyles.songRow, editMode ? null : playRowFrame, isActive ? bookStyles.songRowDragging : null]}>
               {editMode ? (
@@ -251,10 +252,10 @@ export function SongbookDetailView({
                   <Text style={bookStyles.missingText}>{t("library.missing")}</Text>
                 ) : song.hasLyricChart || song.hasChordChart ? (
                   <Text style={bookStyles.rowMeta}>
-                    {[
+                    {metaLine([
                       ...(song.hasLyricChart ? [t("reading.lyrics")] : []),
                       ...(song.hasChordChart ? [t("reading.chart")] : []),
-                    ].join(" · ")}
+                    ])}
                   </Text>
                 ) : null}
               </Pressable>

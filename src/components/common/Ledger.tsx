@@ -1,3 +1,4 @@
+import { META_DOT_WIDE } from "../../i18n/direction";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, spacing } from "../../design/tokens";
 
@@ -28,7 +29,7 @@ export function Ledger({
       {label ? (
         <Text style={s.label} numberOfLines={1}>
           {label}
-          {count != null ? <Text style={s.count}>{`  ·  ${count}`}</Text> : null}
+          {count != null ? <Text style={s.count}>{`${META_DOT_WIDE}${count}`}</Text> : null}
         </Text>
       ) : null}
       <View style={s.edgeRow}>

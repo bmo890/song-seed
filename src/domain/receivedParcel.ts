@@ -1,3 +1,4 @@
+import { metaLine } from "../i18n/direction";
 import type { ShareKind, SongIdea, Workspace } from "../types";
 import { buildClipLineages } from "./clipGraph";
 import { sketchContents } from "./sketchContents";
@@ -40,7 +41,7 @@ function ideaMeta(idea: SongIdea, copy: ParcelCopy): string {
     if (contents.lyrics) parts.push(copy.lyrics);
     if (contents.chart) parts.push(copy.chart);
     if (contents.notes) parts.push(copy.notes);
-    return parts.join(" · ");
+    return metaLine(parts);
 }
 
 function ideasIn(pkg: Workspace, collectionId: string): SongIdea[] {

@@ -1,3 +1,4 @@
+import { metaLine } from "../../../i18n/direction";
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View, Text } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -157,7 +158,7 @@ export function RecordingMeta({
                 : isPreRoll
                     ? t("recording.preRoll")
                     : layerTimeLeftMs != null
-                        ? `${t("recording.title")} · ${t("recording.timeLeft", { time: fmtDuration(layerTimeLeftMs) })}`
+                        ? metaLine([t("recording.title"), t("recording.timeLeft", { time: fmtDuration(layerTimeLeftMs) })])
                         : t("recording.title");
     const showActiveDot = isCountIn || (isRecording && !isPaused);
 

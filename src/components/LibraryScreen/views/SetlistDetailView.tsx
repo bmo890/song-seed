@@ -1,3 +1,4 @@
+import { META_DOT_WIDE, metaLine } from "../../../i18n/direction";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import DraggableFlatList, { type RenderItemParams } from "react-native-draggable-flatlist";
@@ -75,7 +76,7 @@ export function SetlistDetailView({
       <UserText value={setlist.title} style={setStyles.title} numberOfLines={2}>
         {setlist.title}
       </UserText>
-      <Text style={setStyles.meta}>{metaParts.join("  ·  ")}</Text>
+      <Text style={setStyles.meta}>{metaLine(metaParts, META_DOT_WIDE)}</Text>
       {setlist.description ? (
         <UserText value={setlist.description} style={setStyles.description} numberOfLines={3}>
           {setlist.description}
@@ -176,12 +177,12 @@ export function SetlistDetailView({
           const isNowPlaying = entry.entryId === nowPlayingEntryId;
           const index = (getIndex() ?? 0) + 1;
           const partCount = entry.parts.length;
-          const entryMeta = [
+          const entryMeta = metaLine([
             ...(partCount > 1 ? [t("library.parts", { count: partCount })] : []),
             ...(entry.lyricVersionIds.length > 0 ? [t("reading.lyrics")] : []),
             ...(entry.hasChordChart ? [t("reading.chart")] : []),
             ...(entry.includeSongNotes && entry.songNotes ? [t("songDetail.notes")] : []),
-          ].join(" · ");
+          ]);
 
           return (
             <View

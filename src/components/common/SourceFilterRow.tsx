@@ -1,3 +1,4 @@
+import { META_DOT } from "../../i18n/direction";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Switch } from "./Switch";
@@ -57,9 +58,9 @@ export function SourceFilterRow({
   const metaText =
     t("common.ideaCount", { count: option.count }) +
     (hasCollections
-      ? ` · ${t("common.collectionCount", { count: collections.length })}`
+      ? `${META_DOT}${t("common.collectionCount", { count: collections.length })}`
       : "") +
-    (excludedCollectionsCount > 0 ? ` · ${t("common.hiddenCount", { count: excludedCollectionsCount })}` : "");
+    (excludedCollectionsCount > 0 ? `${META_DOT}${t("common.hiddenCount", { count: excludedCollectionsCount })}` : "");
 
   return (
     <View style={[styles.row, option.included ? null : styles.rowExcluded]}>
