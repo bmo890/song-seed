@@ -247,6 +247,10 @@ Apple appends the same subscription paragraph as before (below, per language in
   Tested in the iPhone simulator only, not on a real phone or on Android.
   Apple: submitted 2026-12-29, "Waiting for Review". Google: 28 (1.0.4) at 100%, all
   countries, sent 2026-12-30 with the Data safety (location) change; PUBLISHED the same day.
+- **1.0.4 RELEASED on Apple 2026-12-31 (00:56 Israel time).** Approved and live by itself; the
+  store lookup shows 1.0.4 in the US, UK, Israel and Germany. Over-the-air updates up to
+  2a0e8197 were already waiting for runtime 1.0.4. The sideways Table on iPhone still needs a
+  new store build.
 - **1.0.4 second pass, 2026-12-26 (founder: "Fix all", so builds 36 / 25 are superseded):**
   a play from the card or a headset resumes the pitch engine natively (only what the
   system itself paused); the song comes back after a call on iPhone; Android asks for the
