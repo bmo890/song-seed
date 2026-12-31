@@ -28,5 +28,18 @@ Use these in every new Hebrew line. The rule: what a musician says, not the dict
 | compilations | רשימות | אסופות |
 | pitch shift | סולם | |
 | transpose (charts) | טרנספוזיציה | |
+| audio | אודיו | שמע |
+| loose clip | קטע חופשי | קטע עצמאי |
+| parcel | חבילה | העברה |
+| pair (a browser) | חיבור | צימוד |
+| archive (verb) | להעביר לארכיון | לארכב |
+
+Sentences (2026-12-31):
+- Something failed: לא הצלחנו ל… . Something isn't possible: אי אפשר ל… . Never לא ניתן.
+- לא, not אינו / אינה. כלום, not דבר (שום דבר stays). אבל, not אך. איפה, not היכן. נשאר, not נותר.
+- Tap: הקישו. Long press: לחיצה ארוכה.
+- SongNook is masculine: SongNook שומר, צריך.
+- Quotes: ״…״, never „…”.
+- "Only X can, not even Y": two sentences: רק … יכול לפתוח. אפילו SongNook לא יכול.
 
 "You" is plural everywhere: שלכם, לכם, הקישו.

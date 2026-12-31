@@ -1,8 +1,8 @@
 {
   "ios": {
-    "NSMicrophoneUsageDescription": "SongNook צריכה גישה למיקרופון כדי להקליט רעיונות לשירים ותזכירים קוליים.",
-    "NSFaceIDUsageDescription": "SongNook מבקשת Face ID רק כדי לאשר מחיקה של כל הנתונים.",
-    "NSPhotoLibraryUsageDescription": "SongNook פותחת רק את מה שבחרתם: תמונה לרעיון, עטיפה לאוסף או סרטון שהסאונד שלו הופך לקטע.",
-    "NSLocationWhenInUseUsageDescription": "SongNook שומרת עם כל הקלטה רק את שם השכונה, אף פעם לא את המיקום המדויק."
+    "NSMicrophoneUsageDescription": "SongNook צריך גישה למיקרופון כדי להקליט את הרעיונות שלכם לשירים.",
+    "NSFaceIDUsageDescription": "SongNook מבקש Face ID רק כדי לאשר מחיקה של כל הנתונים.",
+    "NSPhotoLibraryUsageDescription": "SongNook פותח רק את מה שבחרתם: תמונה לרעיון, עטיפה לאוסף או סרטון שהאודיו שלו הופך לקטע.",
+    "NSLocationWhenInUseUsageDescription": "SongNook שומר עם כל הקלטה רק את שם השכונה, אף פעם לא את המיקום המדויק."
   }
 }
