@@ -85,8 +85,8 @@ SongNook Pro, grátis no primeiro mês: ferramentas de estudo (diminuir a veloci
 
 ### Hebrew (iw-IL; Apple: Hebrew)
 
-Reworded 2026-12-31 to sound like musicians talk (founder asked). NOT in the stores yet:
-needs the founder's yes.
+Reworded 2026-12-31 to sound like musicians talk (founder asked). Google Play: full description
+sent for review 2026-12-31 (founder's yes). Apple: goes in with the next version.
 
 - **Subtitle / short description:** `פינה שקטה לשירים שלכם`
 - **Apple promotional text:** `חדש: הקלטה בסטריאו עם המיקרופונים של הטלפון, ותיקון הסאונד של קטע בהקשה אחת.`
