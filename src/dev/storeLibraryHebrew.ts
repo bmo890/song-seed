@@ -69,8 +69,8 @@ export const HEBREW_STORE_COPY: Record<string, string> = {
   // Sections
   Verse: "בית",
   Chorus: "פזמון",
-  Bridge: "גשר",
-  Outro: "סיום",
+  Bridge: "סי פארט",
+  Outro: "אאוטרו",
 
   // Lyrics
   "Harbor lights are burning low": "אורות הנמל כמעט כבים",
