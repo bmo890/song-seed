@@ -290,7 +290,7 @@ export const finderStyles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   readingText: {
-    fontFamily: "SongNookHebrewSansSemiBold",
+    fontFamily: "PlusJakartaSans_600SemiBold",
     fontSize: 15,
     lineHeight: 24,
     color: colors.textMuted,
@@ -322,12 +322,8 @@ export const finderStyles = StyleSheet.create({
     marginBottom: 6,
     textAlign: "center",
   },
-  // The looked-up word is always Hebrew here (Hebrew-only routes), so pin the
-  // Hebrew serif (Frank Ruhl Libre) explicitly — the Lora alias only
-  // maps to it when the whole UI is RTL, but a bilingual writer may be in an
-  // English UI. This keeps the display serif for the word regardless.
   triggerWord: {
-    fontFamily: "SongNookHebrewSerifSemiBold",
+    fontFamily: "Lora_600SemiBold",
     fontSize: 30,
     color: colors.textPrimary,
     textAlign: "center",

@@ -59,9 +59,11 @@ Rules:
 ### Typography
 
 Fonts: **Lora** (serif — decided 2026-07-23, replacing Playfair Display app-wide)
-+ **Plus Jakarta Sans** (UI). Under RTL these keys auto-remap to
-FrankRuhlLibre/Heebo in `App.tsx` — always use the Latin family keys or `text.*`
-tokens, never the Hebrew keys directly.
++ **Plus Jakarta Sans** (UI). Each weight is one
+file holding both alphabets (2026-12-31, founder: "the fonts shouldn't be different just
+because I'm in RTL"): Lora with Frank Ruhl Libre's Hebrew, Jakarta with Heebo's, built by
+`scripts/fonts/build.py` into `assets/fonts`. Same letters in every language; nothing
+swaps with the direction. Always use the usual family keys or `text.*` tokens.
 
 **The earned serif (decided 2026-07-23, revised 2026-09-23):** the serif belongs
 to what the user made *and named*. A title earns Lora by reading as a name,

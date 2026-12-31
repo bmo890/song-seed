@@ -9,29 +9,6 @@ import { useSideMenuStore } from "./src/components/common/sideMenuStore";
 import { colors } from "./src/design/tokens";
 import { useFonts } from "expo-font";
 import {
-  Lora_500Medium,
-  Lora_500Medium_Italic,
-  Lora_600SemiBold,
-  Lora_700Bold,
-} from "@expo-google-fonts/lora";
-import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-} from "@expo-google-fonts/plus-jakarta-sans";
-import {
-  Heebo_400Regular,
-  Heebo_500Medium,
-  Heebo_600SemiBold,
-  Heebo_700Bold,
-} from "@expo-google-fonts/heebo";
-import {
-  FrankRuhlLibre_400Regular,
-  FrankRuhlLibre_600SemiBold,
-  FrankRuhlLibre_700Bold,
-} from "@expo-google-fonts/frank-ruhl-libre";
-import {
   type InitialState,
   NavigationContainer,
   createNavigationContainerRef,
@@ -979,36 +956,16 @@ function WelcomeWithRestore({ onDone }: { onDone: () => void }) {
 function AppContent() {
   const { direction } = useLocale();
   const [fontsLoaded] = useFonts({
-    Lora_500Medium: direction === "rtl" ? FrankRuhlLibre_400Regular : Lora_500Medium,
-    // Version notes (margin scribbles) — FrankRuhl has no italic, so RTL keeps roman.
-    Lora_500Medium_Italic: direction === "rtl" ? FrankRuhlLibre_400Regular : Lora_500Medium_Italic,
-    Lora_600SemiBold: direction === "rtl" ? FrankRuhlLibre_600SemiBold : Lora_600SemiBold,
-    Lora_700Bold: direction === "rtl" ? FrankRuhlLibre_700Bold : Lora_700Bold,
-    PlusJakartaSans_400Regular: direction === "rtl" ? Heebo_400Regular : PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium: direction === "rtl" ? Heebo_500Medium : PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold: direction === "rtl" ? Heebo_600SemiBold : PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold: direction === "rtl" ? Heebo_700Bold : PlusJakartaSans_700Bold,
-    SongNookLatinSansRegular: PlusJakartaSans_400Regular,
-    SongNookLatinSansMedium: PlusJakartaSans_500Medium,
-    SongNookLatinSansSemiBold: PlusJakartaSans_600SemiBold,
-    SongNookLatinSansBold: PlusJakartaSans_700Bold,
-    SongNookLatinSerifRegular: Lora_500Medium,
-    SongNookLatinSerifSemiBold: Lora_600SemiBold,
-    SongNookLatinSerifBold: Lora_700Bold,
-    SongNookHebrewSansRegular: Heebo_400Regular,
-    SongNookHebrewSansMedium: Heebo_500Medium,
-    SongNookHebrewSansSemiBold: Heebo_600SemiBold,
-    SongNookHebrewSansBold: Heebo_700Bold,
-    SongNookHebrewSerifRegular: FrankRuhlLibre_400Regular,
-    SongNookHebrewSerifSemiBold: FrankRuhlLibre_600SemiBold,
-    SongNookHebrewSerifBold: FrankRuhlLibre_700Bold,
-    Heebo_400Regular,
-    Heebo_500Medium,
-    Heebo_600SemiBold,
-    Heebo_700Bold,
-    FrankRuhlLibre_400Regular,
-    FrankRuhlLibre_600SemiBold,
-    FrankRuhlLibre_700Bold,
+    // One face per weight, holding both alphabets (scripts/fonts/build.py): a title looks
+    // the same in every language, and Hebrew never falls to the phone's own font.
+    Lora_500Medium: require("./assets/fonts/SongNookSerif-Medium.ttf"),
+    Lora_500Medium_Italic: require("./assets/fonts/SongNookSerif-MediumItalic.ttf"),
+    Lora_600SemiBold: require("./assets/fonts/SongNookSerif-SemiBold.ttf"),
+    Lora_700Bold: require("./assets/fonts/SongNookSerif-Bold.ttf"),
+    PlusJakartaSans_400Regular: require("./assets/fonts/SongNookSans-Regular.ttf"),
+    PlusJakartaSans_500Medium: require("./assets/fonts/SongNookSans-Medium.ttf"),
+    PlusJakartaSans_600SemiBold: require("./assets/fonts/SongNookSans-SemiBold.ttf"),
+    PlusJakartaSans_700Bold: require("./assets/fonts/SongNookSans-Bold.ttf"),
   });
 
   const [activeRouteName, setActiveRouteName] = useState<string>("Home");

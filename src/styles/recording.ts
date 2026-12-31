@@ -149,7 +149,7 @@ export const recordingStyles = {
   // Lora, like the full player's lyrics — the same words should not change typeface
   // depending on which screen you are reading them from. Lora is the editorial face this
   // app uses for content, and lyrics are content whether you are reading them or singing
-  // them. (RTL swaps it to Frank Ruhl Libre at load, so Hebrew follows automatically.)
+  // them.
   // Generous leading is kept: this is read at arm's length, mid-take.
   recordingLyricsText: {
     ...text.cardTitle,

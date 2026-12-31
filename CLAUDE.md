@@ -200,7 +200,7 @@ The hard rules below are non-negotiable.
   copy (filters, Add-to rows), and the page of lyrics without a song is **Loose
   Lyrics** (was Lyric Pad); loose things end up together in a sketch.
 - Every user-facing string through `t()` (`src/i18n/translations.ts`), including
-  `label=`/`accessibilityLabel=`. Check RTL (fonts auto-remap to Hebrew faces).
+  `label=`/`accessibilityLabel=`. Check RTL (fonts never change with direction: each file holds both alphabets, `scripts/fonts/build.py`).
 
 ## Navigation
 
